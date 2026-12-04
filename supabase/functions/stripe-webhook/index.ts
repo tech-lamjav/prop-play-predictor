@@ -448,11 +448,14 @@ serve(async (req) => {
           const betinhoPriceId = Deno.env.get('STRIPE_PRICE_ID_BETINHO');
           const futebolPriceId = Deno.env.get('STRIPE_PRICE_ID_FUTEBOL');
 
-          if (futebolPriceId && linePriceId === futebolPriceId) {
+          // O preço em peso (#568) é o mesmo plano em outra moeda.
+          const ehPreco = (...ids: (string | undefined)[]) =>
+            ids.some((id) => !!id && linePriceId === id);
+          if (ehPreco(futebolPriceId, Deno.env.get('STRIPE_PRICE_ID_FUTEBOL_COP'))) {
             productType = 'futebol';
-          } else if (analyticsPriceId && linePriceId === analyticsPriceId) {
+          } else if (ehPreco(analyticsPriceId, Deno.env.get('STRIPE_PRICE_ID_PLATFORM_COP'))) {
             productType = 'analytics';
-          } else if (betinhoPriceId && linePriceId === betinhoPriceId) {
+          } else if (ehPreco(betinhoPriceId, Deno.env.get('STRIPE_PRICE_ID_BETINHO_COP'))) {
             productType = 'betinho';
           }
 

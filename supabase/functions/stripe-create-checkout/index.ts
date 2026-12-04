@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14.21.0";
+import { precoDoCheckout, type PrecosEmPeso } from "../shared/preco-do-checkout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +12,33 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
   apiVersion: '2023-10-16',
   httpClient: Stripe.createFetchHttpClient(),
 });
+
+/**
+ * Os preços em peso colombiano de cada plano, vindos do ambiente.
+ *
+ * Indexados pelo preço em real do MESMO plano, que é o que o front pede. O
+ * código não conhece o valor de nenhum preço: trocar o preço em peso é trocar a
+ * variável, sem deploy de código.
+ */
+function precosEmPeso(): PrecosEmPeso {
+  const pares: [string | undefined, string | undefined][] = [
+    [Deno.env.get('STRIPE_PRICE_ID_BETINHO'), Deno.env.get('STRIPE_PRICE_ID_BETINHO_COP')],
+    [Deno.env.get('STRIPE_PRICE_ID_FUTEBOL'), Deno.env.get('STRIPE_PRICE_ID_FUTEBOL_COP')],
+    [Deno.env.get('STRIPE_PRICE_ID_PLATFORM'), Deno.env.get('STRIPE_PRICE_ID_PLATFORM_COP')],
+  ];
+  const porPrecoEmReais: Record<string, string> = {};
+  for (const [emReais, emPeso] of pares) {
+    if (emReais && emPeso) porPrecoEmReais[emReais] = emPeso;
+  }
+  return {
+    porPrecoEmReais,
+    aliquotaIva: Deno.env.get('STRIPE_TAX_RATE_IVA_CO') || null,
+  };
+}
+
+/** A descrição do serviço na fatura em peso: o que faz dela uma Invoice válida. */
+const DESCRICAO_DO_SERVICO_EM_ESPANHOL =
+  'Suscripción mensual a software en línea de análisis estadístico de fútbol (Smart Betting)';
 
 serve(async (req) => {
   // Tratar OPTIONS primeiro, antes de qualquer verificação
@@ -230,10 +258,30 @@ serve(async (req) => {
     if (bolaoName) sessionMetadata.bolaoName = String(bolaoName).slice(0, 200);
     if (bolaoDescription) sessionMetadata.bolaoDescription = String(bolaoDescription).slice(0, 400);
 
+    /*
+     * Conta colombiana é cobrada em peso, com o IVA de 19% dentro do preço.
+     * O país é o declarado no cadastro (metadado da conta), e não o do IP.
+     * Recusa em vez de cobrar em real: venda colombiana em real seria venda
+     * sem IVA recolhido.
+     */
+    const escolha = precoDoCheckout(priceId, user.user_metadata?.country, precosEmPeso());
+    if (escolha.tipo === 'recusa') {
+      console.error('Checkout recusado:', escolha.motivo);
+      return new Response(
+        JSON.stringify({ error: 'Plano indisponivel para o seu pais', motivo: escolha.motivo }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    console.log('Moeda do checkout:', escolha.moeda, 'preco:', escolha.priceId);
+
     const sessionParams: Stripe.Checkout.SessionCreateParams = {
       customer: customerId,
       payment_method_types: ['card'],
-      line_items: [{ price: priceId, quantity: 1 }],
+      line_items: [
+        escolha.aliquotaIva
+          ? { price: escolha.priceId, quantity: 1, tax_rates: [escolha.aliquotaIva] }
+          : { price: escolha.priceId, quantity: 1 },
+      ],
       mode: isBolao ? 'payment' : 'subscription',
       allow_promotion_codes: true,
       success_url: successUrl,
@@ -248,6 +296,19 @@ serve(async (req) => {
           productType: finalProductType,
         },
       };
+    }
+
+    /*
+     * Em peso, a fatura precisa valer como Invoice de exportação: nome, endereço
+     * com país e descrição do serviço. `customer_update` grava o que a pessoa
+     * digitar no cliente do Stripe, que é de onde a fatura lê.
+     */
+    if (escolha.exigirEndereco) {
+      sessionParams.billing_address_collection = 'required';
+      sessionParams.customer_update = { address: 'auto', name: 'auto' };
+      if (sessionParams.subscription_data) {
+        sessionParams.subscription_data.description = DESCRICAO_DO_SERVICO_EM_ESPANHOL;
+      }
     }
 
     // Criar sessão de checkout

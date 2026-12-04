@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Flame, X } from 'lucide-react';
 import AnalyticsNav from '@/components/AnalyticsNav';
 import { useAuth } from '@/hooks/use-auth';
+import { precoEmPeso } from '@/config/precos-em-peso';
 import { Seo, SITE_URL } from '@/components/Seo';
 
 type Billing = 'monthly' | 'annual';
@@ -103,9 +104,33 @@ const PLANS_JSONLD = {
   ],
 };
 
-function PriceBlock({ tier, billing }: { tier: PaidTier; billing: Billing }) {
+function PriceBlock({
+  tier,
+  billing,
+  emPeso = null,
+}: {
+  tier: PaidTier;
+  billing: Billing;
+  /** O preço mensal em peso, já escrito, para conta colombiana (#568). */
+  emPeso?: string | null;
+}) {
   const { t } = useTranslation('planos');
   const p = PRICES[tier][billing];
+  /* Conta colombiana no mensal vê o preço em peso que o servidor vai cobrar,
+     sem riscado nem total anual: os dois são do preço em real. */
+  if (emPeso && billing === 'monthly') {
+    return (
+      <>
+        <div className="flex items-baseline gap-2 whitespace-nowrap mt-4 min-h-[44px]">
+          <span className={PRICE_NUM}>
+            <span className="text-xl lg:text-lg font-bold opacity-60 mr-0.5">COP</span>{emPeso}
+          </span>
+          <span className="text-[13px] text-ink-3">{t('planos.preco.porMes')}</span>
+        </div>
+        <div className="text-[12.5px] text-ink-3 mt-1.5 min-h-[19px]"> </div>
+      </>
+    );
+  }
   return (
     <>
       {/* Uma linha só (sem flex-wrap): com 4 colunas o "/mês" quebrava e
@@ -302,7 +327,11 @@ export default function Planos() {
             <div className="rounded-2xl bg-white border border-line p-6 lg:p-5 flex flex-col">
               <div className="text-[13px] font-bold tracking-[0.02em]">{t('planos.cartoes.entrada.nome')}</div>
               <div className="text-[13.5px] text-ink-3 mt-1 min-h-[41px]">{t('planos.cartoes.entrada.chamada')}</div>
-              <PriceBlock tier="entrada" billing={billing} />
+              <PriceBlock
+                tier="entrada"
+                billing={billing}
+                emPeso={precoEmPeso('entrada', user?.user_metadata?.country)}
+              />
               <button onClick={ctaPago('entrada').onClick} disabled={ctaPago('entrada').disabled} className="mt-5 w-full h-11 rounded-rebrand-sm text-sm font-bold bg-white border border-line-2 text-ink hover:border-forest hover:text-forest transition disabled:opacity-60 disabled:hover:border-line-2 disabled:hover:text-ink disabled:cursor-default">
                 {ctaPago('entrada').label}
               </button>
@@ -318,7 +347,11 @@ export default function Planos() {
             <div className="rounded-2xl bg-white border border-line p-6 lg:p-5 flex flex-col">
               <div className="text-[13px] font-bold tracking-[0.02em]">{t('planos.cartoes.essencial.nome')}</div>
               <div className="text-[13.5px] text-ink-3 mt-1 min-h-[41px]">{t('planos.cartoes.essencial.chamada')}</div>
-              <PriceBlock tier="essencial" billing={billing} />
+              <PriceBlock
+                tier="essencial"
+                billing={billing}
+                emPeso={precoEmPeso('essencial', user?.user_metadata?.country)}
+              />
               <button onClick={ctaPago('essencial').onClick} disabled={ctaPago('essencial').disabled} className="mt-5 w-full h-11 rounded-rebrand-sm text-sm font-bold bg-forest text-white hover:bg-forest-2 transition disabled:opacity-60 disabled:hover:bg-forest disabled:cursor-default">
                 {ctaPago('essencial').label}
               </button>
