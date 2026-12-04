@@ -75,6 +75,7 @@ const NotFound = lazyWithRetry(() => import("./pages/NotFound"));
 const PainelDosSocios = lazyWithRetry(() => import("./pages/PainelDosSocios"));
 const FeedbacksDoCrm = lazyWithRetry(() => import("./pages/FeedbacksDoCrm"));
 const AssinaturasDoCrm = lazyWithRetry(() => import("./pages/AssinaturasDoCrm"));
+const ColombiaDoCrm = lazyWithRetry(() => import("./pages/ColombiaDoCrm"));
 // O segundo andar da área: o placar da metodologia.
 const PlacarDaMetodologia = lazyWithRetry(() => import("./pages/PlacarDaMetodologia"));
 const ComoUsar = lazyWithRetry(() => import("./pages/ComoUsar"));
@@ -249,6 +250,8 @@ const App = () => (
             <Route path={`${ROTA_DO_CRM}/feedbacks`} element={<PortaoDoSocio><FeedbacksDoCrm /></PortaoDoSocio>} />
             {/* A fila de cobranca das assinaturas dadas na mao. */}
             <Route path={`${ROTA_DO_CRM}/assinaturas`} element={<PortaoDoSocio><AssinaturasDoCrm /></PortaoDoSocio>} />
+            {/* Vendas na Colômbia: o que a declaração do IVA na DIAN precisa (#569). */}
+            <Route path={`${ROTA_DO_CRM}/colombia`} element={<PortaoDoSocio><ColombiaDoCrm /></PortaoDoSocio>} />
             {/* A ficha desenha o MESMO painel com o modal aberto por cima:
                 o endereço continua compartilhável, e abrir um lead não tira
                 ninguém da lista. */}

@@ -329,6 +329,37 @@
       "erroNaBase": "No se pudo cargar la base, así que los feedbacks quedarían sin dueño.",
       "carregandoBase": "Cargando…",
       "resumo_zero": "{{count}} feedbacks registrados"
+    },
+    "colombia": {
+      "resumo": "ventas en peso colombiano",
+      "carregando": "cargando…",
+      "erro": "No se pudieron cargar los pagos en pesos.",
+      "introducao": "Lo que necesita la declaración del IVA ante la DIAN, bimestre por bimestre. Valores en COP; el valor en reales es lo que llegó a la cuenta, solo para verificación.",
+      "bimestre": {
+        "rotulo": "Bimestre",
+        "nome": "{{meses}} de {{ano}}",
+        "meses": {
+          "1": "ene-feb",
+          "2": "mar-abr",
+          "3": "may-jun",
+          "4": "jul-ago",
+          "5": "sep-oct",
+          "6": "nov-dic"
+        }
+      },
+      "iva": {
+        "titulo": "IVA del bimestre (DIAN)",
+        "semMovimento": "Sin ventas ni devoluciones en este bimestre: no se declara.",
+        "vendas": "Ventas",
+        "base": "Base (sin IVA)",
+        "iva": "IVA de las ventas",
+        "estornos": "Devoluciones en el bimestre",
+        "ivaEstornado": "IVA devuelto",
+        "ivaADeclarar": "IVA a declarar",
+        "saldo": "Saldo de IVA devuelto para los próximos bimestres",
+        "recebido": "Recibido en reales",
+        "borda": "El día de cada venta es el de Brasilia. Colombia está 2 horas atrás: una venta cerca de la medianoche del último día, en hora colombiana, aparece en el bimestre siguiente."
+      }
     }
   },
   "painel": {
@@ -351,7 +382,8 @@
       "ariaSecoes": "Secciones del CRM",
       "leads": "Leads",
       "assinaturas": "Suscripciones",
-      "feedbacks": "Feedbacks"
+      "feedbacks": "Feedbacks",
+      "colombia": "Colombia"
     },
     "metricas": {
       "aria": "Números de la operación",

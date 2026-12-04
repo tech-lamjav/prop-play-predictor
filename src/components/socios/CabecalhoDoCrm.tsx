@@ -4,6 +4,7 @@ import { ROTA_DO_CRM } from './crm-vocabulario';
 
 export const ROTA_DOS_FEEDBACKS = `${ROTA_DO_CRM}/feedbacks`;
 export const ROTA_DAS_ASSINATURAS = `${ROTA_DO_CRM}/assinaturas`;
+export const ROTA_DA_COLOMBIA = `${ROTA_DO_CRM}/colombia`;
 
 /**
  * A faixa de identidade do painel, com as seções internas.
@@ -32,7 +33,8 @@ export function CabecalhoDoCrm({ resumo }: { resumo: string }) {
    */
   const nosFeedbacks = pathname.startsWith(ROTA_DOS_FEEDBACKS);
   const nasAssinaturas = pathname.startsWith(ROTA_DAS_ASSINATURAS);
-  const nosLeads = !nosFeedbacks && !nasAssinaturas;
+  const naColombia = pathname.startsWith(ROTA_DA_COLOMBIA);
+  const nosLeads = !nosFeedbacks && !nasAssinaturas && !naColombia;
 
   const aparencia = (ativo: boolean) =>
     `rounded-rebrand-sm px-3 py-1.5 text-[14px] font-bold transition ${
@@ -64,6 +66,9 @@ export function CabecalhoDoCrm({ resumo }: { resumo: string }) {
           </Link>
           <Link to={ROTA_DOS_FEEDBACKS} className={aparencia(nosFeedbacks)}>
             {t('painel.cabecalho.feedbacks')}
+          </Link>
+          <Link to={ROTA_DA_COLOMBIA} className={aparencia(naColombia)}>
+            {t('painel.cabecalho.colombia')}
           </Link>
         </nav>
       </div>
