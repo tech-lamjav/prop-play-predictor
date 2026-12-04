@@ -5,6 +5,7 @@ import {
   formatarMes,
   lerValorDigitado,
   mesesEmAberto,
+  naMoedaOriginal,
   recebidoNaMao,
   recebidoTotal,
   rotuloDaOrigem,
@@ -90,6 +91,11 @@ function Lancamento({
         <span className={`text-[13px] ${pagamento.estornado ? 'text-ink-dim' : 'text-ink'}`}>
           <span className="font-bold">{formatarMes(pagamento.mes)}</span>{' '}
           {rotuloDaOrigem(pagamento.origem)} {emReais(pagamento.valor)}
+          {/* Pagou em outra moeda: o valor da receita é o que caiu em reais, e
+              o que o cliente pagou aparece ao lado, para conferir o câmbio. */}
+          {pagamento.valorOriginal !== null && pagamento.moeda !== 'BRL' && (
+            <span className="text-ink-dim"> ({naMoedaOriginal(pagamento.valorOriginal, pagamento.moeda)})</span>
+          )}
         </span>
 
         {pagamento.estornado ? (

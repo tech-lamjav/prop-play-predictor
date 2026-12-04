@@ -35,6 +35,50 @@ function generateInviteCode(): string {
   return code;
 }
 
+/**
+ * O que o Stripe creditou em reais por uma fatura paga em outra moeda.
+ *
+ * Mora na TRANSAÇÃO DE SALDO da cobrança, e não na fatura: é ali que o Stripe
+ * registra o câmbio que ele mesmo fez. Usa o valor bruto convertido (antes da
+ * taxa), que é o equivalente em reais do que o cliente pagou — o mesmo papel
+ * que `amount_paid` cumpre numa fatura em real.
+ *
+ * Devolve nulo quando não consegue ler, e quem decide o que fazer com isso é o
+ * módulo da fatura, que recusa em vez de estimar.
+ */
+async function creditadoEmReais(
+  invoice: Stripe.Invoice,
+): Promise<{ valorEmReais: number } | null> {
+  try {
+    const invoiceAny = invoice as any;
+    let charge: Stripe.Charge | null = null;
+
+    const chargeId = typeof invoiceAny.charge === 'string' ? invoiceAny.charge : invoiceAny.charge?.id;
+    if (chargeId) {
+      charge = await stripe.charges.retrieve(chargeId, { expand: ['balance_transaction'] });
+    } else {
+      const paymentIntentId =
+        typeof invoiceAny.payment_intent === 'string'
+          ? invoiceAny.payment_intent
+          : invoiceAny.payment_intent?.id;
+      if (paymentIntentId) {
+        const pi = await stripe.paymentIntents.retrieve(paymentIntentId, {
+          expand: ['latest_charge.balance_transaction'],
+        });
+        charge = (pi.latest_charge as Stripe.Charge | null) ?? null;
+      }
+    }
+
+    const transacao = charge?.balance_transaction as Stripe.BalanceTransaction | string | null | undefined;
+    if (!transacao || typeof transacao === 'string') return null;
+    if (transacao.currency?.toLowerCase() !== 'brl') return null;
+    return { valorEmReais: transacao.amount / 100 };
+  } catch (erro) {
+    console.error('[Webhook] Nao foi possivel ler o valor creditado em reais:', erro);
+    return null;
+  }
+}
+
 serve(async (req) => {
   console.log('[Webhook] Request received');
   console.log('[Webhook] Method:', req.method);
@@ -510,7 +554,17 @@ serve(async (req) => {
            * `criada_por` fica nulo: quem gravou foi o webhook, e não um sócio.
            * Inventar um autor seria mentir na auditoria.
            */
-          const leitura = pagamentoDaFatura(invoice, userId);
+          /*
+           * Fatura em outra moeda (peso colombiano) precisa do que o Stripe
+           * CREDITOU em reais, que mora na transação de saldo da cobrança, e
+           * não na fatura. Só busca quando precisa: fatura em real não paga
+           * essa ida ao Stripe.
+           */
+          const creditado =
+            (invoice.currency ?? 'brl').toLowerCase() === 'brl'
+              ? null
+              : await creditadoEmReais(invoice);
+          const leitura = pagamentoDaFatura(invoice, userId, creditado);
           if (leitura.tipo === 'recusa') {
             console.warn('[Webhook] Fatura nao virou pagamento:', leitura.motivo);
           } else {
