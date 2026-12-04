@@ -7,6 +7,15 @@ export type EstadoDosPagamentosEmPeso =
   | { tipo: 'erro' }
   | { tipo: 'pronto'; pagamentos: PagamentoEmPeso[] };
 
+/**
+ * O dia de Brasília de um instante. O estorno é guardado com hora, em UTC; o
+ * resto do registro (o dia do pagamento) já é o dia de Brasília, e o bimestre
+ * precisa comparar os dois na mesma régua. Brasília é UTC−3 o ano inteiro.
+ */
+function diaEmBrasilia(instante: string): string {
+  return new Date(new Date(instante).getTime() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 interface LinhaDoBanco {
   id: string;
   user_id: string;
@@ -59,7 +68,7 @@ export function usePagamentosEmPeso(): EstadoDosPagamentosEmPeso {
         valorOriginal: Number(l.valor_original),
         ivaOriginal: Number(l.iva_original),
         valorEmReais: Number(l.valor),
-        estornadoEm: l.estornado_em ? l.estornado_em.slice(0, 10) : null,
+        estornadoEm: l.estornado_em ? diaEmBrasilia(l.estornado_em) : null,
       }));
     },
     staleTime: 60 * 1000,

@@ -175,6 +175,12 @@ export default function Planos() {
   const { t } = useTranslation('planos');
   const navigate = useNavigate();
   const { user } = useAuth();
+  /* Conta colombiana vê o preço em peso que o servidor vai cobrar (#568), nos
+     cartões e no cabeçalho da tabela. Só no mensal: anual não existe em peso. */
+  const emPesoEntrada = precoEmPeso('entrada', user?.user_metadata?.country);
+  const emPesoEssencial = precoEmPeso('essencial', user?.user_metadata?.country);
+  const precoDoCabecalho = (tier: PaidTier, emPeso: string | null) =>
+    emPeso && billing === 'monthly' ? `COP ${emPeso}` : TH[tier][billing];
   const [billing, setBilling] = useState<Billing>('monthly');
 
   /* O destaque em negrito dentro de um item de lista. `Trans` e não
@@ -330,7 +336,7 @@ export default function Planos() {
               <PriceBlock
                 tier="entrada"
                 billing={billing}
-                emPeso={precoEmPeso('entrada', user?.user_metadata?.country)}
+                emPeso={emPesoEntrada}
               />
               <button onClick={ctaPago('entrada').onClick} disabled={ctaPago('entrada').disabled} className="mt-5 w-full h-11 rounded-rebrand-sm text-sm font-bold bg-white border border-line-2 text-ink hover:border-forest hover:text-forest transition disabled:opacity-60 disabled:hover:border-line-2 disabled:hover:text-ink disabled:cursor-default">
                 {ctaPago('entrada').label}
@@ -350,7 +356,7 @@ export default function Planos() {
               <PriceBlock
                 tier="essencial"
                 billing={billing}
-                emPeso={precoEmPeso('essencial', user?.user_metadata?.country)}
+                emPeso={emPesoEssencial}
               />
               <button onClick={ctaPago('essencial').onClick} disabled={ctaPago('essencial').disabled} className="mt-5 w-full h-11 rounded-rebrand-sm text-sm font-bold bg-forest text-white hover:bg-forest-2 transition disabled:opacity-60 disabled:hover:bg-forest disabled:cursor-default">
                 {ctaPago('essencial').label}
@@ -437,10 +443,10 @@ export default function Planos() {
                     {t('planos.cartoes.gratis.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">R$ 0</span>
                   </th>
                   <th className="py-4 px-4 text-[13px] font-bold">
-                    {t('planos.cartoes.entrada.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">{t('planos.preco.valorPorMes', { valor: TH.entrada[billing] })}</span>
+                    {t('planos.cartoes.entrada.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">{t('planos.preco.valorPorMes', { valor: precoDoCabecalho('entrada', emPesoEntrada) })}</span>
                   </th>
                   <th className="py-4 px-4 text-[13px] font-bold">
-                    {t('planos.cartoes.essencial.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">{t('planos.preco.valorPorMes', { valor: TH.essencial[billing] })}</span>
+                    {t('planos.cartoes.essencial.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">{t('planos.preco.valorPorMes', { valor: precoDoCabecalho('essencial', emPesoEssencial) })}</span>
                   </th>
                   <th className="py-4 px-4 text-[13px] font-bold bg-forest-tint rounded-t-[10px]">
                     {t('planos.cartoes.completo.nome')}<span className="block text-[12px] text-ink-3 font-medium mt-0.5 tabular-nums">{t('planos.preco.valorPorMes', { valor: TH.completo[billing] })}</span>
