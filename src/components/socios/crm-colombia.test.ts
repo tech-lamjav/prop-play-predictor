@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  avisoDeFimDeMes,
   bimestreDe,
   bimestresAte,
   ivaDoBimestre,
+  notasDoMes,
   type PagamentoEmPeso,
 } from './crm-colombia';
 
@@ -22,6 +24,9 @@ const pagamento = (over: Partial<PagamentoEmPeso> = {}): PagamentoEmPeso => ({
   ivaOriginal: 6849.58,
   valorEmReais: 73.64,
   estornadoEm: null,
+  stripeInvoiceId: 'in_1',
+  notaNumero: null,
+  notaEmitidaEm: null,
   ...over,
 });
 
@@ -114,5 +119,71 @@ describe('o IVA do bimestre', () => {
       JAN_FEV_2027,
     );
     expect(r.recebidoEmReais).toBeCloseTo(143.64, 2);
+  });
+});
+
+// ============================================================================
+// As notas de exportação do mês (#570, #571)
+// ============================================================================
+// Uma NFS-e por cobrança, pelo valor bruto em reais (o que o Stripe converteu),
+// até o último dia do mês. O que estes testes protegem: nenhuma cobrança some
+// da lista de pendentes, e o total que vai para a Contabilizei é o das notas.
+// ============================================================================
+
+const comNota = (over: Partial<PagamentoEmPeso> = {}) =>
+  pagamento({ notaNumero: '123', notaEmitidaEm: '2027-01-12', ...over });
+
+describe('as notas do mês', () => {
+  const JANEIRO = '2027-01';
+
+  it('cobrança do mês sem nota é pendente; com nota, emitida', () => {
+    const r = notasDoMes([pagamento(), comNota({ id: 'p2' })], JANEIRO);
+    expect(r.pendentes.map((p) => p.id)).toEqual(['p1']);
+    expect(r.emitidas.map((p) => p.id)).toEqual(['p2']);
+  });
+
+  it('o valor da nota é o bruto em reais, e o total soma só as emitidas', () => {
+    const r = notasDoMes(
+      [comNota({ valorEmReais: 73.64 }), comNota({ id: 'p2', valorEmReais: 29.01 }), pagamento({ id: 'p3' })],
+      JANEIRO,
+    );
+    expect(r.totalEmitidoEmReais).toBeCloseTo(102.65, 2);
+    expect(r.totalPendenteEmReais).toBeCloseTo(73.64, 2);
+  });
+
+  it('cobrança de outro mês não entra', () => {
+    const r = notasDoMes([pagamento({ pagoEm: '2027-02-01' })], JANEIRO);
+    expect(r.pendentes).toEqual([]);
+    expect(r.emitidas).toEqual([]);
+  });
+
+  it('⚠️ cobrança estornada sem nota não é cobrada como pendente', () => {
+    // Dinheiro devolvido antes da nota não vira receita de exportação.
+    const r = notasDoMes([pagamento({ estornadoEm: '2027-01-15' })], JANEIRO);
+    expect(r.pendentes).toEqual([]);
+  });
+
+  it('cobrança estornada que já tinha nota continua na lista de emitidas', () => {
+    // A nota existe, e a Contabilizei precisa dela para o cancelamento.
+    const r = notasDoMes([comNota({ estornadoEm: '2027-01-20' })], JANEIRO);
+    expect(r.emitidas).toHaveLength(1);
+  });
+});
+
+describe('o aviso de fim de mês', () => {
+  it('avisa quando faltam poucos dias e há nota pendente', () => {
+    expect(avisoDeFimDeMes('2027-01-27', 2)).toEqual({ diasRestantes: 4, pendentes: 2 });
+  });
+
+  it('não avisa no começo do mês', () => {
+    expect(avisoDeFimDeMes('2027-01-10', 2)).toBeNull();
+  });
+
+  it('não avisa sem pendência', () => {
+    expect(avisoDeFimDeMes('2027-01-30', 0)).toBeNull();
+  });
+
+  it('o último dia do mês conta como zero dias restantes', () => {
+    expect(avisoDeFimDeMes('2027-02-28', 1)).toEqual({ diasRestantes: 0, pendentes: 1 });
   });
 });

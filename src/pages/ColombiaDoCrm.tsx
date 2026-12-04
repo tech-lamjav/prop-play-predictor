@@ -9,7 +9,8 @@ import {
   ivaDoBimestre,
   type Bimestre,
 } from '@/components/socios/crm-colombia';
-import { emReais } from '@/components/socios/crm-receita';
+import { emReais, formatarMes } from '@/components/socios/crm-receita';
+import { NotasDeExportacao } from '@/components/socios/NotasDeExportacao';
 import { usePagamentosEmPeso } from '@/hooks/use-pagamentos-em-peso';
 import { brtToday } from '@/utils/futebol-datas';
 
@@ -41,6 +42,22 @@ export default function ColombiaDoCrm() {
   const atual = useMemo(() => bimestreDe(brtToday()), []);
   const opcoes = useMemo(() => bimestresAte(atual, BIMESTRES_NO_SELETOR), [atual]);
   const [escolhido, setEscolhido] = useState<string>(chave(atual));
+  const hoje = useMemo(() => brtToday(), []);
+  // Os meses das notas: o corrente e os onze anteriores, do mais recente.
+  const meses = useMemo(() => {
+    const lista: string[] = [];
+    let [ano, mes] = hoje.split('-').map(Number);
+    for (let i = 0; i < 12; i++) {
+      lista.push(`${ano}-${String(mes).padStart(2, '0')}`);
+      mes -= 1;
+      if (mes === 0) {
+        mes = 12;
+        ano -= 1;
+      }
+    }
+    return lista;
+  }, [hoje]);
+  const [mesDasNotas, setMesDasNotas] = useState<string>(meses[0]);
   const bimestre = opcoes.find((b) => chave(b) === escolhido) ?? atual;
 
   const nomeDoBimestre = (b: Bimestre) =>
@@ -119,8 +136,27 @@ export default function ColombiaDoCrm() {
               </div>
             )}
 
-            <p className="mt-3 text-[12px] text-ink-3">{t('paginas.colombia.iva.borda')}</p>
+            <p className="mt-3 text-[12px] text-ink-2">{t('paginas.colombia.iva.borda')}</p>
           </section>
+
+          <label className="mt-8 flex items-center gap-2 text-[14px] text-ink-2">
+            {t('paginas.colombia.notas.mes')}
+            <select
+              value={mesDasNotas}
+              onChange={(e) => setMesDasNotas(e.target.value)}
+              className="rounded-rebrand-sm border border-line-2 bg-white px-2 py-1 text-ink"
+            >
+              {meses.map((m) => (
+                <option key={m} value={m}>
+                  {formatarMes(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {pagamentos.tipo === 'pronto' && (
+            <NotasDeExportacao pagamentos={pagamentos.pagamentos} mes={mesDasNotas} hoje={hoje} />
+          )}
         </div>
       </div>
     </>

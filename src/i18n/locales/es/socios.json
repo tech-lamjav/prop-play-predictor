@@ -359,6 +359,30 @@
         "saldo": "Saldo de IVA devuelto para los próximos bimestres",
         "recebido": "Recibido en reales",
         "borda": "El día de cada venta es el de Brasilia. Colombia está 2 horas atrás: una venta cerca de la medianoche del último día, en hora colombiana, aparece en el bimestre siguiente."
+      },
+      "notas": {
+        "mes": "Mes de las facturas",
+        "titulo": "Facturas de exportación de {{mes}}",
+        "introducao": "Una NFS-e de exportación por cobro, por el valor bruto en reales que convirtió Stripe, emitida hasta el último día del mes. El nombre y la dirección del tomador están en la factura de Stripe.",
+        "aviso_one": "Faltan {{dias}} día(s) para el fin de mes y hay {{count}} factura pendiente.",
+        "aviso_other": "Faltan {{dias}} día(s) para el fin de mes y hay {{count}} facturas pendientes.",
+        "pendentes_one": "{{count}} pendiente",
+        "pendentes_other": "{{count}} pendientes",
+        "emitidas_one": "{{count}} emitida",
+        "emitidas_other": "{{count}} emitidas",
+        "semPendentes": "Ninguna factura pendiente este mes.",
+        "semEmitidas": "Ninguna factura emitida este mes.",
+        "numero": "NFS-e n.º {{numero}}",
+        "estornada": "cobro devuelto",
+        "total": "Total de las facturas emitidas",
+        "contabilizei": "Este es el informe que va a la contabilidad hasta el día 5 del mes siguiente.",
+        "verFatura": "ver factura en Stripe",
+        "semFatura": "sin factura de Stripe",
+        "campoNumero": "Número de la NFS-e",
+        "campoData": "Día de emisión",
+        "registrar": "Registrar factura",
+        "registrando": "Registrando…",
+        "erroAoRegistrar": "No se pudo registrar. Puede que la factura ya esté registrada."
       }
     }
   },

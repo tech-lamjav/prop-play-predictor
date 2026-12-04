@@ -30,6 +30,12 @@ export interface PagamentoEmPeso {
   valorEmReais: number;
   /** `YYYY-MM-DD` do estorno, ou nulo. */
   estornadoEm: string | null;
+  /** A fatura do Stripe: é nela que estão nome e endereço do tomador. */
+  stripeInvoiceId: string | null;
+  /** O número da NFS-e de exportação; nulo é nota pendente. */
+  notaNumero: string | null;
+  /** `YYYY-MM-DD` da emissão da nota. */
+  notaEmitidaEm: string | null;
 }
 
 export interface Bimestre {
@@ -114,4 +120,65 @@ export function ivaDoBimestre(pagamentos: PagamentoEmPeso[], b: Bimestre): IvaDo
     recebidoEmReais: centavos(vendas.reduce((t, p) => t + p.valorEmReais, 0)),
     semMovimento: vendas.length === 0 && estornos.length === 0,
   };
+}
+
+// ============================================================================
+// As notas de exportação do mês (#570, #571)
+// ============================================================================
+// Uma NFS-e de exportação por cobrança, pelo valor BRUTO em reais que o Stripe
+// converteu — o `valor` do registro (decisão da Contabilizei, 03/12/2026: não
+// há PTAX para o peso). Emitida até o último dia do mês da cobrança, e enviada
+// à Contabilizei até o dia 5 do mês seguinte.
+// ============================================================================
+
+export interface NotasDoMes {
+  /** Cobranças do mês que já têm nota. */
+  emitidas: PagamentoEmPeso[];
+  /** Cobranças do mês ainda sem nota, e não estornadas. */
+  pendentes: PagamentoEmPeso[];
+  /** O total das notas emitidas, em reais: o que vai para a Contabilizei. */
+  totalEmitidoEmReais: number;
+  /** O que ainda falta emitir, em reais. */
+  totalPendenteEmReais: number;
+}
+
+/** As notas das cobranças de um mês (`YYYY-MM`). */
+export function notasDoMes(pagamentos: PagamentoEmPeso[], mes: string): NotasDoMes {
+  const doMes = pagamentos.filter((p) => p.pagoEm.slice(0, 7) === mes);
+  const emitidas = doMes.filter((p) => p.notaNumero !== null);
+  /*
+   * Estornada SEM nota não é pendente: dinheiro devolvido antes da nota não
+   * virou receita. Estornada COM nota continua nas emitidas — a nota existe, e
+   * a Contabilizei precisa dela para o cancelamento.
+   */
+  const pendentes = doMes.filter((p) => p.notaNumero === null && p.estornadoEm === null);
+  const soma = (lista: PagamentoEmPeso[]) => centavos(lista.reduce((t, p) => t + p.valorEmReais, 0));
+  return {
+    emitidas,
+    pendentes,
+    totalEmitidoEmReais: soma(emitidas),
+    totalPendenteEmReais: soma(pendentes),
+  };
+}
+
+/** A partir de quantos dias do fim do mês a nota pendente vira aviso. */
+export const DIAS_DE_AVISO_NO_FIM_DO_MES = 5;
+
+/**
+ * O aviso de que o mês está acabando com nota pendente, ou nulo.
+ *
+ * No Simples, a nota do mês tem de sair até o último dia do mês. O último dia
+ * conta como zero dias restantes: ainda dá, mas é hoje.
+ */
+export function avisoDeFimDeMes(
+  hoje: string,
+  pendentes: number,
+): { diasRestantes: number; pendentes: number } | null {
+  if (pendentes <= 0) return null;
+  const ano = Number(hoje.slice(0, 4));
+  const mes = Number(hoje.slice(5, 7));
+  const dia = Number(hoje.slice(8, 10));
+  const ultimoDia = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const diasRestantes = ultimoDia - dia;
+  return diasRestantes <= DIAS_DE_AVISO_NO_FIM_DO_MES ? { diasRestantes, pendentes } : null;
 }
