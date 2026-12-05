@@ -81,5 +81,12 @@ export const BILHETES_GREEN: BilheteGreen[] = [
   },
 ];
 
-/** Quanto tempo um bilhete pode ficar na página antes de virar prova velha. */
-export const VALIDADE_EM_DIAS = 90;
+/**
+ * Quanto tempo um bilhete pode ficar na página antes de virar prova velha.
+ *
+ * Era 90. Em 05/12/2026 os dois bilhetes passaram disso e não havia green
+ * recente para trocar; a decisão foi mantê-los até a landing ser refeita, e o
+ * prazo subiu para 180 (vence em 05/02/2027, pelo bilhete de 09/08). Ao refazer
+ * a landing, volte para 90.
+ */
+export const VALIDADE_EM_DIAS = 180;

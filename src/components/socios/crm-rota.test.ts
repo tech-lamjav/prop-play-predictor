@@ -70,6 +70,8 @@ describe('o painel não é anunciado', () => {
     'PainelDosSocios',
     'FeedbacksDoCrm',
     'AssinaturasDoCrm',
+    // Vendas na Colômbia e a declaração do IVA (#569).
+    'ColombiaDoCrm',
     // O outro andar da área. Ele não é CRM, mas a regra de não ser anunciado é
     // a mesma — e uma lista que só conhecesse um andar deixaria o outro passar.
     'PlacarDaMetodologia',

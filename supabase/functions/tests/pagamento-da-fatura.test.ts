@@ -248,3 +248,118 @@ Deno.test("lixo no lugar da fatura não derruba, recusa", () => {
   assertEquals(recusa({}), "fatura sem identificador");
   assertEquals(recusa(fatura({ amount_paid: "trinta e nove" })), "fatura sem valor pago");
 });
+
+// ============================================================================
+// Peso colombiano (#567)
+// ============================================================================
+// Uma venda na Colômbia é cobrada em COP com o IVA de 19% DENTRO do preço. O
+// registro guarda as duas faces do mesmo dinheiro: o que o cliente pagou, na
+// moeda dele, e o que caiu na nossa conta, em reais. A receita do CRM soma só
+// reais — é por isso que `valor` continua sendo reais.
+//
+// O valor em reais NÃO é calculado aqui. Ele vem de fora, do que o Stripe de
+// fato creditou, e o módulo continua sem rede. Sem esse número, recusa: uma
+// cotação estimada num registro de dinheiro é o erro que ninguém percebe.
+// ============================================================================
+
+const faturaEmPeso = (over: Record<string, unknown> = {}) =>
+  fatura({
+    currency: "cop",
+    // COP 42.900, em centavos como o Stripe manda.
+    amount_paid: 4290000,
+    // IVA inclusivo de 19%: 42.900 − 42.900/1,19 = 6.849,58.
+    total_taxes: [{ amount: 684958 }],
+    customer_address: { country: "CO" },
+    ...over,
+  });
+
+const CREDITADO = { valorEmReais: 73.64 };
+
+Deno.test("COP: o valor é o que caiu em reais, e não o que o cliente pagou", () => {
+  const r = pagamentoDaFatura(faturaEmPeso(), PESSOA, CREDITADO);
+  if (r.tipo !== "gravar") throw new Error(`esperava gravar: ${r.motivo}`);
+  assertEquals(r.pagamento.valor, 73.64);
+  assertEquals(r.pagamento.moeda, "COP");
+});
+
+Deno.test("COP: o que o cliente pagou e o IVA ficam guardados na moeda dele", () => {
+  const r = pagamentoDaFatura(faturaEmPeso(), PESSOA, CREDITADO);
+  if (r.tipo !== "gravar") throw new Error(`esperava gravar: ${r.motivo}`);
+  assertEquals(r.pagamento.valor_original, 42900);
+  assertEquals(r.pagamento.iva_original, 6849.58);
+});
+
+Deno.test("COP: o país do endereço de cobrança fica guardado", () => {
+  // É a origem declarada: evidência de terceiro de que o serviço foi usado fora.
+  const r = pagamentoDaFatura(faturaEmPeso(), PESSOA, CREDITADO);
+  if (r.tipo !== "gravar") throw new Error(`esperava gravar: ${r.motivo}`);
+  assertEquals(r.pagamento.pais_cobranca, "CO");
+});
+
+Deno.test("COP: o IVA também é lido do formato antigo da fatura", () => {
+  // O formato da fatura já mudou entre versões do Stripe; `tax` é o antigo.
+  const r = pagamentoDaFatura(
+    faturaEmPeso({ total_taxes: undefined, tax: 684958 }),
+    PESSOA,
+    CREDITADO,
+  );
+  if (r.tipo !== "gravar") throw new Error(`esperava gravar: ${r.motivo}`);
+  assertEquals(r.pagamento.iva_original, 6849.58);
+});
+
+Deno.test("⚠️ COP sem o valor creditado em reais é recusado, e não estimado", () => {
+  const r = pagamentoDaFatura(faturaEmPeso(), PESSOA);
+  assertEquals(r.tipo, "recusa");
+  if (r.tipo === "recusa") assertEquals(r.motivo, "sem valor creditado em reais");
+  const zero = pagamentoDaFatura(faturaEmPeso(), PESSOA, { valorEmReais: 0 });
+  assertEquals(zero.tipo, "recusa");
+});
+
+Deno.test("⚠️ COP sem IVA declarado é recusado: venda colombiana sempre tem IVA", () => {
+  // Fatura em peso sem imposto quer dizer preço configurado sem a alíquota. Gravar
+  // calado esconderia que vendemos sem recolher.
+  const r = pagamentoDaFatura(faturaEmPeso({ total_taxes: undefined }), PESSOA, CREDITADO);
+  assertEquals(r.tipo, "recusa");
+  if (r.tipo === "recusa") assertEquals(r.motivo, "fatura em COP sem IVA declarado");
+});
+
+Deno.test("COP continua obedecendo as outras recusas", () => {
+  const longa = pagamentoDaFatura(
+    faturaEmPeso({
+      lines: {
+        data: [{
+          period: {
+            start: Date.UTC(2026, 0, 15) / 1000,
+            end: Date.UTC(2027, 0, 15) / 1000,
+          },
+        }],
+      },
+    }),
+    PESSOA,
+    CREDITADO,
+  );
+  assertEquals(longa.tipo, "recusa");
+  assertEquals(pagamentoDaFatura(faturaEmPeso(), null, CREDITADO).tipo, "recusa");
+});
+
+Deno.test("BRL: continua igual, agora dizendo a moeda", () => {
+  const p = gravado(fatura());
+  assertEquals(p.valor, 39.9);
+  assertEquals(p.moeda, "BRL");
+  assertEquals(p.valor_original, null);
+  assertEquals(p.iva_original, null);
+});
+
+Deno.test("BRL: o valor creditado, se vier, não muda nada", () => {
+  // Em real, o que o cliente pagou já é o número da receita.
+  const r = pagamentoDaFatura(fatura(), PESSOA, { valorEmReais: 1 });
+  if (r.tipo !== "gravar") throw new Error(`esperava gravar: ${r.motivo}`);
+  assertEquals(r.pagamento.valor, 39.9);
+});
+
+Deno.test("outras moedas continuam recusadas", () => {
+  assertEquals(
+    pagamentoDaFatura(fatura({ currency: "usd" }), PESSOA, CREDITADO).tipo,
+    "recusa",
+  );
+});

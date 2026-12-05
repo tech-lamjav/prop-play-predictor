@@ -329,6 +329,61 @@
       "erroNaBase": "Não deu para carregar a base, então os feedbacks ficariam sem dono.",
       "carregandoBase": "Carregando…",
       "resumo_zero": "{{count}} feedbacks registrados"
+    },
+    "colombia": {
+      "resumo": "vendas em peso colombiano",
+      "carregando": "carregando…",
+      "erro": "Não deu para carregar os pagamentos em peso.",
+      "introducao": "O que a declaração do IVA na DIAN precisa, bimestre a bimestre. Valores em peso colombiano; o valor em reais é o que caiu na conta, só para conferência.",
+      "bimestre": {
+        "rotulo": "Bimestre",
+        "nome": "{{meses}} de {{ano}}",
+        "meses": {
+          "1": "jan-fev",
+          "2": "mar-abr",
+          "3": "mai-jun",
+          "4": "jul-ago",
+          "5": "set-out",
+          "6": "nov-dez"
+        }
+      },
+      "iva": {
+        "titulo": "IVA do bimestre (DIAN)",
+        "semMovimento": "Sem venda e sem estorno neste bimestre: não se declara.",
+        "vendas": "Vendas",
+        "base": "Base (sem IVA)",
+        "iva": "IVA das vendas",
+        "estornos": "Estornos no bimestre",
+        "ivaEstornado": "IVA devolvido",
+        "ivaADeclarar": "IVA a declarar",
+        "saldo": "Saldo de IVA devolvido para os próximos bimestres",
+        "recebido": "Recebido em reais",
+        "borda": "O dia de cada venda é o de Brasília. A Colômbia está 2 horas atrás: venda feita perto da meia-noite do último dia, no horário de lá, aparece no bimestre seguinte."
+      },
+      "notas": {
+        "mes": "Mês das notas",
+        "titulo": "Notas de exportação de {{mes}}",
+        "introducao": "Uma NFS-e de exportação por cobrança, pelo valor bruto em reais que o Stripe converteu, emitida até o último dia do mês. Nome e endereço do tomador estão na fatura do Stripe.",
+        "aviso_one": "Faltam {{dias}} dia(s) para o fim do mês e há {{count}} nota pendente.",
+        "aviso_other": "Faltam {{dias}} dia(s) para o fim do mês e há {{count}} notas pendentes.",
+        "pendentes_one": "{{count}} pendente",
+        "pendentes_other": "{{count}} pendentes",
+        "emitidas_one": "{{count}} emitida",
+        "emitidas_other": "{{count}} emitidas",
+        "semPendentes": "Nenhuma nota pendente neste mês.",
+        "semEmitidas": "Nenhuma nota emitida neste mês.",
+        "numero": "NFS-e nº {{numero}}",
+        "estornada": "cobrança estornada",
+        "total": "Total das notas emitidas",
+        "contabilizei": "É este o relatório que vai para a Contabilizei até o dia 5 do mês seguinte.",
+        "verFatura": "ver fatura no Stripe",
+        "semFatura": "sem fatura do Stripe",
+        "campoNumero": "Número da NFS-e",
+        "campoData": "Dia da emissão",
+        "registrar": "Registrar nota",
+        "registrando": "Registrando…",
+        "erroAoRegistrar": "Não deu para registrar. A nota pode já estar registrada."
+      }
     }
   },
   "painel": {
@@ -351,7 +406,8 @@
       "ariaSecoes": "Seções do CRM",
       "leads": "Leads",
       "assinaturas": "Assinaturas",
-      "feedbacks": "Feedbacks"
+      "feedbacks": "Feedbacks",
+      "colombia": "Colômbia"
     },
     "metricas": {
       "aria": "Números da operação",

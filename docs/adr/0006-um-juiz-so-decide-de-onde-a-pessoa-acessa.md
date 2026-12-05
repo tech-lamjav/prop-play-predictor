@@ -3,7 +3,7 @@
 Em 30/09/2026 a Smart Betting passou a precisar saber de onde cada pessoa
 acessa. O motivo não é de produto: é fiscal. A operação brasileira é encerrada
 em 5 de outubro, e para que o serviço vendido lá fora seja **exportação** — com
-DAS de 3,05% em vez de 6% — é preciso sustentar duas coisas diante da Receita. O
+DAS menor sobre essa receita[^1] — é preciso sustentar duas coisas diante da Receita. O
 ingresso de divisas, que não passa por código nenhum daqui. E o resultado no
 exterior, que exige duas provas nossas: que o acesso a partir do Brasil está
 restrito, e um registro de onde as pessoas ativas estavam.
@@ -86,3 +86,5 @@ Europa prova que a pessoa não estava no Brasil, mas não diz onde estava.
 E se um dia alguém precisar de bloqueio hermético, e não de restrição de boa-fé,
 a conversa volta para as regras de acesso do banco — que é o caminho que foi
 descartado aqui, e não um caminho que não existe.
+
+[^1]: A versão original deste texto dizia "3,05% em vez de 6%", a conta do Anexo III. Corrigido em 05/12/2026: a empresa está no Anexo V (Fator R abaixo de 28%), e a Contabilizei confirmou que a receita de exportação paga cerca de 10,67% (só IRPJ, CSLL e CPP) em vez de 15,5%, sobre o valor bruto cobrado.

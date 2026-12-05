@@ -76,7 +76,7 @@ export function usePagamentos(userId: string | undefined): EstadoDosPagamentos {
 
       const { data, error } = await cliente
         .from('crm_pagamento')
-        .select('id, competencia, valor, origem, pago_em, estornado_em, motivo_do_estorno')
+        .select('id, competencia, valor, origem, pago_em, estornado_em, motivo_do_estorno, moeda, valor_original')
         .eq('user_id', userId!)
         .order('competencia', { ascending: false });
       if (error) throw error;
@@ -134,7 +134,7 @@ export function usePagamentosDasAssinaturas(): EstadoDosPagamentosPorAssinatura 
       const { data, error } = await createClient()
         .from('crm_pagamento')
         .select(
-          'id, assinatura_id, user_id, competencia, valor, origem, pago_em, estornado_em, motivo_do_estorno',
+          'id, assinatura_id, user_id, competencia, valor, origem, pago_em, estornado_em, motivo_do_estorno, moeda, valor_original',
         )
         .order('competencia', { ascending: false });
       if (error) throw error;

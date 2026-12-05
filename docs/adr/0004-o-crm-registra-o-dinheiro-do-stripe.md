@@ -40,3 +40,21 @@ num mês só.
 O histórico precisa ser importado uma vez, contra a API do Stripe e escrevendo
 em produção. Isso não é trabalho de agente: o script é escrito e testado aqui,
 e rodado pelo Victor.
+
+## Adendo de 03/12/2026: o dinheiro pode ter sido pago em outra moeda
+
+A venda na Colômbia (#565) é cobrada em peso colombiano, com o IVA de 19%
+dentro do preço. A fatura do Stripe passa a poder vir em COP, e o registro
+precisa guardar duas faces do mesmo dinheiro.
+
+A regra desta ADR continua de pé: **o valor do pagamento é reais**, e é o que a
+receita soma. Para a fatura em peso, esse valor é o que o Stripe **creditou** em
+reais, lido da transação de saldo da cobrança — o câmbio que ele fez de
+verdade. Não é uma conversão nossa, e por isso continua valendo o "recusar em
+vez de converter": sem o valor creditado, a fatura é recusada com motivo.
+
+Ao lado do valor ficam a moeda do cliente, o que ele pagou na moeda dele e
+quanto disso é IVA. Esses três números não entram em soma nenhuma do CRM: eles
+existem para a declaração bimestral do IVA na DIAN, que é em peso. A fatura em
+peso sem IVA declarado também é recusada, porque quer dizer um preço
+configurado sem a alíquota.

@@ -1,4 +1,5 @@
 import { fmtDinheiro, fmtExato } from '@/utils/formato';
+import { localeDaMoeda } from '@/config/moedas';
 // ============================================================================
 // A receita de uma pessoa, e o que ela deve
 // ============================================================================
@@ -28,6 +29,13 @@ export interface PagamentoDoBanco {
   pago_em: string;
   estornado_em: string | null;
   motivo_do_estorno: string | null;
+  /**
+   * A moeda em que o cliente pagou. Opcional porque a coluna nasce na migration
+   * 169: antes dela toda linha era real, e a ausência quer dizer isso.
+   */
+  moeda?: string | null;
+  /** O que o cliente pagou, na moeda dele. Nulo quando é real. */
+  valor_original?: number | string | null;
 }
 
 export interface Pagamento {
@@ -40,6 +48,13 @@ export interface Pagamento {
   pagoEm: string;
   estornado: boolean;
   motivoDoEstorno: string | null;
+  /**
+   * A moeda em que o cliente pagou. `valor` continua sendo reais em qualquer
+   * caso: é o que todas as somas desta tela usam.
+   */
+  moeda: string;
+  /** O que o cliente pagou, na moeda dele. Nulo quando é real. */
+  valorOriginal: number | null;
 }
 
 /**
@@ -97,6 +112,9 @@ export function montarPagamentos(linhas: PagamentoDoBanco[]): Pagamento[] {
       pagoEm: l.pago_em,
       estornado: l.estornado_em !== null,
       motivoDoEstorno: l.motivo_do_estorno,
+      moeda: l.moeda ?? 'BRL',
+      valorOriginal:
+        l.valor_original === null || l.valor_original === undefined ? null : Number(l.valor_original),
     }))
     .sort((a, b) => (a.mes === b.mes ? a.id.localeCompare(b.id) : b.mes.localeCompare(a.mes)));
 }
@@ -393,4 +411,18 @@ export function formatarMes(mes: string): string {
 /** `39.9` → `R$ 39,90`. */
 export function emReais(valor: number): string {
   return fmtDinheiro(valor);
+}
+
+/**
+ * O que o cliente pagou, escrito na moeda dele: "COP 42.900".
+ *
+ * Código da moeda na frente, e não símbolo: o peso colombiano usa "$", e na
+ * mesma linha de um valor em reais isso seria lido como dólar.
+ */
+export function naMoedaOriginal(valor: number, moeda: string): string {
+  const numero = new Intl.NumberFormat(localeDaMoeda(moeda), {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(valor);
+  return `${moeda} ${numero}`;
 }
