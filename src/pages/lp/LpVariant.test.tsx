@@ -22,9 +22,10 @@ vi.mock('@/components/AnalyticsNav', () => ({ default: () => null }));
 
 // Antes estas LPs mandavam a pessoa direto pro produto, pulando o onboarding
 // inteiro — e com isso ninguém de tráfego pago conectava o Telegram. Agora
-// seguem o mesmo caminho da landing indexada: cadastro, onboarding, futebol.
+// seguem o mesmo caminho da landing indexada: cadastro, onboarding e o checkout
+// do teste de 3 dias (#577).
 const RECADO = {
-  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol' },
+  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol%2Fassinar' },
 };
 
 // As três posições de CTA de cada LP: o topo, o bloco de oferta e a barra fixa
@@ -32,7 +33,7 @@ const RECADO = {
 // tela — e não removida do HTML, por isso ela conta aqui sem simular rolagem.
 const CTAS_POR_PAGINA = 3;
 
-describe('LpVariant — todo CTA de cadastro termina no futebol', () => {
+describe('LpVariant — todo CTA de cadastro termina no teste de 3 dias', () => {
   beforeEach(() => {
     mocks.navigate.mockReset();
   });
@@ -46,7 +47,7 @@ describe('LpVariant — todo CTA de cadastro termina no futebol', () => {
   });
 
   it.each(LP_VARIANTS.map((v) => [v.slug, v] as const))(
-    '/lp/%s: os CTAs todos passam pelo onboarding e terminam no futebol',
+    '/lp/%s: os CTAs todos passam pelo onboarding e terminam no teste de 3 dias',
     async (slug, variant) => {
       mocks.slug = slug;
 

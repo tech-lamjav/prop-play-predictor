@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14.21.0";
 import { camposDoPlano, statusDoPlano } from "../shared/concessoes.ts";
+import { sessaoLiberaAcesso } from "../shared/teste-do-checkout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,7 +53,9 @@ serve(async (req) => {
     console.log('[VerifySession] Retrieving Stripe session:', sessionId);
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    if (session.payment_status !== 'paid') {
+    // Com o teste de 3 dias (#573) a sessão conclui SEM pagamento: o Stripe
+    // devolve `no_payment_required`. Quem decide é `sessaoLiberaAcesso`.
+    if (!sessaoLiberaAcesso(session)) {
       console.log('[VerifySession] Payment not completed. Status:', session.payment_status);
       return new Response(
         JSON.stringify({ verified: false, status: session.payment_status }),

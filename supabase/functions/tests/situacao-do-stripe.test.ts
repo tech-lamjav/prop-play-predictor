@@ -2,8 +2,47 @@ import { assertEquals } from "./_assert.ts";
 import {
   acessoDaSituacao,
   fimDoPeriodoDaFatura,
+  fimDoTesteDaAssinatura,
   situacaoCrua,
 } from "../shared/situacao-do-stripe.ts";
+
+// 08/12/2026 12:00 UTC, em segundos, como o Stripe manda.
+const FIM_DO_TESTE = Date.UTC(2026, 11, 8, 12) / 1000;
+
+Deno.test("em teste, o fim do teste é a data da primeira cobrança", () => {
+  assertEquals(
+    fimDoTesteDaAssinatura({ status: "trialing", trial_end: FIM_DO_TESTE }),
+    "2026-12-08T12:00:00.000Z",
+  );
+});
+
+Deno.test("fora do teste não há data, mesmo com trial_end preenchido", () => {
+  // O Stripe mantém `trial_end` depois do teste. Gravar faria a tela anunciar
+  // uma cobrança que já aconteceu.
+  for (const status of ["active", "past_due", "canceled"]) {
+    assertEquals(fimDoTesteDaAssinatura({ status, trial_end: FIM_DO_TESTE }), null, status);
+  }
+});
+
+Deno.test("cancelou no meio do teste: não há cobrança a anunciar", () => {
+  // O acesso segue até o fim (continua `trialing`), mas o aviso de 24h antes
+  // não pode ir para quem já cancelou.
+  assertEquals(
+    fimDoTesteDaAssinatura({ status: "trialing", trial_end: FIM_DO_TESTE, cancel_at_period_end: true }),
+    null,
+  );
+  assertEquals(
+    fimDoTesteDaAssinatura({ status: "trialing", trial_end: FIM_DO_TESTE, cancel_at: FIM_DO_TESTE }),
+    null,
+  );
+});
+
+Deno.test("data ilegível no teste vira nula", () => {
+  assertEquals(fimDoTesteDaAssinatura({ status: "trialing", trial_end: null }), null);
+  assertEquals(fimDoTesteDaAssinatura({ status: "trialing", trial_end: 0 }), null);
+  assertEquals(fimDoTesteDaAssinatura({ status: "trialing", trial_end: "amanhã" }), null);
+  assertEquals(fimDoTesteDaAssinatura(null), null);
+});
 
 /**
  * O que este arquivo protege: que o webhook pare de DESTRUIR a informação sem

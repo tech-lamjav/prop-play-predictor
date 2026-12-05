@@ -141,9 +141,10 @@ export type FrequenciaDeclarada = (typeof FREQUENCIAS_DECLARADAS)[number];
 export const PUBLICOS_DA_PESQUISA = ['chegada', 'base', 'other'] as const;
 export type PublicoDaPesquisa = (typeof PUBLICOS_DA_PESQUISA)[number];
 
-/** Os quatro estados de `FutebolAccessState`, mais o desconhecido. */
+/** Os cinco estados de `FutebolAccessState`, mais o desconhecido. */
 export const SITUACOES_DE_ASSINATURA = [
   'anon',
+  'locked',
   'trial',
   'expired',
   'subscribed',

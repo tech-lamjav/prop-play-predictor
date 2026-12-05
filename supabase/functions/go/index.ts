@@ -12,6 +12,7 @@
 //                    · "jogo-<id>|mercado|saída|linha" → leitura exata
 //                    · "bank" → /bets (resumo semanal, item 04)
 //                    · "assinar" → /futebol/assinar (oferta pós-teste, item 12)
+//                    · "assinatura" → /settings (avisos de cobrança, #578/#579)
 //   c = campanha (default "daily_opportunities" p/ retrocompat). Só a campanha
 //       do daily zera a régua de reativação (opportunity_dispatch_state).
 //   s = HMAC-SHA256(CRON_SECRET, "<u>:<d>") — impede forjar clique de outro
@@ -92,6 +93,10 @@ function destUrl(
   // O checkout do futebol, e não a landing de aquisição: quem recebeu a oferta
   // pós-teste já testou, e /futebol/comecar oferece começar de graça de novo.
   if (dest === "assinar") return `${SITE}/futebol/assinar?${params.toString()}`;
+  // Os avisos de cobrança (#578, #579): a tela da conta, onde o botão abre o
+  // portal do Stripe para cancelar ou trocar o cartão. O link do portal em si
+  // expira em minutos e não pode ir numa DM.
+  if (dest === "assinatura") return `${SITE}/settings?${params.toString()}`;
   const jogo = dest.match(/^jogo-(\d+)(?:\|([^|]+)\|([^|]+)\|([^|]*))?$/);
   if (jogo) {
     if (jogo[2] && jogo[3]) {

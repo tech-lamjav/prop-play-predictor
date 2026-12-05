@@ -15,10 +15,12 @@ vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/hooks/use-scroll-depth-pixel', () => ({ useScrollDepthPixel: () => undefined }));
 vi.mock('@/components/Seo', () => ({ Seo: () => null }));
 
-// A landing é de futebol: quem se cadastra por aqui tem que terminar no futebol,
-// não no hub. O recado de destino viaja na query, então ele é parte da asserção.
+// A landing é de futebol: quem se cadastra por aqui termina no checkout do
+// teste de 3 dias (#577), e não no hub nem no produto com cadeado — desde o #573
+// abrir o futebol não libera nada. O recado de destino viaja na query, então ele
+// é parte da asserção.
 const RECADO = {
-  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol' },
+  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol%2Fassinar' },
 };
 
 describe('FutebolLP — para onde o CTA manda', () => {
@@ -33,7 +35,7 @@ describe('FutebolLP — para onde o CTA manda', () => {
       </MemoryRouter>,
     );
 
-    await userEvent.click(screen.getByRole('button', { name: /Criar conta — 48 horas grátis/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Criar conta — 3 dias grátis/i }));
 
     expect(mocks.navigate).toHaveBeenCalledWith('/auth', { state: RECADO });
   });
@@ -49,7 +51,7 @@ describe('FutebolLP — para onde o CTA manda', () => {
     );
 
     const ctas = screen.getAllByRole('button', {
-      name: /Começar Grátis|Criar conta — 48 horas grátis|Começar grátis/i,
+      name: /Começar Grátis|Criar conta — 3 dias grátis|Começar grátis/i,
     });
     expect(ctas).toHaveLength(3);
 

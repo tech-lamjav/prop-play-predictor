@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Sparkles } from 'lucide-react';
 import { useFutebolAccess } from '@/hooks/use-futebol-data';
 import type { FutebolAccess } from '@/services/futebol-data.service';
-import { restanteDoTeste, tempoDeTeste } from './tempo-de-teste';
+import { dataDaCobranca, restanteDoTeste, tempoDeTeste } from './tempo-de-teste';
 import { faixaDeAcessoAparece } from '@/utils/futebol-bloqueio';
 import { onboardingFrom, ONBOARDING_SRC_GATE_FUTEBOL } from '@/utils/onboarding-return';
 
@@ -19,12 +19,14 @@ const IR_PRO_CADASTRO = {
 } as const;
 
 /**
- * Reverse trial do Futebol (48 horas, sem cartão).
+ * O acesso ao Futebol e o teste grátis.
  *
- * Quem está NO teste vê tudo — é o mecanismo inteiro: a pessoa ganha o produto
- * por 48 horas para sentir falta depois. Quem não tem acesso é o deslogado e o
- * expirado, e para esses nada que saia do modelo aparece: a aposta, o mercado,
- * a odd, a chance, o Score, a faixa e as premissas.
+ * Desde o #576 o teste é de 3 dias, com cartão no checkout do Stripe: abrir o
+ * módulo não dá mais nada. Quem está NO teste (o com cartão, ou o antigo de 48
+ * horas que ainda corre) vê tudo. Quem não tem acesso é o deslogado, o logado
+ * sem assinatura (`locked`) e o do teste antigo que acabou (`expired`), e para
+ * esses nada que saia do modelo aparece: a aposta, o mercado, a odd, a chance,
+ * o Score, a faixa e as premissas.
  *
  * A vantagem sobre o preço estava nesta lista até o #519. Ela continua chegando
  * anulada do banco para quem não assina — o portão não mudou —, mas saiu da
@@ -105,9 +107,10 @@ export function LockPill({ className = '' }: { className?: string }) {
 /**
  * Chip discreto de status do trial pro cabeçalho (padrão de mercado).
  * Busca o acesso sozinho — só renderizar nas rotas de Futebol.
- * - trial: pílula neutra "Teste · 31h" (vira âmbar nas últimas 12 horas)
- * - expirado: "Assinar Futebol" (forest)
- * - deslogado: "48 horas grátis" (forest)
+ * - trial: pílula neutra "Teste · 31h" (vira âmbar nas últimas 12 horas); no
+ *   teste com cartão, o título diz o dia da cobrança
+ * - deslogado, ou logado que ainda pode testar: "3 dias grátis" (forest)
+ * - logado sem teste, ou teste antigo que acabou: "Assinar Futebol" (forest)
  * - assinante: nada
  */
 export function FutebolTrialChip() {
@@ -144,10 +147,17 @@ export function FutebolTrialChip() {
     // faixa do gate não aparece no estado de teste, de propósito. Com 7 dias
     // isso passava; com 48 horas a urgência é o produto, e esconder o relógio
     // de quem está no celular é esconder a oferta de quase todo o tráfego.
+    // No teste com cartão (#576) o fim é a primeira cobrança, e a pílula diz o
+    // dia. Quem está nele já é assinante: o clique não leva para a venda.
+    const cobranca = dataDaCobranca(access);
     return (
       <button
-        onClick={() => navigate('/futebol/assinar')}
-        title={t('gate.chip.titulo', { tempo: fraseDoRestante })}
+        onClick={() => navigate(cobranca ? '/futebol/oportunidades' : '/futebol/assinar')}
+        title={
+          cobranca
+            ? t('gate.chip.tituloComCartao', { tempo: fraseDoRestante, data: cobranca })
+            : t('gate.chip.titulo', { tempo: fraseDoRestante })
+        }
         className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[11px] font-semibold border transition ${
           tempo.acabando ? 'border-amber/50 bg-amber/15 text-amber-2 hover:bg-amber/25' : 'border-line bg-canvas-2 text-ink-2 hover:bg-canvas'
         }`}
@@ -157,14 +167,18 @@ export function FutebolTrialChip() {
     );
   }
 
-  const expired = access.state === 'expired';
+  // Logado sem acesso vai para o checkout; deslogado, para o cadastro. O
+  // convite de teste só aparece para quem ainda pode testar — prometer 3 dias a
+  // quem o checkout vai cobrar direto é a promessa que não se cumpre.
+  const logado = access.state !== 'anon';
+  const convidaParaTestar = access.state === 'anon' || (access.state === 'locked' && access.teste_disponivel === true);
   return (
     <button
-      onClick={() => (expired ? navigate('/futebol/assinar') : navigate('/auth', IR_PRO_CADASTRO))}
+      onClick={() => (logado ? navigate('/futebol/assinar') : navigate('/auth', IR_PRO_CADASTRO))}
       className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold bg-forest text-canvas hover:bg-forest-2 transition"
     >
-      {expired ? <Lock className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
-      {expired ? t('gate.assinarFutebol') : t('gate.horasGratis')}
+      {convidaParaTestar ? <Sparkles className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+      {convidaParaTestar ? t('gate.diasGratis') : t('gate.assinarFutebol')}
     </button>
   );
 }
@@ -172,8 +186,9 @@ export function FutebolTrialChip() {
 /**
  * Faixa de estado do acesso, pra colocar no topo das telas de valor:
  * - trial: nada (o chip do cabeçalho é quem conta o tempo)
- * - expired: CTA pra assinar
- * - anon: CTA pra criar conta (libera 48 horas)
+ * - anon: CTA pra criar conta
+ * - locked com teste disponível: CTA pra começar os 3 dias no checkout
+ * - locked sem teste, ou expired: CTA pra assinar
  * - subscribed: nada
  */
 export function FutebolAccessBanner({ access, className = '' }: { access?: FutebolAccess; className?: string }) {
@@ -181,23 +196,32 @@ export function FutebolAccessBanner({ access, className = '' }: { access?: Futeb
   const navigate = useNavigate();
   if (!access || !faixaDeAcessoAparece(access)) return null;
 
-  const expired = access.state === 'expired';
+  // Três faixas: deslogado (criar conta), logado que ainda pode testar
+  // (começar os 3 dias no checkout) e logado sem teste (assinar). O teste
+  // antigo que acabou cai na terceira, com o título de "acabou".
+  const faixa =
+    access.state === 'anon'
+      ? { titulo: t('gate.faixa.anonTitulo'), texto: t('gate.faixa.anonTexto'), cta: t('gate.faixa.criarConta') }
+      : access.state === 'locked' && access.teste_disponivel === true
+        ? { titulo: t('gate.faixa.testeTitulo'), texto: t('gate.faixa.testeTexto'), cta: t('gate.faixa.comecarTeste') }
+        : access.state === 'expired'
+          ? { titulo: t('gate.faixa.expiradoTitulo'), texto: t('gate.faixa.expiradoTexto'), cta: t('gate.assinarFutebol') }
+          : { titulo: t('gate.faixa.assinarTitulo'), texto: t('gate.faixa.expiradoTexto'), cta: t('gate.assinarFutebol') };
+  const logado = access.state !== 'anon';
   return (
     <div className={`flex flex-col sm:flex-row sm:items-center gap-3 rounded-rebrand-md border border-forest/30 bg-forest/[0.06] px-4 py-3 ${className}`}>
       <div className="flex items-start gap-2.5 flex-1 min-w-0">
         <span className="w-8 h-8 rounded-full bg-forest text-canvas grid place-items-center shrink-0"><Lock className="w-4 h-4" /></span>
         <div className="min-w-0">
-          <div className="text-[13px] font-bold text-ink">{expired ? t('gate.faixa.expiradoTitulo') : t('gate.faixa.anonTitulo')}</div>
-          <p className="text-[12px] text-ink-2 leading-snug">
-            {expired ? t('gate.faixa.expiradoTexto') : t('gate.faixa.anonTexto')}
-          </p>
+          <div className="text-[13px] font-bold text-ink">{faixa.titulo}</div>
+          <p className="text-[12px] text-ink-2 leading-snug">{faixa.texto}</p>
         </div>
       </div>
       <button
-        onClick={() => (expired ? navigate('/futebol/assinar') : navigate('/auth', IR_PRO_CADASTRO))}
+        onClick={() => (logado ? navigate('/futebol/assinar') : navigate('/auth', IR_PRO_CADASTRO))}
         className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-rebrand-sm bg-forest text-canvas text-[12px] font-bold px-4 h-9 hover:bg-forest-2 transition"
       >
-        {expired ? t('gate.assinarFutebol') : t('gate.faixa.criarConta')}
+        {faixa.cta}
       </button>
     </div>
   );

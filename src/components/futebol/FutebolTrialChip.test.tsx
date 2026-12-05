@@ -134,8 +134,51 @@ describe('quando não há pílula para mostrar', () => {
     expect(screen.getByRole('button')).toHaveTextContent('Assinar Futebol');
   });
 
-  it('deslogado convida com as 48 horas', () => {
+  it('deslogado convida com os 3 dias', () => {
     montar({ state: 'anon', unlocked: false, days_left: null, hours_left: null, trial_ends_at: null });
-    expect(screen.getByRole('button')).toHaveTextContent('48 horas grátis');
+    expect(screen.getByRole('button')).toHaveTextContent('3 dias grátis');
+  });
+});
+
+// ============================================================================
+// O teste com cartão (#576)
+// ============================================================================
+// Abrir o módulo não dá mais 48 horas. Quem ainda pode testar é convidado para
+// os 3 dias no checkout; quem não pode vê "Assinar", e nunca uma promessa de
+// teste que o checkout não cumpre.
+// ============================================================================
+
+describe('logado sem acesso', () => {
+  const travado = (teste_disponivel?: boolean): FutebolAccess => ({
+    state: 'locked', unlocked: false, days_left: null, hours_left: null, trial_ends_at: null, teste_disponivel,
+  });
+
+  it('quem ainda pode testar é convidado para os 3 dias', () => {
+    montar(travado(true));
+    expect(screen.getByRole('button')).toHaveTextContent('3 dias grátis');
+  });
+
+  it('quem já testou ou já assinou vê Assinar, sem promessa de teste', () => {
+    montar(travado(false));
+    expect(screen.getByRole('button')).toHaveTextContent('Assinar Futebol');
+  });
+
+  it('resposta sem o campo não promete teste', () => {
+    montar(travado(undefined));
+    expect(screen.getByRole('button')).toHaveTextContent('Assinar Futebol');
+  });
+});
+
+describe('no teste com cartão', () => {
+  it('conta o tempo e diz o dia da cobrança', () => {
+    montar(emTeste(60, { com_cartao: true, trial_ends_at: '2026-12-08T15:00:00Z' }));
+    const chip = screen.getByRole('button');
+    expect(chip).toHaveTextContent('Teste · 3d');
+    expect(chip).toHaveAttribute('title', 'Teste grátis · faltam 3 dias · cobrança em 08/12');
+  });
+
+  it('o teste antigo não anuncia cobrança', () => {
+    montar(emTeste(31));
+    expect(screen.getByRole('button').getAttribute('title')).not.toMatch(/cobrança/);
   });
 });
