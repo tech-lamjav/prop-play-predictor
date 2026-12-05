@@ -865,60 +865,70 @@ grant execute on function public.futebol_acesso_do_chamador() to anon, authentic
 ;
 
 CREATE OR REPLACE FUNCTION public.get_futebol_access()
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to ''
+as $function$
 declare
   v_uid uuid := auth.uid();
   v_started timestamptz;
   v_ends timestamptz;
   v_status text;
-  v_days_left int;
-  v_hours_left int;
+  v_situacao text;
+  v_fim_com_cartao timestamptz;
+  v_teste_disponivel boolean;
 begin
-  -- Deslogado: bloqueado, CTA pra criar conta
+  -- Deslogado: bloqueado, CTA pra criar conta. O teste está disponível para
+  -- quem ainda nem tem conta.
   if v_uid is null then
-    return jsonb_build_object('state','anon','unlocked',false,'days_left',null,'hours_left',null,'trial_ends_at',null);
+    return jsonb_build_object('state','anon','unlocked',false,'days_left',null,'hours_left',null,
+      'trial_ends_at',null,'com_cartao',false,'teste_disponivel',true);
   end if;
 
-  select u.futebol_trial_started_at, u.futebol_trial_ends_at, coalesce(u.futebol_subscription_status,'free')
-    into v_started, v_ends, v_status
+  select u.futebol_trial_started_at, u.futebol_trial_ends_at,
+         coalesce(u.futebol_subscription_status,'free'),
+         u.stripe_subscription_status, u.stripe_trial_ends_at
+    into v_started, v_ends, v_status, v_situacao, v_fim_com_cartao
   from public.users u where u.id = v_uid;
 
-  -- Assinante do Futebol: liberado
+  v_teste_disponivel := v_started is null and nullif(trim(coalesce(v_situacao,'')),'') is null;
+
+  -- Assinante. Se está no teste com cartão e há cobrança marcada, a tela conta
+  -- o tempo até ela; senão é assinante pleno (inclui quem cancelou no meio do
+  -- teste: acesso até o fim, sem cobrança a anunciar).
   if v_status = 'premium' then
-    return jsonb_build_object('state','subscribed','unlocked',true,'days_left',null,'hours_left',null,'trial_ends_at',null);
+    if v_situacao = 'trialing' and v_fim_com_cartao is not null and v_fim_com_cartao > now() then
+      return jsonb_build_object('state','trial','unlocked',true,
+        'days_left',greatest(0, ceil(extract(epoch from (v_fim_com_cartao - now())) / 86400.0)::int),
+        'hours_left',greatest(0, ceil(extract(epoch from (v_fim_com_cartao - now())) / 3600.0)::int),
+        'trial_ends_at',v_fim_com_cartao,'com_cartao',true,'teste_disponivel',false);
+    end if;
+    return jsonb_build_object('state','subscribed','unlocked',true,'days_left',null,'hours_left',null,
+      'trial_ends_at',null,'com_cartao',false,'teste_disponivel',false);
   end if;
 
-  -- 1º acesso: o relógio larga agora, e o fim é gravado na MESMA escrita — uma
-  -- linha com início e sem fim seria um teste de duração indefinida.
-  --
-  -- Os dois valores são decididos ANTES da escrita, e não lidos de volta com
-  -- `returning`: um usuário logado sem linha em public.users faria o UPDATE
-  -- casar zero linhas, o fim ficaria nulo, a defesa somaria sobre início também
-  -- nulo, e `now() < null` cairia no else devolvendo 'expired'.
+  -- Sem relógio gravado: não larga mais nada. Logado e sem acesso.
   if v_started is null then
-    v_started := now();
-    v_ends := v_started + public.futebol_trial_duracao();
-    update public.users set futebol_trial_started_at = v_started, futebol_trial_ends_at = v_ends where id = v_uid;
+    return jsonb_build_object('state','locked','unlocked',false,'days_left',null,'hours_left',null,
+      'trial_ends_at',null,'com_cartao',false,'teste_disponivel',v_teste_disponivel);
   end if;
 
-  -- Defesa para a linha que não deveria existir: conta do início DESTA pessoa,
-  -- e não de agora, senão um teste vencido ganharia 48 horas de presente.
+  -- Relógio antigo (ou dado pelo sócio). Defesa para a linha que não deveria
+  -- existir: conta do início DESTA pessoa, e não de agora.
   if v_ends is null then
     v_ends := v_started + public.futebol_trial_duracao();
   end if;
 
-  v_days_left := greatest(0, ceil(extract(epoch from (v_ends - now())) / 86400.0)::int);
-  v_hours_left := greatest(0, ceil(extract(epoch from (v_ends - now())) / 3600.0)::int);
-
   if now() < v_ends then
-    return jsonb_build_object('state','trial','unlocked',true,'days_left',v_days_left,'hours_left',v_hours_left,'trial_ends_at',v_ends);
-  else
-    return jsonb_build_object('state','expired','unlocked',false,'days_left',0,'hours_left',0,'trial_ends_at',v_ends);
+    return jsonb_build_object('state','trial','unlocked',true,
+      'days_left',greatest(0, ceil(extract(epoch from (v_ends - now())) / 86400.0)::int),
+      'hours_left',greatest(0, ceil(extract(epoch from (v_ends - now())) / 3600.0)::int),
+      'trial_ends_at',v_ends,'com_cartao',false,'teste_disponivel',false);
   end if;
+
+  return jsonb_build_object('state','expired','unlocked',false,'days_left',0,'hours_left',0,
+    'trial_ends_at',v_ends,'com_cartao',false,'teste_disponivel',false);
 end $function$
 
 ;
@@ -2981,6 +2991,8 @@ $function$;
 alter table public.users add column if not exists futebol_trial_started_at timestamptz;
 alter table public.users add column if not exists futebol_trial_ends_at timestamptz;
 alter table public.users add column if not exists futebol_subscription_status text not null default 'free';
+alter table public.users add column if not exists stripe_subscription_status text;
+alter table public.users add column if not exists stripe_trial_ends_at timestamptz;
 -- ⚠️ DÍVIDA: as tabelas da migration 111 (futebol_publication_alerts,
 -- _batches, _deliveries e _pick_refs) nunca entraram neste arquivo, embora as
 -- funções que as usam tenham entrado. Um ALTER TABLE aqui abortaria a provisão

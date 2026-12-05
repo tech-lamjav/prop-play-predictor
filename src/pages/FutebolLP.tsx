@@ -146,11 +146,12 @@ const FutebolLP = () => {
   const comValor = OPPS.filter((o) => o.faixa !== "baixa");
   const semValor = OPPS.filter((o) => o.faixa === "baixa");
 
-  // Quem se cadastra por aqui passa pelo onboarding e termina no futebol, não
-  // no hub: a landing é de futebol, e o hub era uma tela a mais no caminho.
+  // Quem se cadastra por aqui passa pelo onboarding e termina no checkout do
+  // teste de 3 dias, não no hub nem no produto: desde o #573 o teste é do
+  // Stripe, com cartão, e abrir o futebol não libera mais nada (#577).
   const goAuth = () =>
     navigate("/auth", {
-      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol") },
+      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol/assinar") },
     });
   const goProduct = () => navigate("/futebol");
 

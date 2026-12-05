@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FutebolAccess } from '@/services/futebol-data.service';
-import { horasRestantes, tempoDeTeste } from './tempo-de-teste';
+import { dataDaCobranca, horasRestantes, tempoDeTeste } from './tempo-de-teste';
 
 // ============================================================================
 // O contador do teste grátis, agora que o teste dura 48 horas
@@ -134,5 +134,31 @@ describe('tempoDeTeste fora do teste', () => {
   it('não inventa contador para quem não está em teste', () => {
     expect(tempoDeTeste({ state: 'subscribed', unlocked: true, days_left: null, hours_left: null, trial_ends_at: null }, AGORA)).toBeNull();
     expect(tempoDeTeste(undefined, AGORA)).toBeNull();
+  });
+});
+
+describe('dataDaCobranca (#576)', () => {
+  const comCartao = (fim: string | null, extra: Partial<FutebolAccess> = {}): FutebolAccess => ({
+    state: 'trial', unlocked: true, days_left: 3, hours_left: 72, trial_ends_at: fim, com_cartao: true, ...extra,
+  });
+
+  it('diz o dia da primeira cobrança em Brasília', () => {
+    expect(dataDaCobranca(comCartao('2026-12-08T15:00:00Z'))).toBe('08/12');
+  });
+
+  it('cobrança às 23h de Brasília continua no mesmo dia', () => {
+    // 02:00 UTC do dia 9 é 23:00 do dia 8 em Brasília.
+    expect(dataDaCobranca(comCartao('2026-12-09T02:00:00Z'))).toBe('08/12');
+  });
+
+  it('o teste antigo não tem cobrança', () => {
+    expect(dataDaCobranca(comCartao('2026-12-08T15:00:00Z', { com_cartao: false }))).toBeNull();
+    expect(dataDaCobranca(comCartao('2026-12-08T15:00:00Z', { com_cartao: undefined }))).toBeNull();
+  });
+
+  it('sem data, ou fora do teste, nada', () => {
+    expect(dataDaCobranca(comCartao(null))).toBeNull();
+    expect(dataDaCobranca(comCartao('2026-12-08T15:00:00Z', { state: 'subscribed' }))).toBeNull();
+    expect(dataDaCobranca(undefined)).toBeNull();
   });
 });

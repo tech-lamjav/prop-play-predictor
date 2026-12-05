@@ -64,8 +64,8 @@ const brl = (s: string) => s.replace(/R\$\s*/, '').replace(/\./g, '').replace(',
 const annualTotal = (anual: string) => (anual ? brl(anual) : null);
 const PLAN_JSONLD_DESC: Record<PaidTier, string> = {
   entrada: 'Betinho ilimitado no Telegram: registra e liquida suas apostas e manda o resumo semanal da banca. Sem as análises de futebol e NBA.',
-  essencial: 'Futebol completo (Brasileirão e Copa) + Betinho ilimitado. Teste grátis de 48 horas.',
-  completo: 'Tudo do Essencial + análise NBA completa (prop bets e Análise 360). Teste grátis de 48 horas.',
+  essencial: 'Futebol completo (Brasileirão e Copa) + Betinho ilimitado. Teste grátis de 3 dias.',
+  completo: 'Tudo do Essencial + análise NBA completa (prop bets e Análise 360). Teste grátis de 3 dias.',
 };
 
 const PLANS_JSONLD = {

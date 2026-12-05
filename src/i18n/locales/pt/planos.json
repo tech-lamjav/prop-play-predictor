@@ -164,7 +164,7 @@
       "titulo": "Decida com <0>dado</0>. Não com achismo.",
       "chamada": "Análise de futebol e NBA, e o Betinho cuidando da sua banca direto no Telegram. Você escolhe até onde quer ir — e sobe de nível quando quiser.",
       "chips": {
-        "teste": "48 horas grátis pra testar",
+        "teste": "3 dias grátis pra testar",
         "cancelar": "Cancele quando quiser",
         "pagamento": "Pagamento no cartão"
       }
@@ -191,7 +191,7 @@
         "nome": "Grátis",
         "chamada": "Pra sentir como funciona, sem pagar nada.",
         "itens": {
-          "futebol": "Futebol: <0>48 horas grátis</0> de acesso completo",
+          "futebol": "Futebol: <0>3 dias grátis</0> de acesso completo",
           "nba": "NBA: <0>2 picks do dia</0> liberados",
           "betinho": "Betinho: até <0>3 apostas por dia</0>"
         }
@@ -228,7 +228,7 @@
           "suporte": "Suporte prioritário"
         }
       },
-      "rodape": "Todos os planos pagos incluem o Betinho ilimitado e o teste grátis de 48 horas."
+      "rodape": "Todos os planos pagos incluem o Betinho ilimitado e o teste grátis de 3 dias."
     },
     "comparacao": {
       "etiqueta": "Comparar",
@@ -241,7 +241,7 @@
       "valores": {
         "apostasPorDia": "3 apostas/dia",
         "ilimitado": "Ilimitado",
-        "horasGratis": "48 horas grátis",
+        "horasGratis": "3 dias grátis",
         "naoInclui": "Não inclui",
         "completa": "Completa",
         "picksPorDia": "2 picks/dia",
@@ -266,7 +266,7 @@
       },
       "teste": {
         "pergunta": "Como funciona o teste grátis?",
-        "resposta": "Você cria a conta e tem <0>48 horas</0> de acesso completo pra experimentar de verdade. Só cobra depois — e você decide se continua."
+        "resposta": "Você cadastra o cartão e tem <0>3 dias</0> de acesso completo pra experimentar de verdade. A cobrança só vem no fim do teste, e você pode cancelar antes dela."
       },
       "pagamento": {
         "pergunta": "Como eu pago?",
@@ -279,7 +279,7 @@
     },
     "final": {
       "titulo": "Comece grátis hoje",
-      "texto": "Cria a conta, testa 48 horas e só depois decide. Se não for pra você, é só cancelar."
+      "texto": "Cria a conta, testa 3 dias e só depois decide. Se não for pra você, é só cancelar antes da cobrança."
     },
     "gratis": "Grátis"
   },

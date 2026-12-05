@@ -448,11 +448,29 @@ export const FUTEBOL_ZONE_LABEL: Record<Exclude<FutebolZone, null>, string> = {
   rebaixamento: 'Rebaixamento',
 };
 
-/** Estado de acesso ao módulo Futebol (reverse trial 48 horas, sem cartão). */
-export type FutebolAccessState = 'anon' | 'trial' | 'expired' | 'subscribed';
+/**
+ * Estado de acesso ao módulo Futebol.
+ *
+ * Desde a 173 (#576) o teste é do Stripe: 3 dias, com cartão no checkout.
+ * Abrir o módulo não larga mais relógio, e quem está logado sem acesso e sem
+ * relógio antigo é `locked`. `expired` ficou só para quem teve o teste antigo
+ * (48 horas, ou dado pelo sócio) e ele acabou.
+ */
+export type FutebolAccessState = 'anon' | 'locked' | 'trial' | 'expired' | 'subscribed';
 export interface FutebolAccess {
   state: FutebolAccessState;
   unlocked: boolean;
+  /**
+   * O teste é o com cartão do Stripe: o fim (`trial_ends_at`) é a data da
+   * primeira cobrança. Opcional porque chega ausente de resposta antiga em
+   * cache e de ambiente sem a 173.
+   */
+  com_cartao?: boolean;
+  /**
+   * A pessoa ainda pode começar o teste de 3 dias no checkout. A tela não
+   * promete teste quando é falso. Ausente = falso: na dúvida, não prometer.
+   */
+  teste_disponivel?: boolean;
   /**
    * Dias arredondados para cima. Nenhuma tela lê mais — `tempo-de-teste.ts`
    * decide a unidade a partir das horas. Continua no contrato porque o banco

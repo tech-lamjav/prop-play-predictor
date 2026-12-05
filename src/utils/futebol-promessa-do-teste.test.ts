@@ -16,8 +16,9 @@ import { resolve } from 'node:path';
 // promessa de teste na landing não é detalhe de texto, é o que a pessoa viu
 // antes de criar a conta.
 //
-// Esta guarda não confere texto igual: confere UNIDADE. Se alguém voltar a
-// medir o teste em dias em qualquer uma dessas telas, quebra aqui.
+// Esta guarda não confere texto igual: confere a PROMESSA. Desde o #573 o
+// teste é de 3 dias com cartão no checkout; se alguém voltar a prometer 48
+// horas ou "sem cartão" em qualquer uma dessas telas, quebra aqui.
 //
 // Mesmo modo de falha das guardas do shape file (#250) e da copy de premissa
 // (#272): divergência silenciosa que só aparece quando alguém lê.
@@ -48,51 +49,62 @@ const TELAS = [
   // só lesse o .tsx passaria a ver tela silenciosa e chamaria isso de aprovado.
   'src/i18n/locales/pt/futebol.json',
   'src/i18n/locales/es/futebol.json',
+  // A tabela e o FAQ de /planos também mudaram de casa, e ficaram de fora da
+  // primeira guarda: era lá que sobravam promessas de 48 horas (#577).
+  'src/i18n/locales/pt/planos.json',
+  'src/i18n/locales/es/planos.json',
 ];
 
 /**
- * Jeitos de prometer o teste em DIAS.
+ * Jeitos de prometer o teste ANTIGO.
  *
- * Cada padrão exige um número antes de "dia", porque "picks do dia" e "3
- * apostas por dia" são outra coisa e continuam válidos nessas mesmas telas.
+ * Desde o #573 o produto entrega 3 dias, com cartão no checkout. As duas
+ * promessas que viraram mentira são a duração em horas e o "sem cartão" — este
+ * último é o pior, porque a pessoa chega ao checkout e descobre ali.
+ *
+ * "Sem cartão" fora destas telas continua valendo: criar conta, o Betinho
+ * grátis e o bolão não pedem cartão, e não estão nesta lista.
  */
-const PROMESSA_EM_DIAS = [
-  /\d+\s+dias?\s+grátis/i,
-  /grátis\s+de\s+\d+\s+dias?/i,
-  /(?:por|testa|teste)\s+\d+\s+dias?/i,
-  /\d+\s+dias?\s+de\s+(?:premium|acesso|teste)/i,
+const PROMESSA_ANTIGA = [
+  /48\s*(?:h\b|horas)/i,
+  /sem\s+cart[ãa]o/i,
+  /sin\s+tarjeta/i,
 ];
 
 describe('a promessa do teste grátis', () => {
-  it.each(TELAS)('%s não mede o teste em dias', (tela) => {
-    const conteudo = readFileSync(resolve(RAIZ, tela), 'utf8');
-    const achados = PROMESSA_EM_DIAS.flatMap((re) => conteudo.match(re) ?? []);
+  it.each(TELAS)('%s não promete o teste antigo', (tela) => {
+    const conteudo = readFileSync(resolve(RAIZ, tela), 'utf8')
+      .split(/\r?\n/)
+      // Comentário de código explica a história e pode citar o teste antigo;
+      // o que a guarda vigia é o que a pessoa lê.
+      .filter((linha) => !/^\s*(?:\/\/|\*|\/\*)/.test(linha))
+      .join('\n');
+    const achados = PROMESSA_ANTIGA.flatMap((re) => conteudo.match(re) ?? []);
     expect(
       achados,
-      `${tela} promete o teste em dias: ${achados.join(' | ')}. O produto entrega 48 horas.`,
+      `${tela} promete o teste antigo: ${achados.join(' | ')}. O produto entrega 3 dias, com cartão.`,
     ).toEqual([]);
   });
 
   it('as telas de venda continuam dizendo quanto o teste dura', () => {
     // Sem isto, apagar a promessa passaria pela guarda de cima: a tela ficaria
-    // silenciosa sobre a duração, que é pior que dizê-la errada.
-    //
-    // A landing e a tela de assinar do futebol não aparecem aqui pelo nome do
-    // .tsx, e sim pelos CATÁLOGOS: depois do #538 elas não têm frase própria, e
-    // exigir "48 horas" dentro do JSX delas seria exigir que a migração para o
-    // catálogo não tivesse acontecido. Cada IDIOMA é cobrado, porque uma
-    // tradução que esquece a duração é a mesma tela silenciosa em espanhol.
-    const vendem = [
-      'src/components/lp/LpOferta.tsx',
-      'src/pages/Planos.tsx',
-      'src/pages/lp/variants.ts',
-      'src/seo/public-routes.json',
-      'src/i18n/locales/pt/futebol.json',
-      'src/i18n/locales/es/futebol.json',
+    // silenciosa sobre a duração, que é pior que dizê-la errada. Cada IDIOMA é
+    // cobrado, porque uma tradução que esquece a duração é a mesma tela
+    // silenciosa em espanhol.
+    const vendem: [string, RegExp][] = [
+      ['src/components/lp/LpOferta.tsx', /3\s+dias/i],
+      ['src/pages/Planos.tsx', /3\s+dias/i],
+      ['src/pages/lp/variants.ts', /3\s+dias/i],
+      ['src/seo/public-routes.json', /3\s+dias/i],
+      ['src/seo/public-routes.json', /3\s+días/i],
+      ['src/i18n/locales/pt/futebol.json', /3\s+dias/i],
+      ['src/i18n/locales/es/futebol.json', /3\s+días/i],
+      ['src/i18n/locales/pt/planos.json', /3\s+dias/i],
+      ['src/i18n/locales/es/planos.json', /3\s+días/i],
     ];
-    for (const tela of vendem) {
+    for (const [tela, duracao] of vendem) {
       const conteudo = readFileSync(resolve(RAIZ, tela), 'utf8');
-      expect(conteudo, `${tela} não diz quanto dura o teste`).toMatch(/48\s+horas/i);
+      expect(conteudo, `${tela} não diz quanto dura o teste`).toMatch(duracao);
     }
   });
 });

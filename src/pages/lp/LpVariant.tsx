@@ -61,10 +61,10 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
   }, [posthog, variant.slug]);
 
   /**
-   * Cadastro e o reverse trial do Futebol libera as 48 horas no primeiro acesso.
-   * O destino final continua sendo o próprio produto, não a página de
-   * assinatura: quem clicou num CTA de teste grátis não pode cair num botão de
-   * pagamento desabilitado.
+   * Cadastro, e depois o checkout do teste de 3 dias (#577). Desde o #573 o
+   * teste é do Stripe, com cartão: abrir o produto não libera mais nada, então
+   * o destino de quem clicou num CTA de teste grátis é a página que começa o
+   * teste, e não o produto com cadeado.
    *
    * O caminho até lá passa pelo onboarding. Antes ia direto para `/futebol`, e
    * o efeito colateral era que ninguém vindo destas LPs conectava o Telegram —
@@ -77,7 +77,7 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
       posicao,
     });
     navigate("/auth", {
-      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol") },
+      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol/assinar") },
     });
   };
 

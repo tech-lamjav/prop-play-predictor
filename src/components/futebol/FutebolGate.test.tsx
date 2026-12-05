@@ -40,7 +40,7 @@ describe('FutebolGate — cadastro a partir do futebol', () => {
     hook.mockReturnValue({ data: acesso('anon') } as ReturnType<typeof useFutebolAccess>);
     render(<FutebolTrialChip />);
 
-    await userEvent.click(screen.getByRole('button', { name: /48 horas grátis/i }));
+    await userEvent.click(screen.getByRole('button', { name: /3 dias grátis/i }));
 
     expect(mocks.navigate).toHaveBeenCalledWith('/auth', RECADO);
   });
@@ -60,6 +60,31 @@ describe('FutebolGate — cadastro a partir do futebol', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Assinar Futebol/i }));
 
+    expect(mocks.navigate).toHaveBeenCalledWith('/futebol/assinar');
+  });
+});
+
+describe('FutebolGate — a faixa de quem está logado sem acesso (#576)', () => {
+  beforeEach(() => {
+    mocks.navigate.mockReset();
+  });
+
+  const travado = (teste_disponivel: boolean) =>
+    ({ ...acesso('locked'), teste_disponivel }) as FutebolAccess;
+
+  it('quem ainda pode testar vai começar os 3 dias no checkout', async () => {
+    render(<FutebolAccessBanner access={travado(true)} />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Começar 3 dias grátis/i }));
+
+    expect(mocks.navigate).toHaveBeenCalledWith('/futebol/assinar');
+  });
+
+  it('quem não pode testar vê Assinar, sem dizer que um teste acabou', async () => {
+    render(<FutebolAccessBanner access={travado(false)} />);
+
+    expect(screen.queryByText(/teste grátis acabou/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Assinar Futebol/i }));
     expect(mocks.navigate).toHaveBeenCalledWith('/futebol/assinar');
   });
 });

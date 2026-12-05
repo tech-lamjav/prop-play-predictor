@@ -263,21 +263,26 @@
     "leituraDeAssinante": "Leitura de assinante",
     "premium": "Premium",
     "assinarFutebol": "Assinar Futebol",
-    "horasGratis": "48 horas grátis",
+    "diasGratis": "3 dias grátis",
     "cartao": {
       "titulo": "Oportunidade bloqueada",
       "descricao": "A aposta, a odd e o Score são de assinante."
     },
     "chip": {
       "titulo": "Teste grátis · {{tempo}}",
-      "rotulo": "Teste · {{tempo}}"
+      "rotulo": "Teste · {{tempo}}",
+      "tituloComCartao": "Teste grátis · {{tempo}} · cobrança em {{data}}"
     },
     "faixa": {
       "expiradoTitulo": "Seu teste grátis acabou",
       "expiradoTexto": "As oportunidades do dia estão bloqueadas. Assine o Futebol pra continuar vendo os picks.",
-      "anonTitulo": "Veja as oportunidades — 48 horas grátis",
-      "anonTexto": "Crie sua conta e libere os picks do dia por 48 horas, sem cartão.",
-      "criarConta": "Criar conta grátis"
+      "anonTitulo": "Veja as oportunidades — 3 dias grátis",
+      "anonTexto": "Crie sua conta e teste o Premium por 3 dias. Cancele quando quiser antes da cobrança.",
+      "criarConta": "Criar conta grátis",
+      "testeTitulo": "Teste o Premium por 3 dias grátis",
+      "testeTexto": "Cadastre o cartão e veja os picks do dia por 3 dias. A cobrança só vem no fim do teste, e você cancela quando quiser.",
+      "comecarTeste": "Começar 3 dias grátis",
+      "assinarTitulo": "As oportunidades do dia são de assinante"
     }
   },
   "grafico": {
@@ -925,8 +930,10 @@
   },
   "assinar": {
     "tituloExpirou": "Seu teste grátis acabou.",
+    "tituloTeste": "Teste o Futebol por 3 dias grátis",
     "titulo": "Assinar o Futebol",
     "subtituloExpirou": "A análise continua livre pra você. Só o pick de valor de cada oportunidade é que fica com assinante.",
+    "subtituloComTeste": "Cadastre o cartão e use tudo por 3 dias. A cobrança só vem no fim do teste, e você cancela quando quiser antes dela.",
     "subtituloTeste": "Ainda {{tempo}} de teste. Assinando agora, você não perde o acesso quando acabar.",
     "subtituloPadrao": "O pick de valor de cada jogo, com o porquê do lado.",
     "inclui": {
@@ -938,13 +945,15 @@
     },
     "preco": {
       "porMes": "/mês",
-      "cancela": "Cancela quando quiser, direto no app."
+      "cancela": "Cancela quando quiser, direto no app.",
+      "depoisDoTeste": "3 dias grátis, depois"
     },
     "botao": {
       "abrindo": "Abrindo o pagamento...",
       "verificando": "Verificando...",
       "assinar": "Assinar o Futebol",
-      "criarConta": "Criar conta e assinar"
+      "criarConta": "Criar conta e assinar",
+      "comecarTeste": "Começar 3 dias grátis"
     },
     "whatsapp": "Ou fale com a gente pelo WhatsApp",
     "whatsappMensagem": "Oi! Tenho uma dúvida sobre a assinatura do Futebol (R$ 39,90/mês).",
@@ -974,9 +983,9 @@
       "titulo": "Não precisa cravar o placar.",
       "tituloDestaque": "Só achar a odd que paga demais.",
       "descricao": "Pra cada jogo, a gente estima a chance real e compara com a odd da casa. Quando a odd paga mais do que o risco, tem valor — e a gente ranqueia por um Score de Confiabilidade de 0 a 100. Testa num jogo real: <0>clica numa oportunidade aí embaixo.</0>",
-      "ctaCriarConta": "Criar conta — 48 horas grátis",
+      "ctaCriarConta": "Criar conta — 3 dias grátis",
       "ctaEspiar": "Espiar sem login",
-      "rodape": "48 horas de Premium, sem cartão · Depois segue free com a análise toda · Sem promessa de lucro, a decisão é sua"
+      "rodape": "3 dias de Premium grátis · Cancela quando quiser antes da cobrança · Sem promessa de lucro, a decisão é sua"
     },
     "mock": {
       "dadosDeExemplo": "dados de exemplo",
@@ -993,7 +1002,7 @@
         "leve": "Valor leve"
       },
       "ctaProduto": "Ver as oportunidades de verdade",
-      "ctaProdutoRodape": "Sem login pra olhar · 48 horas de Premium ao criar a conta",
+      "ctaProdutoRodape": "Sem login pra olhar · 3 dias de Premium grátis pra testar",
       "flaPal": {
         "mercado": "Gols (Over/Under)",
         "pick": "Mais de 2,5 gols",
@@ -1072,7 +1081,7 @@
       "dicaP": "Vocês dão dica de aposta?",
       "dicaR": "A gente mapeia onde a odd paga mais do que o risco e mostra com o porquê do lado. O que não fazemos é mandar 'entrada garantida' nem dizer quanto apostar. Quem bate o martelo é você.",
       "gratisP": "É grátis pra testar?",
-      "gratisR": "São 48 horas de Premium completo, sem cartão. Depois segue free: você continua vendo o Score, a leitura do jogo, a classificação e os times — só o pick de valor de cada oportunidade fica bloqueado.",
+      "gratisR": "São 3 dias de Premium completo. Você cadastra o cartão, e a cobrança só vem no fim do teste — cancelando antes, não paga nada e segue free: você continua vendo o Score, a leitura do jogo, a classificação e os times — só o pick de valor de cada oportunidade fica bloqueado.",
       "estatisticaP": "Preciso entender de estatística?",
       "estatisticaR": "Não. Cada oportunidade vem mastigada: o lado, a odd, a chance estimada e o porquê. O Score (0–100) resume o quanto dá pra confiar naquela aposta.",
       "dadosP": "De onde vêm os dados?",
@@ -1081,8 +1090,8 @@
       "acertoR": "Não publicamos taxa de acerto. O que você recebe é o dado e o porquê antes de apostar — a chance estimada, a odd e as premissas. Quem avalia se a oportunidade vale é você, com o número na frente."
     },
     "final": {
-      "titulo": "Testa 48 horas grátis.",
-      "descricao": "Premium completo, sem cartão. Depois segue free com a análise toda — só o pick de valor é que fica pra quem assina.",
+      "titulo": "Testa 3 dias grátis.",
+      "descricao": "Premium completo. Cancelou antes da cobrança, segue free com a análise toda — só o pick de valor é que fica pra quem assina.",
       "ctaComecar": "Começar grátis",
       "ctaEspiar": "Espiar sem login"
     }
