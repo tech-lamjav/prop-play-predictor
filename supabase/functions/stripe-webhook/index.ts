@@ -5,6 +5,7 @@ import { prefixosDoPlano, statusDoPlano } from "../shared/concessoes.ts";
 import {
   acessoDaSituacao,
   fimDoPeriodoDaFatura,
+  fimDoTesteDaAssinatura,
   situacaoCrua,
 } from "../shared/situacao-do-stripe.ts";
 import { pagamentoDaFatura } from "../shared/pagamento-da-fatura.ts";
@@ -354,6 +355,9 @@ serve(async (req) => {
              */
             stripe_subscription_status: situacaoCrua(subscription.status),
             stripe_subscription_id: subscription.id,
+            // Quando vem a primeira cobrança do teste com cartão (#575). Nula
+            // fora do teste, para a tela não anunciar cobrança já feita.
+            stripe_trial_ends_at: fimDoTesteDaAssinatura(subscription),
             subscription_product_type: productType || 'betinho',
             ...getProductMetadataUpdate(productType, subscription),
           };
@@ -389,6 +393,8 @@ serve(async (req) => {
             // deixa a tela dizer "cancelada" em vez de só "sem acesso", que é
             // o mesmo que ela diria de um cartão recusado.
             stripe_subscription_status: situacaoCrua(subscription.status),
+            // Cancelou no meio do teste: não há mais cobrança a anunciar.
+            stripe_trial_ends_at: null,
             ...getProductMetadataClear(productType),
           };
           const { data: userRow } = await supabase
