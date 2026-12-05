@@ -9,6 +9,7 @@ import {
   situacaoCrua,
 } from "../shared/situacao-do-stripe.ts";
 import { pagamentoDaFatura } from "../shared/pagamento-da-fatura.ts";
+import { avisoDaFaturaRecusada } from "../shared/aviso-de-cobranca.ts";
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
   apiVersion: '2023-10-16',
@@ -603,6 +604,65 @@ serve(async (req) => {
               );
             }
           }
+        }
+        break;
+      }
+
+      case 'invoice.payment_failed': {
+        /*
+         * A cobrança não passou — no fim do teste com cartão, ou numa
+         * renovação (#579). O acesso já cai sozinho: o Stripe manda
+         * `customer.subscription.updated` com `past_due`, e o ramo acima tira o
+         * portão. Aqui só se ENFILEIRA o aviso; quem manda a DM é a função
+         * `notify-cobranca`, dentro da janela de silêncio.
+         *
+         * Um aviso por FATURA: o Stripe retenta e manda este evento a cada
+         * tentativa, e a chave primária da fila segura a repetição.
+         */
+        const invoice = event.data.object as Stripe.Invoice;
+        const aviso = avisoDaFaturaRecusada(invoice);
+        if (!aviso.aplica) {
+          console.log('[Webhook] Fatura recusada sem aviso:', aviso.motivo);
+          break;
+        }
+
+        const invoiceAny = invoice as any;
+        let userId: string | undefined =
+          invoiceAny?.subscription_details?.metadata?.userId ||
+          invoiceAny?.parent?.subscription_details?.metadata?.userId ||
+          invoice.metadata?.userId;
+        const customerId = typeof invoice.customer === 'string' ? invoice.customer : invoice.customer?.id;
+        if (!userId && customerId) {
+          const { data: porCliente } = await supabase
+            .from('users')
+            .select('id')
+            .eq('stripe_customer_id', customerId)
+            .maybeSingle();
+          userId = porCliente?.id;
+        }
+        if (!userId) {
+          console.warn('[Webhook] Fatura recusada sem usuario resolvido:', invoice.id);
+          break;
+        }
+
+        const { error: erroDaFila } = await supabase
+          .from('aviso_de_cobranca')
+          .upsert(
+            {
+              chave: aviso.chave,
+              user_id: userId,
+              tipo: 'falhou',
+              contexto: { moeda: aviso.moeda, valor: aviso.valorEmUnidadeMenor },
+            },
+            { onConflict: 'chave', ignoreDuplicates: true },
+          );
+        if (erroDaFila) {
+          // Não derruba o evento: o acesso já está certo pelo outro ramo, e
+          // falhar aqui faria o Stripe retentar um evento que nada mais tem a
+          // corrigir.
+          console.error('[Webhook] Nao enfileirei o aviso de cobranca recusada:', erroDaFila);
+        } else {
+          console.log('[Webhook] Aviso de cobranca recusada na fila:', aviso.chave);
         }
         break;
       }
