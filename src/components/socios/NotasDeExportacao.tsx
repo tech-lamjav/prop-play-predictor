@@ -12,8 +12,10 @@ import { useRegistrarNota } from '@/hooks/use-pagamentos-em-peso';
 /**
  * As NFS-e de exportação de um mês (#570, #571).
  *
- * Enquanto o envio automático ao Emissor Nacional não existe (#566), a nota é
- * emitida no portal por um sócio. Esta tela dá o que ele precisa para emitir —
+ * A nota sai sozinha pelo script local (`scripts/emitir-notas-colombia.ts`,
+ * #566), que grava o número aqui. Quando o script não puder emitir (fatura sem
+ * nome ou endereço, computador desligado no fim do mês), a nota é emitida no
+ * portal por um sócio. Esta tela dá o que ele precisa para emitir —
  * o valor bruto em reais e o link da fatura do Stripe, onde estão nome e
  * endereço do tomador — e guarda o número quando ele volta.
  *
