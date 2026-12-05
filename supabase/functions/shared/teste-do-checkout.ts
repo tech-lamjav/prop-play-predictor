@@ -74,6 +74,30 @@ export function testeDoCheckout(h: HistoricoDoTeste): DecisaoDoTeste {
 }
 
 /**
+ * A sessão de checkout que voltou libera o acesso?
+ *
+ * Antes do teste, só `paid` liberava. Com o teste, a assinatura nasce sem
+ * cobrança e o Stripe devolve `no_payment_required` — e quem acabou de
+ * cadastrar o cartão ficava em "verificando" até o webhook chegar.
+ *
+ * ⚠️ `no_payment_required` só vale em ASSINATURA concluída. Em pagamento único
+ * (bolão) ele não existe no fluxo normal, e aceitar ali abriria a porta para
+ * uma sessão de valor zero liberar o produto sem cartão nenhum.
+ */
+export function sessaoLiberaAcesso(sessao: {
+  status?: string | null;
+  mode?: string | null;
+  payment_status?: string | null;
+}): boolean {
+  if (sessao.payment_status === "paid") return true;
+  return (
+    sessao.payment_status === "no_payment_required" &&
+    sessao.mode === "subscription" &&
+    sessao.status === "complete"
+  );
+}
+
+/**
  * O pedaço de `subscription_data` que liga o teste.
  *
  * `missing_payment_method: cancel` é a rede para o caso que não deveria

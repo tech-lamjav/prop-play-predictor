@@ -2,6 +2,7 @@ import { assertEquals } from "./_assert.ts";
 import {
   DIAS_DE_TESTE,
   parametrosDoTeste,
+  sessaoLiberaAcesso,
   testeDoCheckout,
   type HistoricoDoTeste,
 } from "../shared/teste-do-checkout.ts";
@@ -52,6 +53,29 @@ Deno.test("bolão é pagamento único e nunca leva teste", () => {
 Deno.test("texto em branco não conta como histórico", () => {
   const d = testeDoCheckout({ ...NUNCA_TESTOU, testeAntigoComecouEm: " ", situacaoDeAssinaturaGravada: "" });
   assertEquals(d.tipo, "com_teste");
+});
+
+Deno.test("a volta do checkout com teste libera, mesmo sem pagamento", () => {
+  // Sem isto, quem cadastrou o cartão ficava em "verificando" até o webhook.
+  assertEquals(
+    sessaoLiberaAcesso({ status: "complete", mode: "subscription", payment_status: "no_payment_required" }),
+    true,
+  );
+  assertEquals(sessaoLiberaAcesso({ status: "complete", mode: "subscription", payment_status: "paid" }), true);
+});
+
+Deno.test("sessão sem pagamento fora de assinatura concluída não libera", () => {
+  assertEquals(
+    sessaoLiberaAcesso({ status: "complete", mode: "payment", payment_status: "no_payment_required" }),
+    false,
+    "bolão",
+  );
+  assertEquals(
+    sessaoLiberaAcesso({ status: "open", mode: "subscription", payment_status: "no_payment_required" }),
+    false,
+    "aberta",
+  );
+  assertEquals(sessaoLiberaAcesso({ status: "complete", mode: "subscription", payment_status: "unpaid" }), false);
 });
 
 Deno.test("os parâmetros ligam o teste e cancelam se faltar cartão", () => {
