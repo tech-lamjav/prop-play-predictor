@@ -50,8 +50,20 @@ async function creditadoEmReais(
   invoice: Stripe.Invoice,
 ): Promise<{ valorEmReais: number } | null> {
   try {
-    const invoiceAny = invoice as any;
+    let invoiceAny = invoice as any;
     let charge: Stripe.Charge | null = null;
+
+    /*
+     * ⚠️ O payload do evento segue a versão de API do ENDPOINT do webhook, e
+     * não a do SDK. A partir da 2025-03-31.basil a fatura não traz mais
+     * `charge` nem `payment_intent` (foram para `payments`), e sem eles o
+     * câmbio nunca era lido: toda venda em peso caía em "sem valor creditado
+     * em reais" e ficava fora do registro. Buscar a fatura de novo pelo SDK
+     * devolve a forma da versão fixada aqui (2023-10-16), que ainda tem os dois.
+     */
+    if (!invoiceAny.charge && !invoiceAny.payment_intent && invoice.id) {
+      invoiceAny = await stripe.invoices.retrieve(invoice.id);
+    }
 
     const chargeId = typeof invoiceAny.charge === 'string' ? invoiceAny.charge : invoiceAny.charge?.id;
     if (chargeId) {
