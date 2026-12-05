@@ -102,7 +102,7 @@ begin
 end;
 $function$;
 
-revoke all on function public.crm_reservar_dps(uuid) from public, anon, authenticated;
+revoke execute on function public.crm_reservar_dps(uuid) from public, anon, authenticated;
 grant execute on function public.crm_reservar_dps(uuid) to service_role;
 
 /*
@@ -160,5 +160,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.crm_registrar_nota_emitida(uuid, text, text, date) from public, anon, authenticated;
+revoke execute on function public.crm_registrar_nota_emitida(uuid, text, text, date) from public, anon, authenticated;
 grant execute on function public.crm_registrar_nota_emitida(uuid, text, text, date) to service_role;

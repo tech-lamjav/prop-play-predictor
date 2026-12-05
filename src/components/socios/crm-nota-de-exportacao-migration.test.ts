@@ -37,7 +37,7 @@ describe('a nota de exportação', () => {
     expect(REGISTRAR).toMatch(/security definer/);
     expect(REGISTRAR).toMatch(/set search_path to ''/);
     expect(MIGRATION).toMatch(
-      /revoke all on function public\.crm_registrar_nota_de_exportacao\(uuid, text, date\) from public, anon/,
+      /revoke execute on function public\.crm_registrar_nota_de_exportacao\(uuid, text, date\) from public, anon, authenticated/,
     );
   });
 });

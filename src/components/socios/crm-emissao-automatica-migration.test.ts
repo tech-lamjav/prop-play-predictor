@@ -46,7 +46,7 @@ describe('quem chama', () => {
   it('⚠️ só a chave de serviço: nem anônimo, nem usuário logado', () => {
     for (const assinatura of ['crm_reservar_dps\\(uuid\\)', 'crm_registrar_nota_emitida\\(uuid, text, text, date\\)']) {
       expect(MIGRATION).toMatch(
-        new RegExp(`revoke all on function public\\.${assinatura} from public, anon, authenticated`),
+        new RegExp(`revoke execute on function public\\.${assinatura} from public, anon, authenticated`),
       );
       expect(MIGRATION).toMatch(new RegExp(`grant execute on function public\\.${assinatura} to service_role`));
     }

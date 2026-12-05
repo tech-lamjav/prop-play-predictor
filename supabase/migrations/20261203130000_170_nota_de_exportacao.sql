@@ -106,5 +106,5 @@ begin
 end;
 $function$;
 
-revoke all on function public.crm_registrar_nota_de_exportacao(uuid, text, date) from public, anon;
+revoke execute on function public.crm_registrar_nota_de_exportacao(uuid, text, date) from public, anon, authenticated;
 grant execute on function public.crm_registrar_nota_de_exportacao(uuid, text, date) to authenticated;
