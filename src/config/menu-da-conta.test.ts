@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { itensDaConta } from './menu-da-conta';
 import { SHOW_COMO_USAR_ENTRY_POINTS } from './como-usar';
-import { WHATSAPP_FALAR_COM_O_TIME } from './contato';
+import { whatsappFalarComOTime } from './contato';
 import { ROTA_DO_CRM } from '@/components/socios/crm-vocabulario';
 import { ROTA_DO_PLACAR } from '@/components/placar/placar-vocabulario';
 
@@ -44,7 +44,7 @@ describe('itens do menu da conta', () => {
 
   it('"Falar com o time" aponta para o WhatsApp com mensagem pronta', () => {
     const item = itensDaConta(() => {}).find((i) => i.chave === 'itens.falarComOTime');
-    expect(item?.href).toBe(WHATSAPP_FALAR_COM_O_TIME);
+    expect(item?.href).toBe(whatsappFalarComOTime());
   });
 
   it('"Indique um amigo" chama a ação recebida, e não navega', () => {

@@ -8,7 +8,7 @@ import {
   Gauge,
 } from 'lucide-react';
 import { SHOW_COMO_USAR_ENTRY_POINTS } from './como-usar';
-import { WHATSAPP_FALAR_COM_O_TIME } from './contato';
+import { whatsappFalarComOTime } from './contato';
 import { ROTA_DO_CRM } from '@/components/socios/crm-vocabulario';
 import { ROTA_DO_PLACAR } from '@/components/placar/placar-vocabulario';
 
@@ -62,7 +62,7 @@ export function itensDaConta(indicarUmAmigo: () => void, ehSocio = false): ItemD
     ...(SHOW_COMO_USAR_ENTRY_POINTS
       ? [{ chave: 'itens.comoUsar', icon: BookOpen, href: '/como-usar' }]
       : []),
-    { chave: 'itens.falarComOTime', icon: MessageCircle, href: WHATSAPP_FALAR_COM_O_TIME },
+    { chave: 'itens.falarComOTime', icon: MessageCircle, href: whatsappFalarComOTime() },
     // Por último, e só para sócio. Quem protege a área continua sendo a
     // política de linha do banco — estes itens governam o que a tela desenha, e
     // o caminho da rota está no bundle, que é público. O que eles evitam é

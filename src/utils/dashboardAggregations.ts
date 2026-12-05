@@ -1060,13 +1060,15 @@ export function composeTagNarrative(
   );
 
   // O nome da etiqueta é texto do próprio usuário: entra como ele escreveu.
+  // A exceção é o balde sem etiqueta, que é nosso e fala o idioma de quem lê.
+  const rotulo = (nome: string) => (nome === BALDE_SEM_TAG ? t('porEtiqueta.semTag') : nome);
   const tagsTitle =
     selectedTagNames.length === 1
-      ? selectedTagNames[0]
+      ? rotulo(selectedTagNames[0])
       : selectedTagNames.length === 2
-        ? `${selectedTagNames[0]}, ${selectedTagNames[1]}`
+        ? `${rotulo(selectedTagNames[0])}, ${rotulo(selectedTagNames[1])}`
         : t('painel.analiseFatia.maisTags', {
-            primeira: selectedTagNames[0],
+            primeira: rotulo(selectedTagNames[0]),
             count: selectedTagNames.length - 1,
           });
   const eyebrowDasTags =
@@ -1199,6 +1201,13 @@ export function composeTagNarrative(
   };
 }
 
+/**
+ * O nome do balde das apostas sem etiqueta. É IDENTIDADE, e não rótulo — ver o
+ * comentário em `aggregateTagPivot`. Exportado para que quem desenha
+ * reconheça o balde e mostre o nome no idioma de quem lê, sem que a chave mude.
+ */
+export const BALDE_SEM_TAG = 'Sem tag';
+
 export function aggregateTagPivot(bets: BetWithTags[]): TagPivotEntry[] {
   const settled = bets.filter(isSettled);
   const byTag = new Map<string, { color?: string; n: number; totalStaked: number; profit: number }>();
@@ -1212,8 +1221,8 @@ export function aggregateTagPivot(bets: BetWithTags[]): TagPivotEntry[] {
       // onde é comparada com o nome das etiquetas da aposta. Traduzir aqui
       // quebraria a seleção, do mesmo jeito que traduzir 'Outros' no mapa.
       // Dar nome traduzido a este balde é trabalho de quem desenha o gráfico.
-      const prev = byTag.get('Sem tag') ?? { n: 0, totalStaked: 0, profit: 0 };
-      byTag.set('Sem tag', {
+      const prev = byTag.get(BALDE_SEM_TAG) ?? { n: 0, totalStaked: 0, profit: 0 };
+      byTag.set(BALDE_SEM_TAG, {
         color: prev.color,
         n: prev.n + 1,
         totalStaked: prev.totalStaked + stake,

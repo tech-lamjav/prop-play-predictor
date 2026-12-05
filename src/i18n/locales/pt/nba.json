@@ -655,7 +655,8 @@
     "com": "COM",
     "sem": "SEM",
     "chipCom": "Com {{jogador}}",
-    "chipSem": "Sem {{jogador}}"
+    "chipSem": "Sem {{jogador}}",
+    "selecionarCompanheiro": "Selecionar companheiro"
   },
   "relatorio": {
     "etiqueta": "Relatório de lesões",

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Users, X, ChevronDown, Star } from 'lucide-react';
 import { TeamPlayer } from '@/services/nba-data.service';
 import { getPlayerPhotoUrl, tryNextPlayerPhotoUrl } from '@/utils/team-logos';
@@ -28,6 +29,7 @@ export const TeammateFilterBar: React.FC<TeammateFilterBarProps> = ({
   isLoading,
   onFilterChange,
 }) => {
+  const { t: tNba } = useTranslation('nba');
   const [open, setOpen] = useState(false);
 
   const available = teammates.filter(
@@ -74,7 +76,7 @@ export const TeammateFilterBar: React.FC<TeammateFilterBarProps> = ({
                     ? 'bg-emerald-100 border-forest/50 text-forest'
                     : 'bg-rose-100 border-rose-200/50 text-rose-700'
                 }`}>
-                  {f.mode === 'with' ? 'COM' : 'SEM'} {f.playerName.split(' ').pop()}
+                  {f.mode === 'with' ? tNba('filtros.com') : tNba('filtros.sem')} {f.playerName.split(' ').pop()}
                 </span>
                 <button
                   onClick={() => handleRemove(f.playerId)}
@@ -103,7 +105,7 @@ export const TeammateFilterBar: React.FC<TeammateFilterBarProps> = ({
             className="flex items-center gap-1.5 px-3 py-1 text-[11px] rounded border border-forest/30 text-ink hover:border-forest/50 hover:bg-forest/5 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Users className="w-3 h-3" />
-            <span>{teammateFilter && teammateFilter.length > 0 ? '+' : 'Selecionar companheiro'}</span>
+            <span>{teammateFilter && teammateFilter.length > 0 ? '+' : tNba('filtros.selecionarCompanheiro')}</span>
             <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
           </button>
 
@@ -171,13 +173,13 @@ export const TeammateFilterBar: React.FC<TeammateFilterBarProps> = ({
                         onClick={() => handleSelect(t, 'with')}
                         className="px-2 py-0.5 text-[10px] rounded border border-forest/40 text-forest hover:bg-emerald-100 transition-colors"
                       >
-                        COM
+                        {tNba('filtros.com')}
                       </button>
                       <button
                         onClick={() => handleSelect(t, 'without')}
                         className="px-2 py-0.5 text-[10px] rounded border border-rose-200/40 text-rose-700 hover:bg-rose-100 transition-colors"
                       >
-                        SEM
+                        {tNba('filtros.sem')}
                       </button>
                     </div>
                   </div>
@@ -188,7 +190,7 @@ export const TeammateFilterBar: React.FC<TeammateFilterBarProps> = ({
         </div>
 
         {isLoading && (
-          <span className="text-[10px] opacity-40 animate-pulse">carregando...</span>
+          <span className="text-[10px] opacity-40 animate-pulse">{tNba('grafico.carregando')}</span>
         )}
       </div>
     </div>

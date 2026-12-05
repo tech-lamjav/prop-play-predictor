@@ -811,7 +811,8 @@
     },
     "semDados": "Sin datos para las etiquetas seleccionadas",
     "tituloBarra": "{{valor}} · ROI {{roi}}",
-    "tituloBarraMobile": "Ganancia · ROI {{roi}}"
+    "tituloBarraMobile": "Ganancia · ROI {{roi}}",
+    "semTag": "Sin etiqueta"
   },
   "compartilhar": {
     "etiqueta": "Compartir",

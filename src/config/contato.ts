@@ -1,3 +1,5 @@
+import i18next from 'i18next';
+
 /**
  * Os canais de contato do time.
  *
@@ -30,7 +32,17 @@ export function whatsappDoTime(mensagem: string): string {
  * da primeira frase, que é onde a maioria desiste. Para quem atende, diz de
  * onde a pessoa veio: sem isso a conversa começa com um "oi" solto e o time
  * gasta uma rodada só para descobrir o assunto.
+ *
+ * ⚠️ FUNÇÃO, e não constante, porque a mensagem é NO IDIOMA DE QUEM ESCREVE.
+ * Como constante ela era calculada uma vez, em português, e o colombiano abria
+ * o WhatsApp com "Oi! Preciso de ajuda" já digitado. Chame na hora de desenhar
+ * — dentro de um componente que usa `useTranslation`, ele repinta quando a
+ * pessoa troca o idioma, e o link acompanha.
  */
-export const WHATSAPP_FALAR_COM_O_TIME = whatsappDoTime(
-  'Oi! Preciso de ajuda com a Smart Betting.',
-);
+export function whatsappFalarComOTime(): string {
+  // Catálogo ainda não carregado: o i18next devolveria a CHAVE, e a pessoa
+  // abriria o WhatsApp com "contato.mensagemDeAjuda" digitado. Sem frase, vai
+  // sem mensagem — o número certo vale mais que a primeira frase.
+  if (!i18next.exists('contato.mensagemDeAjuda', { ns: 'comum' })) return WHATSAPP_DO_TIME;
+  return whatsappDoTime(i18next.t('contato.mensagemDeAjuda', { ns: 'comum' }));
+}

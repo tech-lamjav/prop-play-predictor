@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import ptComum from '@/i18n/locales/pt/comum.json';
+import esComum from '@/i18n/locales/es/comum.json';
 import {
+  ABERTURAS,
   aberturaPara,
   deveAbrirAPesquisa,
   FREQUENCIAS,
@@ -177,7 +180,7 @@ describe('o catálogo', () => {
     for (const pergunta of PERGUNTAS) {
       for (const opcao of pergunta.opcoes) {
         expect(opcao.codigo).toBeTruthy();
-        expect(opcao.texto).toBeTruthy();
+        expect(opcao.chave).toBeTruthy();
       }
     }
   });
@@ -186,6 +189,23 @@ describe('o catálogo', () => {
     const [objetivo, frequencia] = PERGUNTAS;
     expect(objetivo.opcoes.map((o) => o.codigo)).toEqual([...OBJETIVOS]);
     expect(frequencia.opcoes.map((o) => o.codigo)).toEqual([...FREQUENCIAS]);
+  });
+
+  // A frase mora no catálogo de idioma, e a chave aqui. Chave sem frase faria a
+  // pesquisa mostrar `pesquisaPerfil.objetivo.opcoes.x` em vez da opção — a
+  // paridade entre os idiomas não pega isso, porque ela compara um catálogo
+  // com o outro, e não com este módulo.
+  it('toda chave tem frase em português e em espanhol', () => {
+    const chaves = [
+      ...Object.values(ABERTURAS),
+      ...PERGUNTAS.flatMap((p) => [p.enunciado, ...p.opcoes.map((o) => o.chave)]),
+    ];
+    const frase = (catalogo: unknown, chave: string) =>
+      chave.split('.').reduce<unknown>((no, parte) => (no as Record<string, unknown>)?.[parte], catalogo);
+    for (const chave of chaves) {
+      expect(typeof frase(ptComum, chave), `pt sem frase: ${chave}`).toBe('string');
+      expect(typeof frase(esComum, chave), `es sem frase: ${chave}`).toBe('string');
+    }
   });
 
   it('não repete código dentro de uma pergunta', () => {

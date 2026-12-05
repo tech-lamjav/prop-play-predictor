@@ -60,7 +60,9 @@
   "erro": {
     "404": {
       "codigo": "Error 404",
-      "titulo": "Página no encontrada"
+      "titulo": "Página no encontrada",
+      "texto": "La página que buscaste no existe o fue movida.",
+      "voltar": "Volver al inicio"
     }
   },
   "espera": {
@@ -77,5 +79,35 @@
     "ligas": "Brasileirão, Copa de Brasil y ligas europeas",
     "sucessoTitulo": "¡Listo!",
     "sucessoTexto": "Te sumamos a la lista de espera. Pronto nos pondremos en contacto."
+  },
+  "contato": {
+    "mensagemDeAjuda": "¡Hola! Necesito ayuda con Smart Betting."
+  },
+  "pesquisaPerfil": {
+    "abertura": {
+      "chegada": "Para empezar, dos preguntas rápidas",
+      "base": "Dos preguntas rápidas para ajustar lo que te mostramos"
+    },
+    "descricao": "Dos preguntas de opción única sobre lo que buscas y con qué frecuencia apuestas.",
+    "objetivo": {
+      "enunciado": "¿Qué es lo que más quieres lograr con Smart Betting?",
+      "opcoes": {
+        "oportunidades_prontas": "Recibir oportunidades listas",
+        "entender_o_porque": "Entender el porqué de cada apuesta que hago",
+        "economizar_tempo": "Ahorrar tiempo en el análisis",
+        "aprender_a_analisar": "Aprender a analizar mejor por mi cuenta"
+      }
+    },
+    "frequencia": {
+      "enunciado": "¿Con qué frecuencia apuestas hoy en día?",
+      "opcoes": {
+        "comecando": "Apenas estoy empezando",
+        "de_vez_em_quando": "De vez en cuando",
+        "toda_semana": "Todas las semanas",
+        "quase_todo_dia": "Casi todos los días"
+      }
+    },
+    "enviar": "Enviar",
+    "pular": "Omitir"
   }
 }
