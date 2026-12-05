@@ -23,14 +23,12 @@ const NotFound = () => {
       <div className="text-center">
         <p className="font-mono text-[13px] font-bold uppercase tracking-[0.2em] text-forest mb-3">{tComum('erro.404.codigo')}</p>
         <h1 className="font-display text-5xl font-black text-ink mb-3">{tComum('erro.404.titulo')}</h1>
-        <p className="text-[15px] text-ink-2 mb-6 max-w-sm mx-auto">
-          A página que você procurou não existe ou foi movida.
-        </p>
+        <p className="text-[15px] text-ink-2 mb-6 max-w-sm mx-auto">{tComum('erro.404.texto')}</p>
         <a
           href="/"
           className="inline-flex items-center justify-center h-11 px-6 rounded-rebrand-md bg-forest text-white font-bold text-sm hover:bg-forest-soft transition-colors"
         >
-          Voltar ao início
+          {tComum('erro.404.voltar')}
         </a>
       </div>
     </div>

@@ -86,6 +86,30 @@ function telas(): { publicas: string[]; logadas: string[] } {
 }
 
 /**
+ * O arquivo de uma tela, lido do IMPORTE dela no roteador.
+ *
+ * ⚠️ O QUARTO BURACO, e o que deixou uma landing de anúncio inteira em
+ * português com a guarda verde. A versão anterior deduzia o caminho do nome —
+ * `src/pages/${nome}.tsx` — e descartava em silêncio o que não existia. A
+ * `LpVariant` mora em `src/pages/lp/`, então o caminho deduzido não existia, a
+ * tela sumia da lista, e com ela os catorze componentes da landing.
+ *
+ * O roteador já diz onde cada tela mora: no `lazyWithRetry(() => import(...))`
+ * ou no `import` do topo. Ler dali é ler a verdade, e não um palpite.
+ */
+function arquivoDaTela(nome: string): string {
+  const lazy = APP.match(
+    new RegExp(`const\\s+${nome}\\s*=\\s*\\w+\\(\\s*\\(\\)\\s*=>\\s*import\\(\\s*['"]([^'"]+)['"]`),
+  );
+  const estatico = APP.match(
+    new RegExp(`import\\s+(?:${nome}|\\{[^}]*\\b${nome}\\b[^}]*\\})\\s+from\\s+['"]([^'"]+)['"]`),
+  );
+  const especificador = lazy?.[1] ?? estatico?.[1];
+  const resolvido = especificador ? resolverImporte('src/App.tsx', especificador) : null;
+  return resolvido ?? `src/pages/${nome}.tsx`;
+}
+
+/**
  * Componentes que não são tela mas aparecem em cima de tela pública.
  *
  * Os quatro primeiros são exatamente os que escaparam: o roteador não os
@@ -121,6 +145,13 @@ const SO_PORTUGUES = new Set([
   'relatório', 'campeonatos', 'bem-vindo', 'olá', 'próximo', 'segunda-feira',
   'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'março', 'maio',
   'setembro', 'outubro', 'novembro', 'dezembro',
+  // ⚠️ Palavras de LIGAÇÃO. Sem elas, uma frase sem ç e sem ã passava inteira:
+  // "Duas perguntas rápidas pra ajustar o que a gente te mostra" é português de
+  // ponta a ponta e não tinha uma palavra desta lista. Só entra o que NÃO existe
+  // em espanhol — "gente", "pelo", "pela" e "tente" existem, e ficaram de fora.
+  'com', 'sem', 'uma', 'mais', 'pra', 'agora', 'ainda', 'seu', 'sua', 'seus', 'suas',
+  'meu', 'isso', 'essa', 'esse', 'nenhum', 'nenhuma', 'quando', 'onde', 'muito',
+  'até', 'duas', 'pergunta', 'perguntas', 'obrigado', 'carregando', 'erro',
 ]);
 
 const ORTOGRAFIA_SO_PT = /[çÇãÃõÕ]/;
@@ -137,6 +168,15 @@ const FORA_DA_VARREDURA: Record<string, string> = {
     'texto JURÍDICO. Traduzir política de privacidade por conta própria cria ' +
     'exposição legal: quem decide a versão em outro idioma é advogado, não ' +
     'tradutor. Fica em português até alguém com essa responsabilidade escrever.',
+  'src/pages/Waitlist.tsx':
+    'fora do escopo da operação em espanhol por decisão de produto (05/12/2026), ' +
+    'junto com o bolão. Se a lista de espera voltar a valer para fora do Brasil, ' +
+    'sai daqui.',
+  'src/components/perfil/TelaDeBloqueio.tsx':
+    'só aparece para quem acessa DO BRASIL, e diz isso: "não está mais ' +
+    'disponível no Brasil". Português é o idioma certo para quem a vê.',
+  'src/components/EnvironmentBanner.tsx':
+    'só aparece em staging, e quem vê é o time. Não chega a cliente.',
 };
 
 /**
@@ -154,6 +194,16 @@ const NAO_E_TEXTO_DE_TELA = [
   // custo conhecido de manter `name:` na lista, que é onde os itens de menu
   // moravam antes de virarem chave.
   'Smart Betting Grátis',
+  // Fonte do catálogo em português, e não texto de tela: o catálogo é gerado
+  // dele, e a tela lê pela chave `sufixo.comLeitura`. Mesma régua de
+  // `futebol-ajuda-copy.ts`, que só escapava por ser mais longo que o casador.
+  '· {{n}} com leitura',
+  // Erro que o porteiro lança para o PRÓPRIO `catch`, que só o registra no
+  // console e deixa a pessoa entrar. Nunca chega à tela.
+  'porteiro não respondeu',
+  // Nome-chave do balde de apostas sem etiqueta (`BALDE_SEM_TAG`). É
+  // identidade: a seleção do gráfico compara por ele. Quem desenha traduz.
+  'Sem tag',
 ];
 
 /**
@@ -165,6 +215,9 @@ const NAO_E_TEXTO_DE_TELA = [
  * passou a enxergar esse tipo de texto pela primeira vez.
  */
 function semConsole(codigo: string): string {
+  // ⚠️ `new Error('...')` NÃO entra aqui, embora pareça diagnóstico. A tela de
+  // configurações mostra `err.message` no aviso de erro, então a mensagem de um
+  // hook chega à pessoa. Ignorar todo `new Error` esconderia texto de tela real.
   return codigo.replace(/console.(log|warn|error|info|debug)([^;]*);?/g, '');
 }
 
@@ -203,7 +256,13 @@ function candidatos(codigo: string): string[] {
   const limpo = semConsole(semComentarios(codigo));
   const achados: string[] = [];
 
-  for (const [, texto] of limpo.matchAll(/>([^<>{}\n]{4,80})</g)) achados.push(texto.trim());
+  // ⚠️ ATRAVESSANDO LINHAS. O formatador quebra o texto longo numa linha só
+  // dele, entre a tag que abre e a que fecha — e a versão anterior, presa a uma
+  // linha, não via justamente as frases mais longas. Foi assim que "A página
+  // que você procurou não existe" passou num 404 já ligado à tradução.
+  for (const [, texto] of limpo.matchAll(/>([^<>{}]{4,400})</g)) {
+    achados.push(texto.replace(/\s+/g, ' ').trim());
+  }
   // ⚠️ OS NOMES DE PROP EM PORTUGUÊS FALTAVAM, e o código desta casa é em
   // português: uma tabela com `titulo` e `descricao` passava inteira sem ser
   // olhada. Foi assim que os módulos do placar guardaram título e explicação de
@@ -254,12 +313,19 @@ const FORMA_DE_CHAVE = /^[a-z][A-Za-z0-9]*(\.[A-Za-z0-9_]+)+$/;
 // `??` e `?.` não existem em frase; `palavra(` é chamada de função. Entraram
 // quando o detector passou a olhar literal de string e trouxe junto um
 // pedaço de `.localeCompare(y.jogos[0]?.kickoff_utc ??`.
-const PARECE_CODIGO = /(\|\||&&|=>|===|!==|==|!=|\?\?|\?\.|\w\()/;
+// `);` e `; const` entraram quando o texto JSX passou a atravessar linhas: o
+// `>` de um genérico (`useState<X>(null); const y = useRef<`) abria um
+// "texto" que era só a linha seguinte de código.
+const PARECE_CODIGO =
+  /(\|\||&&|=>|===|!==|==|!=|\?\?|\?\.|\w\(|\)\s*;|;\s*(const|let|return|case|if)\b|^\s*[(=;)])/;
 function ehPortugues(texto: string): boolean {
   if (NAO_E_TEXTO_DE_TELA.some((t) => texto.includes(t))) return false;
   if (FORMA_DE_CHAVE.test(texto)) return false;
   if (PARECE_CODIGO.test(texto)) return false;
-  const limpo = texto.replace(PROPRIOS, '');
+  // Endereço não é texto: sem isto, o "com" de `.com` acusaria todo e-mail.
+  const limpo = texto
+    .replace(PROPRIOS, '')
+    .replace(/\S+@\S+|https?:\/\/\S+|\S+\.(com|app)\b\S*/g, '');
   if (ORTOGRAFIA_SO_PT.test(limpo) || SUFIXO_SO_PT.test(limpo)) return true;
   const palavras = limpo.toLowerCase().match(/[a-záéíóúâêôãõçà-]{3,}/g) ?? [];
   return palavras.some((p) => SO_PORTUGUES.has(p));
@@ -267,7 +333,7 @@ function ehPortugues(texto: string): boolean {
 
 describe('tela pública não tem texto escrito direto no código', () => {
   const arquivos = [
-    ...telas().publicas.map((n) => `src/pages/${n}.tsx`),
+    ...telas().publicas.map(arquivoDaTela),
     ...COMPARTILHADOS,
   ].filter((c) => existsSync(resolve(RAIZ, c)) && !(c in FORA_DA_VARREDURA));
 
@@ -334,7 +400,7 @@ const BACKLOG_DA_AREA_LOGADA: Record<string, string> = {
 
 describe('a área logada tem catraca, e ela só aperta', () => {
   const logadas = telas()
-    .logadas.map((n) => `src/pages/${n}.tsx`)
+    .logadas.map(arquivoDaTela)
     .filter((c) => existsSync(resolve(RAIZ, c)) && !(c in FORA_DA_VARREDURA));
 
   it('o roteador foi lido de verdade', () => {
@@ -426,7 +492,11 @@ function fechamentoDeImportes(sementes: string[]): string[] {
     const atual = fila.shift();
     if (!atual || vistos.has(atual) || !existsSync(resolve(RAIZ, atual))) continue;
     vistos.add(atual);
-    for (const [, esp] of ler(atual).matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+    // `import(...)` também: é como o roteador carrega quase toda tela, e um
+    // componente carregado sob demanda desenha texto do mesmo jeito.
+    for (const [, esp] of ler(atual).matchAll(
+      /(?:from\s+|import\(\s*)['"]([^'"]+)['"]/g,
+    )) {
       const alvo = resolverImporte(atual, esp);
       // Só CÓDIGO. Esta guarda se chama "texto escrito direto no código", e
       // arquivo de dados é outro problema: `src/seo/public-routes.json` tem os
@@ -516,7 +586,6 @@ const BACKLOG_DE_COMPONENTES: Record<string, string> = {
   'src/components/FutebolDayStepper.tsx': 'avulso',
   'src/components/Seo.tsx': 'avulso',
   'src/utils/futebol-escalacao.ts': 'avulso',
-  'src/utils/perfil-declarado.ts': 'avulso',
   // compartilhar (2)
   'src/components/share/ShareBetsTable.tsx': 'compartilhar',
   'src/components/share/ShareKpiCards.tsx': 'compartilhar',
@@ -527,17 +596,67 @@ const BACKLOG_DE_COMPONENTES: Record<string, string> = {
   'src/components/placar/placar-periodo.ts': 'sócios: placar',
   // sócios (1)
   'src/components/socios/crm-assinatura-do-stripe.ts': 'sócios',
+
+  // ⚠️ ACHADOS QUANDO A SEMENTE PASSOU A SER O App.tsx (05/12/2026).
+  // De novo, nenhum é regressão: estavam fora do alcance. A semente antiga não
+  // via o que o App monta fora das rotas, nem tela em subpasta de `src/pages`.
+  // O que foi achado e ERA do escopo da operação em espanhol foi traduzido no
+  // mesmo commit (pesquisa de perfil, 404, login com Google, WhatsApp). O
+  // resto está aqui, com o motivo de esperar.
+
+  // landing de anúncio `/lp/:slug` (14): esperando decidir se a campanha da
+  // Colômbia aponta para ela. Se apontar, é a primeira da fila.
+  'src/pages/lp/variants.ts': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpBeneficios.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpBilheteReal.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpBilhetesGreen.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpComoFunciona.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpEstatisticaIsolada.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpFaq.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpMockOportunidade.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpOferta.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/LpTrabalhoManual.tsx': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/lp-depoimentos-ficticios.ts': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/lp-faq-data.ts': 'landing de anúncio: aguardando decisão',
+  'src/components/lp/lp-provas.ts': 'landing de anúncio: aguardando decisão',
+  // bolão, e o cross-sell que é o funil dele (desligado por flag): fora do
+  // escopo da operação em espanhol por decisão de produto (05/12/2026)
+  'src/components/bolao/PlayerAwardsModal.tsx': 'bolão: componentes',
+  'src/components/bolao/PremiumWelcomeModal.tsx': 'bolão: componentes',
+  'src/components/bolao/share-utils.ts': 'bolão: componentes',
+  'src/components/crosssell/FutebolPreviewCarousel.tsx': 'bolão: cross-sell',
+  'src/components/crosssell/FutebolTeaserModal.tsx': 'bolão: cross-sell',
+  // compartilhar: é a banca do Betinho, e vai junto com a frente do Betinho
+  'src/components/share/ShareBankrollChart.tsx': 'compartilhar',
+  'src/components/share/ShareEmptyState.tsx': 'compartilhar',
+  'src/components/share/ShareLayout.tsx': 'compartilhar',
+  // área interna dos sócios
+  'src/components/placar/placar-filtros.ts': 'sócios: placar',
+  'src/components/placar/placar-quebras.ts': 'sócios: placar',
+  'src/components/socios/crm-comportamento.ts': 'sócios: módulos de apoio',
+  'src/components/socios/crm-perfil.ts': 'sócios: módulos de apoio',
+  'src/hooks/use-nome-do-socio.ts': 'sócios: módulos de apoio',
 };
 
 describe('o que a tela desenha também não tem texto cru', () => {
-  const todos = fechamentoDeImportes(
-    [...telas().publicas, ...telas().logadas]
-      .map((n) => `src/pages/${n}.tsx`)
-      .filter((c) => existsSync(resolve(RAIZ, c))),
+  const arquivosDeTela = new Set(
+    [...telas().publicas, ...telas().logadas].map(arquivoDaTela),
   );
 
+  // ⚠️ A SEMENTE É O App.tsx, e não só as telas. A pesquisa de perfil, o
+  // cross-sell e o porteiro são montados ali, FORA de toda rota — são da
+  // pessoa e não de uma página. Semeando só pelas telas, eles nunca eram
+  // alcançados, e foi assim que a pesquisa apareceu em português para quem
+  // navegava em espanhol.
+  const todos = fechamentoDeImportes([
+    'src/App.tsx',
+    ...[...arquivosDeTela].filter((c) => existsSync(resolve(RAIZ, c))),
+  ]);
+
   // As telas têm os seus próprios testes acima; aqui é o que elas desenham.
-  const componentes = todos.filter((c) => !c.startsWith('src/pages/'));
+  // Pelo ARQUIVO da tela, e não pela pasta: `src/pages/lp/variants.ts` é
+  // conteúdo de tela e mora em `src/pages`.
+  const componentes = todos.filter((c) => c !== 'src/App.tsx' && !arquivosDeTela.has(c));
 
   it('o fechamento foi calculado de verdade', () => {
     // Sem isto, um resolvedor de importe quebrado faria o teste abaixo passar
@@ -547,7 +666,9 @@ describe('o que a tela desenha também não tem texto cru', () => {
 
   it('componente FORA do backlog não tem texto cru', () => {
     const porArquivo: string[] = [];
-    for (const caminho of componentes.filter((c) => !(c in BACKLOG_DE_COMPONENTES))) {
+    for (const caminho of componentes.filter(
+      (c) => !(c in BACKLOG_DE_COMPONENTES) && !(c in FORA_DA_VARREDURA),
+    )) {
       const crus = [...new Set(candidatos(ler(caminho)).filter(ehPortugues))];
       if (crus.length) porArquivo.push(`${caminho}\n  ${crus.slice(0, 5).join('\n  ')}`);
     }

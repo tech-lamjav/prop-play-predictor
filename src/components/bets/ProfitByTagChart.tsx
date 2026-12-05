@@ -4,7 +4,7 @@ import { fmtDinheiroDaPessoa, fmtPct } from '@/utils/formato';
 import { useMoeda } from '@/hooks/use-moeda';
 import { Sparkles } from 'lucide-react';
 import { Bet } from '@/hooks/use-bets';
-import { aggregateTagPivot, type BetWithTags } from '@/utils/dashboardAggregations';
+import { aggregateTagPivot, BALDE_SEM_TAG, type BetWithTags } from '@/utils/dashboardAggregations';
 
 export type { BetWithTags };
 
@@ -28,6 +28,9 @@ export const ProfitByTagChart: React.FC<ProfitByTagChartProps> = ({
   // Assina a moeda: sem isto a tela não repinta quando a pessoa troca.
   useMoeda();
   const allEntries = useMemo(() => aggregateTagPivot(bets), [bets]);
+  // O balde sem etiqueta tem nome-chave em português (é identidade, ver
+  // `BALDE_SEM_TAG`). A seleção usa a chave; só o que se LÊ é traduzido.
+  const nomeDaTag = (nome: string) => (nome === BALDE_SEM_TAG ? t('porEtiqueta.semTag') : nome);
   const [selectedTagNames, setSelectedTagNames] = useState<string[]>([]);
 
   const displayEntries = useMemo(() => {
@@ -86,7 +89,7 @@ export const ProfitByTagChart: React.FC<ProfitByTagChartProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             {t('porEtiqueta.analisar')}{' '}
             {selectedTagNames.length === 1
-              ? selectedTagNames[0]
+              ? nomeDaTag(selectedTagNames[0])
               : t('porEtiqueta.analisarVarias', { count: selectedTagNames.length })}
           </button>
         )}
@@ -114,7 +117,7 @@ export const ProfitByTagChart: React.FC<ProfitByTagChartProps> = ({
                   style={{ backgroundColor: entry.color }}
                 />
               )}
-              <span>{entry.name}</span>
+              <span>{nomeDaTag(entry.name)}</span>
               <span className={`tabular text-[9px] ${selected ? 'text-amber-300' : 'text-ink-2'}`}>n={entry.n}</span>
             </button>
           );
@@ -161,14 +164,14 @@ export const ProfitByTagChart: React.FC<ProfitByTagChartProps> = ({
                   className="grid items-center gap-3 text-[11px]"
                   style={{ gridTemplateColumns: '140px 1fr 80px 50px' }}
                 >
-                  <div className="text-ink font-bold truncate flex items-center gap-1.5" title={entry.name}>
+                  <div className="text-ink font-bold truncate flex items-center gap-1.5" title={nomeDaTag(entry.name)}>
                     {entry.color && (
                       <span
                         className="w-2 h-2 rounded-full shrink-0"
                         style={{ backgroundColor: entry.color }}
                       />
                     )}
-                    <span className="truncate">{entry.name}</span>
+                    <span className="truncate">{nomeDaTag(entry.name)}</span>
                   </div>
                   <div className="relative h-5 bg-canvas-2 rounded overflow-hidden">
                     <div className="absolute top-0 bottom-0 left-1/2 w-px bg-line" />
@@ -217,7 +220,7 @@ export const ProfitByTagChart: React.FC<ProfitByTagChartProps> = ({
                           style={{ backgroundColor: entry.color }}
                         />
                       )}
-                      <span className="text-[12px] font-bold text-ink truncate">{entry.name}</span>
+                      <span className="text-[12px] font-bold text-ink truncate">{nomeDaTag(entry.name)}</span>
                     </div>
                     <span
                       className={`text-[12px] font-bold tabular shrink-0 ${
