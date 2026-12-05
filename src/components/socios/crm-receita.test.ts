@@ -5,6 +5,7 @@ import {
   lerValorDigitado,
   mesesEmAberto,
   montarPagamentos,
+  naMoedaOriginal,
   recebidoNaMao,
   recebidoTotal,
   resumirMeses,
@@ -454,5 +455,42 @@ describe('como os números aparecem', () => {
     // sócio desconfiar de todos os outros.
     expect(emReais(39.9).replace(/\u00a0/g, ' ')).toBe('R$ 39,90');
     expect(emReais(0).replace(/\u00a0/g, ' ')).toBe('R$ 0,00');
+  });
+});
+
+describe('pagamento em outra moeda (#567)', () => {
+  const linha = {
+    id: 'p1',
+    competencia: '2026-12-01',
+    valor: '73.64',
+    origem: 'stripe',
+    pago_em: '2026-12-03',
+    estornado_em: null,
+    motivo_do_estorno: null,
+  };
+
+  it('linha sem moeda é real, como toda linha antes da migration 169', () => {
+    const [p] = montarPagamentos([linha]);
+    expect(p.moeda).toBe('BRL');
+    expect(p.valorOriginal).toBeNull();
+  });
+
+  it('linha em peso guarda o original, e o valor continua sendo reais', () => {
+    const [p] = montarPagamentos([{ ...linha, moeda: 'COP', valor_original: '42900' }]);
+    expect(p.moeda).toBe('COP');
+    expect(p.valorOriginal).toBe(42900);
+    expect(p.valor).toBe(73.64);
+  });
+
+  it('a receita soma reais, e não o que o cliente pagou na moeda dele', () => {
+    const pagamentos = montarPagamentos([
+      { ...linha, moeda: 'COP', valor_original: '42900' },
+      { ...linha, id: 'p2', valor: '39.90' },
+    ]);
+    expect(recebidoTotal(pagamentos)).toBeCloseTo(113.54, 2);
+  });
+
+  it('o original é escrito com o código da moeda, e não com "$"', () => {
+    expect(naMoedaOriginal(42900, 'COP')).toBe('COP 42.900');
   });
 });

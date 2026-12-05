@@ -7,6 +7,7 @@ import { restanteDoTeste } from '@/components/futebol/tempo-de-teste';
 import { Button } from '@/components/ui/button';
 import { whatsappDoTime } from '@/config/contato';
 import { useAuth } from '@/hooks/use-auth';
+import { precoEmPeso } from '@/config/precos-em-peso';
 import { useFutebolAccess } from '@/hooks/use-futebol-data';
 import { stripeService } from '@/services/stripe.service';
 import { toast } from '@/hooks/use-toast';
@@ -40,6 +41,7 @@ export default function FutebolAssinar() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, isLoading: authLoading } = useAuth();
+  const emPeso = precoEmPeso('essencial', user?.user_metadata?.country);
   const { data: access, refetch: refetchAccess } = useFutebolAccess();
 
   const [isLoading, setIsLoading] = useState(false);
@@ -173,8 +175,11 @@ export default function FutebolAssinar() {
 
           <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
             <div className="flex items-baseline gap-1.5 mb-1">
-              <span className="text-lg font-bold opacity-60">R$</span>
-              <span className="text-[42px] font-extrabold leading-none tracking-tight tabular-nums">39,90</span>
+              {/* Conta colombiana vê o preço em peso que o servidor vai cobrar (#568). */}
+              <span className="text-lg font-bold opacity-60">{emPeso ? 'COP' : 'R$'}</span>
+              <span className="text-[42px] font-extrabold leading-none tracking-tight tabular-nums">
+                {emPeso ?? '39,90'}
+              </span>
               <span className="text-[15px] text-ink-2">{t('assinar.preco.porMes')}</span>
             </div>
             <p className="text-[13px] text-ink-2 mb-6">{t('assinar.preco.cancela')}</p>

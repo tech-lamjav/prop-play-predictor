@@ -29,6 +29,31 @@ export interface PagamentoParaGravar {
   pago_em: string;
   /** O que garante que a mesma fatura entre UMA vez. */
   stripe_invoice_id: string;
+  /**
+   * A moeda em que o CLIENTE pagou. `valor` é sempre reais, seja qual for a
+   * moeda: é o que a receita do CRM soma.
+   */
+  moeda: MoedaDoPagamento;
+  /** O que o cliente pagou, na moeda dele. Nulo quando a moeda é real. */
+  valor_original: number | null;
+  /** Quanto do que o cliente pagou é IVA, na moeda dele. Nulo quando é real. */
+  iva_original: number | null;
+  /** O país do endereço de cobrança, quando a fatura traz: a origem declarada. */
+  pais_cobranca: string | null;
+}
+
+/** As moedas que o registro aceita. Qualquer outra é recusada. */
+export type MoedaDoPagamento = "BRL" | "COP";
+
+/**
+ * O que o Stripe de fato creditou em reais por esta fatura.
+ *
+ * Vem de FORA do módulo — da transação de saldo da cobrança — porque o módulo
+ * não tem rede. Só importa quando o cliente pagou em outra moeda: em real, o
+ * que ele pagou já é o número da receita.
+ */
+export interface CreditadoEmReais {
+  valorEmReais: number;
 }
 
 export type LeituraDaFatura =
@@ -53,6 +78,32 @@ function numeroFinito(x: unknown): number | null {
   return typeof x === "number" && Number.isFinite(x) ? x : null;
 }
 
+/** Centavos viram unidades, sem resto de ponto flutuante. */
+function deCentavos(centavos: number): number {
+  return Math.round(centavos) / 100;
+}
+
+/**
+ * O IVA que a fatura DECLARA, em centavos.
+ *
+ * Dois formatos, porque o Stripe mudou a forma entre versões: `total_taxes` é
+ * o novo, `tax` o antigo. Nenhum dos dois, ou soma zero, quer dizer que a
+ * fatura não declarou imposto.
+ */
+function ivaDeclarado(f: FaturaCrua): number | null {
+  if (Array.isArray(f.total_taxes)) {
+    const soma = f.total_taxes.reduce((t, x) => t + (numeroFinito(x?.amount) ?? 0), 0);
+    if (soma > 0) return soma;
+  }
+  const antigo = numeroFinito(f.tax);
+  return antigo !== null && antigo > 0 ? antigo : null;
+}
+
+function paisDaCobranca(f: FaturaCrua): string | null {
+  const pais = f.customer_address?.country;
+  return typeof pais === "string" && /^[A-Za-z]{2}$/.test(pais) ? pais.toUpperCase() : null;
+}
+
 /**
  * A fatura, na forma que a gente de fato lê.
  *
@@ -63,6 +114,9 @@ function numeroFinito(x: unknown): number | null {
  */
 interface FaturaCrua {
   id?: unknown;
+  tax?: unknown;
+  total_taxes?: { amount?: unknown }[];
+  customer_address?: { country?: unknown };
   amount_paid?: unknown;
   currency?: unknown;
   created?: unknown;
@@ -105,6 +159,7 @@ function mesesDoPeriodo(inicio: number, fim: number): number {
 export function pagamentoDaFatura(
   fatura: unknown,
   userId: string | null | undefined,
+  creditado?: CreditadoEmReais | null,
 ): LeituraDaFatura {
   const f = (fatura ?? {}) as FaturaCrua;
 
@@ -121,10 +176,34 @@ export function pagamentoDaFatura(
   }
 
   const moeda = typeof f.currency === "string" ? f.currency.toLowerCase() : null;
-  if (moeda !== null && moeda !== "brl") {
+  if (moeda !== null && moeda !== "brl" && moeda !== "cop") {
     // ⚠️ Recusa em vez de converter. Converter exigiria uma cotação, e uma
     // cotação errada num registro de dinheiro é um erro que ninguém percebe.
     return { tipo: "recusa", motivo: `moeda nao suportada: ${moeda}` };
+  }
+
+  /*
+   * Peso colombiano: o valor da receita é o que o Stripe CREDITOU em reais, e
+   * não uma conversão nossa. Continua sendo "recusar em vez de converter" — o
+   * número vem de quem fez o câmbio de verdade, e sem ele não há gravação.
+   *
+   * A fatura em peso SEMPRE tem IVA: o preço colombiano é inclusivo de 19%.
+   * Sem imposto declarado, o preço foi configurado sem a alíquota, e gravar
+   * calado esconderia que vendemos sem recolher.
+   */
+  let valorEmReais = deCentavos(centavos);
+  let valorOriginal: number | null = null;
+  let ivaOriginal: number | null = null;
+  if (moeda === "cop") {
+    const creditadoEmReais = numeroFinito(creditado?.valorEmReais);
+    if (creditadoEmReais === null || creditadoEmReais <= 0) {
+      return { tipo: "recusa", motivo: "sem valor creditado em reais" };
+    }
+    const iva = ivaDeclarado(f);
+    if (iva === null) return { tipo: "recusa", motivo: "fatura em COP sem IVA declarado" };
+    valorEmReais = Math.round(creditadoEmReais * 100) / 100;
+    valorOriginal = deCentavos(centavos);
+    ivaOriginal = deCentavos(iva);
   }
 
   const pagoEmSegundos = numeroFinito(f.status_transitions?.paid_at) ?? numeroFinito(f.created);
@@ -175,10 +254,14 @@ export function pagamentoDaFatura(
       competencia: `${diaDaCompetencia.slice(0, 7)}-01`,
       // Centavos viram reais. `amount_paid` é o que de fato entrou, já com
       // desconto aplicado — e não o preço de tabela do plano.
-      valor: centavos / 100,
+      valor: valorEmReais,
       origem: "stripe",
       pago_em: diaEmBrasilia(pagoEmSegundos),
       stripe_invoice_id: id,
+      moeda: moeda === "cop" ? "COP" : "BRL",
+      valor_original: valorOriginal,
+      iva_original: ivaOriginal,
+      pais_cobranca: paisDaCobranca(f),
     },
   };
 }
