@@ -497,7 +497,7 @@ export default function Planos() {
               { chave: 'nba', open: false },
               { chave: 'trocar', open: false },
               { chave: 'teste', open: false },
-              { chave: 'pix', open: false },
+              { chave: 'pagamento', open: false },
               { chave: 'cancelar', open: false },
             ] as const).map(({ chave, open }) => (
               <details key={chave} open={open} className="group border-b border-line">

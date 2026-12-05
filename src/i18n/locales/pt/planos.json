@@ -166,7 +166,7 @@
       "chips": {
         "teste": "48 horas grátis pra testar",
         "cancelar": "Cancele quando quiser",
-        "pagamento": "Pix ou cartão"
+        "pagamento": "Pagamento no cartão"
       }
     },
     "cobranca": {
@@ -268,9 +268,9 @@
         "pergunta": "Como funciona o teste grátis?",
         "resposta": "Você cria a conta e tem <0>48 horas</0> de acesso completo pra experimentar de verdade. Só cobra depois — e você decide se continua."
       },
-      "pix": {
-        "pergunta": "Consigo pagar com Pix?",
-        "resposta": "Sim. Aceitamos <0>Pix</0> e cartão. No anual, o Pix sai à vista com o desconto de lançamento aplicado."
+      "pagamento": {
+        "pergunta": "Como eu pago?",
+        "resposta": "Só no <0>cartão de crédito</0>, pelo Stripe. A gente não aceita Pix."
       },
       "cancelar": {
         "pergunta": "Como eu cancelo?",
@@ -355,7 +355,7 @@
       }
     },
     "acao": "Acessar o Dashboard Agora",
-    "rodape": "Pagamento via Pix ou dúvidas rápidas."
+    "rodape": "Dúvidas rápidas? Fale com a gente."
   },
   "paywallPlataforma": {
     "dashboard": "Dashboard",
