@@ -23,8 +23,8 @@
 //
 // ⚠️ NUNCA se renomeiam. Renomear parte a série em duas e ninguém percebe: o
 // que existia antes vira uma opção órfã, e o que passa a existir nasce sem
-// história. O texto que aparece na tela é outra coisa — mora no catálogo logo
-// abaixo e pode ser reescrito à vontade.
+// história. O texto que aparece na tela é outra coisa — mora no catálogo de
+// idioma (`comum:pesquisaPerfil`) e pode ser reescrito à vontade.
 
 export const OBJETIVOS = [
   'oportunidades_prontas',
@@ -52,11 +52,18 @@ export interface RespostaDoPerfil {
 // O catálogo
 // ============================================================================
 
+/**
+ * ⚠️ O TEXTO MORA NO CATÁLOGO DE IDIOMA, e não aqui. Este módulo escrevia as
+ * frases em português, e a pesquisa abria em português para quem navegava em
+ * espanhol — ela é montada no App, fora de toda rota, e a guarda de texto cru
+ * não chegava até ela. Aqui ficam o código e a CHAVE; a frase é de
+ * `comum:pesquisaPerfil` em cada idioma.
+ */
 export interface OpcaoDaPergunta<C extends string = string> {
   /** O que fica gravado. Fixo para sempre. */
   readonly codigo: C;
-  /** O que a pessoa lê. Livre para reescrever. */
-  readonly texto: string;
+  /** A chave da frase, na área `comum`. A frase é livre para reescrever. */
+  readonly chave: string;
 }
 
 /**
@@ -69,8 +76,19 @@ export interface OpcaoDaPergunta<C extends string = string> {
  */
 export interface PerguntaDaPesquisa<C extends string = string> {
   readonly campo: 'objetivo' | 'frequencia';
+  /** A chave do enunciado, na área `comum`. */
   readonly enunciado: string;
   readonly opcoes: readonly OpcaoDaPergunta<C>[];
+}
+
+/** As chaves saem do campo e do código: nenhuma é escrita à mão. */
+const chaveDoEnunciado = (campo: PerguntaDaPesquisa['campo']) =>
+  `pesquisaPerfil.${campo}.enunciado`;
+function opcoesDe<C extends string>(
+  campo: PerguntaDaPesquisa['campo'],
+  codigos: readonly C[],
+): OpcaoDaPergunta<C>[] {
+  return codigos.map((codigo) => ({ codigo, chave: `pesquisaPerfil.${campo}.opcoes.${codigo}` }));
 }
 
 /**
@@ -84,24 +102,14 @@ export interface PerguntaDaPesquisa<C extends string = string> {
  */
 export const PERGUNTA_DO_OBJETIVO: PerguntaDaPesquisa<Objetivo> = {
   campo: 'objetivo',
-  enunciado: 'O que você mais quer conseguir com a Smart Betting?',
-  opcoes: [
-    { codigo: 'oportunidades_prontas', texto: 'Receber oportunidades prontas' },
-    { codigo: 'entender_o_porque', texto: 'Entender o porquê de cada aposta que eu faço' },
-    { codigo: 'economizar_tempo', texto: 'Economizar tempo na análise' },
-    { codigo: 'aprender_a_analisar', texto: 'Aprender a analisar melhor por conta própria' },
-  ],
+  enunciado: chaveDoEnunciado('objetivo'),
+  opcoes: opcoesDe('objetivo', OBJETIVOS),
 };
 
 export const PERGUNTA_DA_FREQUENCIA: PerguntaDaPesquisa<Frequencia> = {
   campo: 'frequencia',
-  enunciado: 'Com que frequência você aposta hoje?',
-  opcoes: [
-    { codigo: 'comecando', texto: 'Ainda estou começando' },
-    { codigo: 'de_vez_em_quando', texto: 'De vez em quando' },
-    { codigo: 'toda_semana', texto: 'Toda semana' },
-    { codigo: 'quase_todo_dia', texto: 'Quase todo dia' },
-  ],
+  enunciado: chaveDoEnunciado('frequencia'),
+  opcoes: opcoesDe('frequencia', FREQUENCIAS),
 };
 
 export const PERGUNTAS = [PERGUNTA_DO_OBJETIVO, PERGUNTA_DA_FREQUENCIA] as const;
@@ -121,9 +129,10 @@ export type AberturaDaPesquisa = 'chegada' | 'base';
  */
 export const JANELA_DE_CHEGADA_MS = 24 * 60 * 60 * 1000;
 
+/** A chave de cada abertura, na área `comum`. */
 export const ABERTURAS: Record<AberturaDaPesquisa, string> = {
-  chegada: 'Pra começar, duas perguntas rápidas',
-  base: 'Duas perguntas rápidas pra ajustar o que a gente te mostra',
+  chegada: 'pesquisaPerfil.abertura.chegada',
+  base: 'pesquisaPerfil.abertura.base',
 };
 
 /**

@@ -132,13 +132,18 @@ export default function FutebolAssinar() {
     }
   };
 
-  // Já assinante: não faz sentido ver a tela de venda.
-  if (access?.state === 'subscribed' && !assinouAgora) {
+  // Já assinante — inclusive no teste com cartão, que já é assinatura: não faz
+  // sentido ver a tela de venda.
+  const jaAssina = access?.state === 'subscribed' || (access?.state === 'trial' && access.com_cartao === true);
+  if (jaAssina && !assinouAgora) {
     return <Navigate to="/futebol/oportunidades" replace />;
   }
 
   const expirou = access?.state === 'expired';
   const noTeste = access?.state === 'trial';
+  // Deslogado ainda pode testar; logado, quem diz é o banco (#576). Ausente é
+  // falso: prometer 3 dias a quem o checkout vai cobrar direto não se cumpre.
+  const comTeste = !user || access?.teste_disponivel === true;
   // As PARTES do tempo restante, não a frase pronta: a frase se monta no idioma
   // ativo, e a decisão de contar em dias ou em horas continua num lugar só.
   const restante = restanteDoTeste(access);
@@ -155,10 +160,12 @@ export default function FutebolAssinar() {
               <Lock className="h-8 w-8 text-white" />
             </div>
             <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-3">
-              {expirou ? t('assinar.tituloExpirou') : t('assinar.titulo')}
+              {comTeste ? t('assinar.tituloTeste') : expirou ? t('assinar.tituloExpirou') : t('assinar.titulo')}
             </h1>
             <p className="text-[15px] text-ink-2">
-              {expirou
+              {comTeste
+                ? t('assinar.subtituloComTeste')
+                : expirou
                 ? t('assinar.subtituloExpirou')
                 : noTeste && restante
                   ? t('assinar.subtituloTeste', {
@@ -174,6 +181,9 @@ export default function FutebolAssinar() {
           </div>
 
           <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
+            {comTeste && (
+              <p className="text-[13px] font-semibold text-forest mb-1">{t('assinar.preco.depoisDoTeste')}</p>
+            )}
             <div className="flex items-baseline gap-1.5 mb-1">
               {/* Conta colombiana vê o preço em peso que o servidor vai cobrar (#568). */}
               <span className="text-lg font-bold opacity-60">{emPeso ? 'COP' : 'R$'}</span>
@@ -205,7 +215,13 @@ export default function FutebolAssinar() {
                   <span>{isLoading ? t('assinar.botao.abrindo') : t('assinar.botao.verificando')}</span>
                 </>
               ) : (
-                <span>{user ? t('assinar.botao.assinar') : t('assinar.botao.criarConta')}</span>
+                <span>
+                  {!user
+                    ? t('assinar.botao.criarConta')
+                    : comTeste
+                      ? t('assinar.botao.comecarTeste')
+                      : t('assinar.botao.assinar')}
+                </span>
               )}
             </Button>
 

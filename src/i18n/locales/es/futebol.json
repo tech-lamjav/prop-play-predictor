@@ -263,21 +263,26 @@
     "leituraDeAssinante": "Lectura de suscriptor",
     "premium": "Premium",
     "assinarFutebol": "Suscribirse a Fútbol",
-    "horasGratis": "48 horas gratis",
+    "diasGratis": "3 días gratis",
     "cartao": {
       "titulo": "Oportunidad bloqueada",
       "descricao": "La apuesta, la cuota y el Score son de suscriptor."
     },
     "chip": {
       "titulo": "Prueba gratis · {{tempo}}",
-      "rotulo": "Prueba · {{tempo}}"
+      "rotulo": "Prueba · {{tempo}}",
+      "tituloComCartao": "Prueba gratis · {{tempo}} · cobro el {{data}}"
     },
     "faixa": {
       "expiradoTitulo": "Tu prueba gratis terminó",
       "expiradoTexto": "Las oportunidades del día están bloqueadas. Suscríbete a Fútbol para seguir viendo los picks.",
-      "anonTitulo": "Mira las oportunidades — 48 horas gratis",
-      "anonTexto": "Crea tu cuenta y libera los picks del día por 48 horas, sin tarjeta.",
-      "criarConta": "Crear cuenta gratis"
+      "anonTitulo": "Mira las oportunidades — 3 días gratis",
+      "anonTexto": "Crea tu cuenta y prueba Premium por 3 días. Cancela cuando quieras antes del cobro.",
+      "criarConta": "Crear cuenta gratis",
+      "testeTitulo": "Prueba Premium 3 días gratis",
+      "testeTexto": "Registra tu tarjeta y mira los picks del día por 3 días. El cobro llega solo al final de la prueba, y cancelas cuando quieras.",
+      "comecarTeste": "Empezar 3 días gratis",
+      "assinarTitulo": "Las oportunidades del día son de suscriptor"
     }
   },
   "grafico": {
@@ -925,8 +930,10 @@
   },
   "assinar": {
     "tituloExpirou": "Tu prueba gratis terminó.",
+    "tituloTeste": "Prueba Fútbol 3 días gratis",
     "titulo": "Suscribirse al Fútbol",
     "subtituloExpirou": "El análisis sigue libre para ti. Solo el pick de valor de cada oportunidad queda para suscriptores.",
+    "subtituloComTeste": "Registra tu tarjeta y usa todo por 3 días. El cobro llega solo al final de la prueba, y cancelas cuando quieras antes.",
     "subtituloTeste": "Aún {{tempo}} de prueba. Si te suscribes ahora, no pierdes el acceso cuando termine.",
     "subtituloPadrao": "El pick de valor de cada partido, con el porqué al lado.",
     "inclui": {
@@ -938,13 +945,15 @@
     },
     "preco": {
       "porMes": "/mes",
-      "cancela": "Cancela cuando quieras, desde la propia app."
+      "cancela": "Cancela cuando quieras, desde la propia app.",
+      "depoisDoTeste": "3 días gratis, después"
     },
     "botao": {
       "abrindo": "Abriendo el pago...",
       "verificando": "Verificando...",
       "assinar": "Suscribirse al Fútbol",
-      "criarConta": "Crear cuenta y suscribirse"
+      "criarConta": "Crear cuenta y suscribirse",
+      "comecarTeste": "Empezar 3 días gratis"
     },
     "whatsapp": "O habla con nosotros por WhatsApp",
     "whatsappMensagem": "¡Hola! Tengo una duda sobre la suscripción al Fútbol (R$ 39,90/mes).",
@@ -974,9 +983,9 @@
       "titulo": "No hace falta clavar el resultado.",
       "tituloDestaque": "Solo encontrar la cuota que paga de más.",
       "descricao": "Para cada partido, estimamos la probabilidad real y la comparamos con la cuota de la casa. Cuando la cuota paga más que el riesgo, hay valor — y lo ordenamos con un Score de Fiabilidad de 0 a 100. Pruébalo en un partido real: <0>haz clic en una oportunidad ahí abajo.</0>",
-      "ctaCriarConta": "Crear cuenta — 48 horas gratis",
+      "ctaCriarConta": "Crear cuenta — 3 días gratis",
       "ctaEspiar": "Echar un vistazo sin cuenta",
-      "rodape": "48 horas de Premium, sin tarjeta · Después sigue gratis con todo el análisis · Sin promesa de ganancia, la decisión es tuya"
+      "rodape": "3 días de Premium gratis · Cancela cuando quieras antes del cobro · Sin promesa de ganancia, la decisión es tuya"
     },
     "mock": {
       "dadosDeExemplo": "datos de ejemplo",
@@ -993,7 +1002,7 @@
         "leve": "Valor leve"
       },
       "ctaProduto": "Ver las oportunidades de verdad",
-      "ctaProdutoRodape": "Sin cuenta para mirar · 48 horas de Premium al crear la cuenta",
+      "ctaProdutoRodape": "Sin cuenta para mirar · 3 días de Premium gratis para probar",
       "flaPal": {
         "mercado": "Goles (Más/Menos)",
         "pick": "Más de 2.5 goles",
@@ -1072,7 +1081,7 @@
       "dicaP": "¿Dan pronósticos de apuestas?",
       "dicaR": "Mapeamos dónde la cuota paga más que el riesgo y lo mostramos con el porqué al lado. Lo que no hacemos es mandar \"entrada garantizada\" ni decir cuánto apostar. La decisión es tuya.",
       "gratisP": "¿Es gratis para probar?",
-      "gratisR": "Son 48 horas de Premium completo, sin tarjeta. Después sigue gratis: continúas viendo el Score, la lectura del partido, la clasificación y los equipos — solo el pick de valor de cada oportunidad queda bloqueado.",
+      "gratisR": "Son 3 días de Premium completo. Registras la tarjeta, y el cobro llega solo al final de la prueba — si cancelas antes, no pagas nada y sigues gratis: continúas viendo el Score, la lectura del partido, la clasificación y los equipos — solo el pick de valor de cada oportunidad queda bloqueado.",
       "estatisticaP": "¿Necesito entender de estadística?",
       "estatisticaR": "No. Cada oportunidad viene masticada: el lado, la cuota, la probabilidad estimada y el porqué. El Score (0–100) resume cuánto se puede confiar en esa apuesta.",
       "dadosP": "¿De dónde vienen los datos?",
@@ -1081,8 +1090,8 @@
       "acertoR": "No publicamos porcentaje de acierto. Lo que recibes es el dato y el porqué antes de apostar — la probabilidad estimada, la cuota y las premisas. Quien evalúa si la oportunidad vale eres tú, con el número delante."
     },
     "final": {
-      "titulo": "Prueba 48 horas gratis.",
-      "descricao": "Premium completo, sin tarjeta. Después sigue gratis con todo el análisis — solo el pick de valor queda para quien se suscribe.",
+      "titulo": "Prueba 3 días gratis.",
+      "descricao": "Premium completo. Si cancelas antes del cobro, sigues gratis con todo el análisis — solo el pick de valor queda para quien se suscribe.",
       "ctaComecar": "Empezar gratis",
       "ctaEspiar": "Echar un vistazo sin cuenta"
     }

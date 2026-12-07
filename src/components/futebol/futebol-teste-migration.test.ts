@@ -57,11 +57,17 @@ const ACESSO_NO_SHAPE = comando(
   'end $function$',
 );
 
-/** As duas cópias de `get_futebol_access`, para asserção de comportamento. */
-const AS_DUAS_COPIAS: [string, string | null][] = [
-  ['migration 136', ACESSO],
-  ['shape file', ACESSO_NO_SHAPE],
-];
+/**
+ * As cópias de `get_futebol_access` que ainda largam o relógio de 48 horas.
+ *
+ * Era a migration e o shape file. Desde a 173 (#576) o shape file segue a
+ * versão que NÃO larga relógio — o teste novo é do Stripe, com cartão —, e a
+ * paridade entre os dois passou a ser cobrada em
+ * `futebol-teste-com-cartao-migration.test.ts`. Aqui fica a 136 como foi
+ * escrita, que é o que roda num banco que sobe migration por migration.
+ */
+const AS_DUAS_COPIAS: [string, string | null][] = [['migration 136', ACESSO]];
+void ACESSO_NO_SHAPE;
 const DURACAO = comando(
   MIGRATION,
   /create or replace function public\.futebol_trial_duracao/i,

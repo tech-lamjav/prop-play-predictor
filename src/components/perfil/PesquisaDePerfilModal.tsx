@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
   ABERTURAS,
@@ -29,9 +30,10 @@ interface PesquisaDePerfilModalProps {
  * dispensável, e adiar é um ato deliberado — um clique fora por acidente não
  * pode custar a pergunta, e um X faria o quê, nem responder nem adiar?
  *
- * O texto vem todo do catálogo em `@/utils/perfil-declarado`: aqui não se
- * escreve nem enunciado nem opção. É o que deixa reescrever qualquer frase sem
- * mexer no que fica gravado.
+ * As chaves vêm de `@/utils/perfil-declarado` e as frases de
+ * `comum:pesquisaPerfil`, no idioma de quem lê: aqui não se escreve nem
+ * enunciado nem opção. É o que deixa reescrever qualquer frase sem mexer no que
+ * fica gravado.
  */
 export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
   open,
@@ -39,6 +41,7 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
   onResponder,
   onPular,
 }) => {
+  const { t } = useTranslation('comum');
   const [escolhas, setEscolhas] = useState<Record<string, string>>({});
 
   const completo = !!escolhas.objetivo && !!escolhas.frequencia;
@@ -67,11 +70,9 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
       >
         <div className="px-5 pt-5 pb-3 shrink-0">
           <DialogTitle className="font-display text-[17px] font-bold text-ink leading-tight">
-            {ABERTURAS[abertura]}
+            {t(ABERTURAS[abertura])}
           </DialogTitle>
-          <DialogDescription className="sr-only">
-            Duas perguntas de escolha única sobre o que você busca e com que frequência aposta.
-          </DialogDescription>
+          <DialogDescription className="sr-only">{t('pesquisaPerfil.descricao')}</DialogDescription>
         </div>
 
         {/* `min-h-0` é o que deixa este filho encolher dentro do flex e ativar a
@@ -83,7 +84,7 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
             return (
               <div key={pergunta.campo} className={indice === 0 ? '' : 'mt-4'}>
                 <p id={rotulo} className="text-[13px] font-bold text-ink leading-snug">
-                  {pergunta.enunciado}
+                  {t(pergunta.enunciado)}
                 </p>
                 <div
                   role="radiogroup"
@@ -107,7 +108,7 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
                             : 'border-line bg-transparent text-ink-2 hover:border-ink-2'
                         }`}
                       >
-                        {opcao.texto}
+                        {t(opcao.chave)}
                       </button>
                     );
                   })}
@@ -124,7 +125,7 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
             disabled={!completo}
             className="w-full h-11 rounded-rebrand-md bg-amber text-white hover:bg-amber-2 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center font-bold text-[13px] transition-colors"
           >
-            Enviar
+            {t('pesquisaPerfil.enviar')}
           </button>
 
           <button
@@ -132,7 +133,7 @@ export const PesquisaDePerfilModal: React.FC<PesquisaDePerfilModalProps> = ({
             onClick={onPular}
             className="w-full mt-2 py-1 text-[13px] text-ink-2 hover:text-ink transition-colors"
           >
-            Pular
+            {t('pesquisaPerfil.pular')}
           </button>
         </div>
       </DialogContent>

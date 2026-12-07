@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14.21.0";
 import { precoDoCheckout, type PrecosEmPeso } from "../shared/preco-do-checkout.ts";
+import { parametrosDoTeste, testeDoCheckout } from "../shared/teste-do-checkout.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -34,6 +35,23 @@ function precosEmPeso(): PrecosEmPeso {
     porPrecoEmReais,
     aliquotaIva: Deno.env.get('STRIPE_TAX_RATE_IVA_CO') || null,
   };
+}
+
+/**
+ * Quantas assinaturas este cliente já teve no Stripe, em qualquer situação.
+ *
+ * Basta saber se existe UMA, então `limit: 1`. Nulo quando a consulta falha:
+ * `testeDoCheckout` lê isso como "sem teste", porque na dúvida não se dá um
+ * segundo teste.
+ */
+async function assinaturasAnteriores(customerId: string): Promise<number | null> {
+  try {
+    const lista = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 1 });
+    return lista.data.length;
+  } catch (erro) {
+    console.error('Nao foi possivel ler as assinaturas anteriores do cliente:', erro);
+    return null;
+  }
 }
 
 /** A descrição do serviço na fatura em peso: o que faz dela uma Invoice válida. */
@@ -155,7 +173,7 @@ serve(async (req) => {
     // 1. Verificar se já existe um customer_id salvo no nosso banco
     const { data: userData } = await supabase
       .from('users')
-      .select('stripe_customer_id')
+      .select('stripe_customer_id, futebol_trial_started_at, stripe_subscription_status')
       .eq('id', user.id)
       .single();
 
@@ -296,6 +314,27 @@ serve(async (req) => {
           productType: finalProductType,
         },
       };
+
+      /*
+       * O teste grátis de 3 dias com cartão (#573). Quem decide se esta pessoa
+       * ainda tem direito é `testeDoCheckout`; aqui só se busca o histórico.
+       *
+       * O cartão é exigido SEMPRE, com ou sem teste: é o que faz a cobrança do
+       * fim do teste acontecer sozinha.
+       */
+      sessionParams.payment_method_collection = 'always';
+      const decisao = testeDoCheckout({
+        ehAssinatura: true,
+        testeAntigoComecouEm: userData?.futebol_trial_started_at ?? null,
+        situacaoDeAssinaturaGravada: userData?.stripe_subscription_status ?? null,
+        assinaturasAnterioresNoStripe: await assinaturasAnteriores(customerId),
+      });
+      const teste = parametrosDoTeste(decisao);
+      if (teste) Object.assign(sessionParams.subscription_data, teste);
+      console.log(
+        'Teste gratis:',
+        decisao.tipo === 'com_teste' ? `${decisao.dias} dias` : `nao (${decisao.motivo})`,
+      );
     }
 
     /*

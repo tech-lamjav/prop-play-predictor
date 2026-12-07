@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Instagram, MessageCircle, Mail } from 'lucide-react';
 import { SHOW_BOLAO_ENTRY_POINTS } from '@/config/bolao';
 import { SHOW_COMO_USAR_ENTRY_POINTS } from '@/config/como-usar';
-import { EMAIL_DO_TIME, WHATSAPP_FALAR_COM_O_TIME } from '@/config/contato';
+import { EMAIL_DO_TIME, whatsappFalarComOTime } from '@/config/contato';
 import { ehExterno } from '@/lib/abrir-destino';
 import { useReferral } from './ReferralProvider';
 
@@ -76,7 +76,7 @@ const Footer = () => {
     {
       id: 'falar-com-o-time',
       label: t('rodape.links.falarComOTime'),
-      href: WHATSAPP_FALAR_COM_O_TIME,
+      href: whatsappFalarComOTime(),
     },
   ];
 
@@ -144,7 +144,7 @@ const Footer = () => {
               <Instagram className="w-4 h-4" />
             </a>
             <a
-              href={WHATSAPP_FALAR_COM_O_TIME}
+              href={whatsappFalarComOTime()}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"

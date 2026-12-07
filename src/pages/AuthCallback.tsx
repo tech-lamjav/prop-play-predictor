@@ -76,7 +76,7 @@ const AuthCallback = () => {
       );
       const providerError = params.get("error_description") || params.get("error");
       if (providerError) {
-        toast({ title: "Erro no login", description: providerError, variant: "destructive" });
+        toast({ title: t('avisos.erroNoLogin'), description: providerError, variant: "destructive" });
         navigate("/auth", { replace: true });
         return;
       }
@@ -175,7 +175,7 @@ const AuthCallback = () => {
   return (
     <div className="theme-bolao min-h-screen bg-canvas flex flex-col items-center justify-center gap-4">
       <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-forest" />
-      <p className="text-[14px] text-ink-2">Entrando com o Google...</p>
+      <p className="text-[14px] text-ink-2">{t('google.entrando')}</p>
     </div>
   );
 };

@@ -28,10 +28,9 @@
 /**
  * As situações que liberam o produto.
  *
- * `trialing` está aqui porque é assinatura ativa em período de teste DO STRIPE,
- * e tratar como sem acesso bloquearia na hora quem acabou de assinar. Hoje o
- * teste do futebol é do banco e não do gateway, então isso não dispara — mas
- * ligar `trial_period_days` no Stripe um dia não pode derrubar assinante.
+ * `trialing` está aqui porque é assinatura ativa em período de teste DO STRIPE.
+ * Desde o #573 é o caminho normal de quem assina pela primeira vez: 3 dias com
+ * cartão, e tratar como sem acesso bloquearia na hora quem acabou de começar.
  */
 export const SITUACOES_COM_ACESSO = ["active", "trialing"] as const;
 
@@ -62,6 +61,34 @@ export function acessoDaSituacao(cru: string | null | undefined): "premium" | "f
 export function situacaoCrua(cru: string | null | undefined): string | null {
   const s = (cru ?? "").trim().toLowerCase();
   return s === "" ? null : s;
+}
+
+/**
+ * Quando termina o teste com cartão desta assinatura, em ISO, ou nulo (#575).
+ *
+ * É a data da PRIMEIRA COBRANÇA, e por isso é nula em dois casos:
+ *
+ *   · a assinatura não está em teste, mesmo com `trial_end` preenchido — o
+ *     Stripe mantém `trial_end` depois que o teste acaba, e gravar uma data
+ *     passada faria a tela anunciar uma cobrança que já aconteceu;
+ *   · a pessoa cancelou no meio do teste. O acesso segue até o fim dos 3 dias
+ *     (a situação continua `trialing`), mas não vem cobrança nenhuma, e o aviso
+ *     de 24h antes não pode ir para ela.
+ */
+export function fimDoTesteDaAssinatura(assinatura: unknown): string | null {
+  const a = assinatura as {
+    status?: string | null;
+    trial_end?: number | null;
+    cancel_at_period_end?: boolean | null;
+    cancel_at?: number | null;
+  };
+  if (situacaoCrua(a?.status) !== "trialing") return null;
+  if (a.cancel_at_period_end === true || (typeof a.cancel_at === "number" && a.cancel_at > 0)) {
+    return null;
+  }
+  const segundos = a?.trial_end;
+  if (typeof segundos !== "number" || !Number.isFinite(segundos) || segundos <= 0) return null;
+  return new Date(segundos * 1000).toISOString();
 }
 
 /**

@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18next from 'i18next';
+import esComum from '@/i18n/locales/es/comum.json';
 import { readdirSync, readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
-import { WHATSAPP_DO_TIME, WHATSAPP_FALAR_COM_O_TIME, whatsappDoTime } from './contato';
+import { WHATSAPP_DO_TIME, whatsappDoTime, whatsappFalarComOTime } from './contato';
 
 // ============================================================================
 // O WhatsApp do time é um número só, escrito num lugar só
@@ -44,8 +46,43 @@ describe('contato do time', () => {
   });
 
   it('o link de falar com o time leva mensagem pronta', () => {
-    expect(WHATSAPP_FALAR_COM_O_TIME).toContain(`${WHATSAPP_DO_TIME}?text=`);
-    expect(decodeURIComponent(WHATSAPP_FALAR_COM_O_TIME.split('?text=')[1])).toMatch(/\S/);
+    const link = whatsappFalarComOTime();
+    expect(link).toContain(`${WHATSAPP_DO_TIME}?text=`);
+    expect(decodeURIComponent(link.split('?text=')[1])).toMatch(/\S/);
+  });
+
+  describe('a mensagem pronta fala o idioma de quem escreve', () => {
+    // Era uma constante calculada uma vez, em português: o colombiano abria o
+    // WhatsApp com "Oi! Preciso de ajuda" já digitado.
+    afterEach(async () => {
+      await i18next.changeLanguage('pt');
+    });
+
+    const mensagem = () => decodeURIComponent(whatsappFalarComOTime().split('?text=')[1]);
+
+    it('em espanhol, sai em espanhol', async () => {
+      i18next.addResourceBundle('es', 'comum', esComum, true, true);
+      await i18next.changeLanguage('es');
+      expect(mensagem()).toBe(esComum.contato.mensagemDeAjuda);
+    });
+
+    it('com o catálogo ainda não carregado, vai sem mensagem, e não com a chave', () => {
+      // O instante antes da rede responder. A preparação dos testes tem recuo
+      // para português, então o "não carregado" é simulado direto.
+      const espiao = vi.spyOn(i18next, 'exists').mockReturnValue(false);
+      try {
+        expect(whatsappFalarComOTime()).toBe(WHATSAPP_DO_TIME);
+      } finally {
+        espiao.mockRestore();
+      }
+    });
+
+    it('trocar o idioma troca o link, sem recarregar', async () => {
+      i18next.addResourceBundle('es', 'comum', esComum, true, true);
+      const emPortugues = mensagem();
+      await i18next.changeLanguage('es');
+      expect(mensagem()).not.toBe(emPortugues);
+    });
   });
 
   it('o rodapé lê a constante, e não repete o número na mão', () => {
@@ -68,7 +105,7 @@ describe('contato do time', () => {
     expect(i, 'o item "Falar com o time" sumiu do rodapé').toBeGreaterThanOrEqual(0);
 
     const item = linhas.slice(i, i + 4).join('\n');
-    expect(item).toContain('WHATSAPP_FALAR_COM_O_TIME');
+    expect(item).toContain('whatsappFalarComOTime()');
     expect(item).not.toContain('mailto:');
   });
 

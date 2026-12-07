@@ -64,6 +64,7 @@ jobs:
           supabase functions deploy notify-weekly-summary --no-verify-jwt
           supabase functions deploy ops-healthcheck --no-verify-jwt
           supabase functions deploy notify-futebol-oferta --no-verify-jwt
+          supabase functions deploy notify-cobranca --no-verify-jwt
           supabase functions deploy crm-comportamento
           # O porteiro decide de onde a pessoa acessa. COM verificação de JWT:
           # a chave anônima já é um JWT válido do projeto, então visitante

@@ -1,4 +1,6 @@
 import type { FutebolAccess } from '@/services/futebol-data.service';
+import { formatadorDeData, parseUtc, SAO_PAULO_TZ } from '@/utils/futebol-datas';
+import { localeAtivo } from '@/utils/idioma-ativo';
 
 /**
  * Quanto tempo sobra do teste grátis, já em texto.
@@ -117,4 +119,25 @@ export function tempoDeTeste(
     longo: `${restante.quantidade === 1 ? 'falta' : 'faltam'} ${restante.quantidade} ${restante.quantidade === 1 ? 'hora' : 'horas'}`,
     acabando,
   };
+}
+
+/**
+ * O dia da primeira cobrança do teste com cartão, no idioma ativo ("08/12").
+ *
+ * Só existe no teste com cartão (#576): no teste antigo não há cobrança, e
+ * anunciar uma data ali seria prometer que alguém vai cobrar quem não deu
+ * cartão. Nulo também com data ilegível — sem data, a tela não diz nada.
+ *
+ * Em fuso de Brasília, como o resto do módulo: a cobrança às 23h de Brasília
+ * não pode aparecer como "amanhã" num aparelho em UTC.
+ */
+export function dataDaCobranca(access: FutebolAccess | undefined | null): string | null {
+  if (!access || access.state !== 'trial' || access.com_cartao !== true) return null;
+  const fim = parseUtc(access.trial_ends_at);
+  if (!fim) return null;
+  return formatadorDeData(localeAtivo(), {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: SAO_PAULO_TZ,
+  }).format(fim);
 }

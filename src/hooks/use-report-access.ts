@@ -3,54 +3,48 @@ import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/integrations/supabase/client';
 
 const QUERY_KEY = ['report_access'] as const;
-const TRIAL_DAYS = 7;
 
-interface ReportAccessData {
-  created_at: string | null;
+export interface ReportAccessData {
   analytics_subscription_status: string | null;
   betinho_subscription_status: string | null;
   has_report_access: boolean | null;
 }
 
-function checkAccess(data: ReportAccessData): { hasAccess: boolean; reason: 'trial' | 'premium' | 'manual' | null } {
-  // 1. Manual flag
+export type AcessoAoRelatorio = { hasAccess: boolean; reason: 'premium' | 'manual' | null };
+
+/**
+ * Quem pode baixar o relatório.
+ *
+ * Até o #580 havia um terceiro caminho: quem se cadastrou nos últimos 7 dias
+ * entrava, sem cartão. Era um teste grátis sem cartão, e a regra de 05/12/2026
+ * (#573) trocou todo teste sem cartão pelo de 3 dias no Stripe. Quem está nesse
+ * teste já chega aqui como `premium` pelo webhook (`trialing` libera), então o
+ * caminho pelo cadastro só sobraria como porta lateral.
+ */
+export function acessoAoRelatorio(data: ReportAccessData): AcessoAoRelatorio {
   if (data.has_report_access) {
     return { hasAccess: true, reason: 'manual' };
   }
-
-  // 2. Premium (any subscription)
   if (data.analytics_subscription_status === 'premium' || data.betinho_subscription_status === 'premium') {
     return { hasAccess: true, reason: 'premium' };
   }
-
-  // 3. Trial (signed up in the last N days)
-  if (data.created_at) {
-    const createdAt = new Date(data.created_at);
-    const now = new Date();
-    const diffMs = now.getTime() - createdAt.getTime();
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    if (diffDays <= TRIAL_DAYS) {
-      return { hasAccess: true, reason: 'trial' };
-    }
-  }
-
   return { hasAccess: false, reason: null };
 }
 
-async function fetchReportAccess(userId: string) {
+async function fetchReportAccess(userId: string): Promise<AcessoAoRelatorio> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from('users')
-    .select('created_at, analytics_subscription_status, betinho_subscription_status, has_report_access')
+    .select('analytics_subscription_status, betinho_subscription_status, has_report_access')
     .eq('id', userId)
     .single();
 
   if (error) {
     console.error('Error fetching report access:', error);
-    return { hasAccess: false, reason: null } as const;
+    return { hasAccess: false, reason: null };
   }
 
-  return checkAccess(data as ReportAccessData);
+  return acessoAoRelatorio(data as ReportAccessData);
 }
 
 export function useReportAccess() {

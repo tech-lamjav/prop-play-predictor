@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PesquisaDePerfilModal } from './PesquisaDePerfilModal';
+import i18next from 'i18next';
 import { ABERTURAS } from '@/utils/perfil-declarado';
+
+/** A abertura é chave; a frase sai do catálogo, como sai na tela. */
+const textoDe = (chave: string) => i18next.t(chave, { ns: 'comum' });
 
 // ============================================================================
 // O que é regra, e não desenho
@@ -28,12 +32,12 @@ function montar(overrides: Partial<Parameters<typeof PesquisaDePerfilModal>[0]> 
 describe('a abertura', () => {
   it('quem acabou de chegar vê o convite de entrada', () => {
     montar({ abertura: 'chegada' });
-    expect(screen.getByText(ABERTURAS.chegada)).toBeInTheDocument();
+    expect(screen.getByText(textoDe(ABERTURAS.chegada))).toBeInTheDocument();
   });
 
   it('quem já usava vê a explicação de por que estão perguntando agora', () => {
     montar({ abertura: 'base' });
-    expect(screen.getByText(ABERTURAS.base)).toBeInTheDocument();
+    expect(screen.getByText(textoDe(ABERTURAS.base))).toBeInTheDocument();
   });
 });
 
@@ -130,7 +134,7 @@ describe('as saídas', () => {
 
     expect(props.onPular).not.toHaveBeenCalled();
     expect(props.onResponder).not.toHaveBeenCalled();
-    expect(screen.getByText(ABERTURAS.chegada)).toBeInTheDocument();
+    expect(screen.getByText(textoDe(ABERTURAS.chegada))).toBeInTheDocument();
   });
 
   it('o Esc também não é', async () => {
@@ -141,7 +145,7 @@ describe('as saídas', () => {
 
     expect(props.onPular).not.toHaveBeenCalled();
     expect(props.onResponder).not.toHaveBeenCalled();
-    expect(screen.getByText(ABERTURAS.chegada)).toBeInTheDocument();
+    expect(screen.getByText(textoDe(ABERTURAS.chegada))).toBeInTheDocument();
   });
 
   it('não sobra um X no canto fazendo uma terceira coisa', () => {
@@ -153,6 +157,6 @@ describe('as saídas', () => {
 describe('fechada', () => {
   it('não desenha nada', () => {
     montar({ open: false });
-    expect(screen.queryByText(ABERTURAS.chegada)).not.toBeInTheDocument();
+    expect(screen.queryByText(textoDe(ABERTURAS.chegada))).not.toBeInTheDocument();
   });
 });
