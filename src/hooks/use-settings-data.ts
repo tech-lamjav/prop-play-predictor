@@ -28,6 +28,8 @@ export interface SubscriptionDetails {
   betinho: ProductSubscription;
   analytics: ProductSubscription;
   hasStripeCustomer: boolean;
+  /** No teste com cartão do Stripe: a próxima data é a primeira cobrança. */
+  emTeste: boolean;
 }
 
 /**
@@ -50,7 +52,7 @@ export function useSettingsData() {
     }
 
     const fullSelect =
-      'name, email, whatsapp_number, created_at, futebol_subscription_status, futebol_subscription_period_end, futebol_subscription_cancel_at, futebol_subscription_cancel_at_period_end, betinho_subscription_status, analytics_subscription_status, stripe_customer_id, betinho_subscription_period_end, analytics_subscription_period_end, betinho_subscription_cancel_at, analytics_subscription_cancel_at, betinho_subscription_cancel_at_period_end, analytics_subscription_cancel_at_period_end';
+      'name, email, whatsapp_number, created_at, stripe_subscription_status, futebol_subscription_status, futebol_subscription_period_end, futebol_subscription_cancel_at, futebol_subscription_cancel_at_period_end, betinho_subscription_status, analytics_subscription_status, stripe_customer_id, betinho_subscription_period_end, analytics_subscription_period_end, betinho_subscription_cancel_at, analytics_subscription_cancel_at, betinho_subscription_cancel_at_period_end, analytics_subscription_cancel_at_period_end';
     // Sem as datas: cobre ambiente em que a 027 ou a 175 ainda não subiu.
     const fallbackSelect =
       'name, email, whatsapp_number, created_at, futebol_subscription_status, betinho_subscription_status, analytics_subscription_status, stripe_customer_id';
@@ -89,6 +91,7 @@ export function useSettingsData() {
           cancelAtPeriodEnd: hasMetadata ? ((row.analytics_subscription_cancel_at_period_end as boolean) ?? false) : false,
         },
         hasStripeCustomer: !!(row.stripe_customer_id as string),
+        emTeste: (row.stripe_subscription_status as string | undefined) === 'trialing',
       });
     };
 

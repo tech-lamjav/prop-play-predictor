@@ -818,6 +818,7 @@ export type Database = {
           referral_code: string | null
           referred_by: string | null
           stripe_customer_id: string | null
+          stripe_subscription_status: string | null
           stripe_subscription_id: string | null
           subscription_cancel_at: string | null
           subscription_cancel_at_period_end: boolean | null
@@ -866,6 +867,7 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           stripe_customer_id?: string | null
+          stripe_subscription_status?: string | null
           stripe_subscription_id?: string | null
           subscription_cancel_at?: string | null
           subscription_cancel_at_period_end?: boolean | null
@@ -914,6 +916,7 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           stripe_customer_id?: string | null
+          stripe_subscription_status?: string | null
           stripe_subscription_id?: string | null
           subscription_cancel_at?: string | null
           subscription_cancel_at_period_end?: boolean | null
