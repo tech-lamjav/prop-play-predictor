@@ -20,7 +20,8 @@ import AnalyticsNav from '@/components/AnalyticsNav';
 import { resetAllOnboarding } from '../components/onboarding/useOnboardingTour';
 import { SECOES, secaoAtiva, type SecaoId } from '../utils/settings-secoes';
 import { localeDoDateFns } from '@/utils/locale-do-date-fns';
-import { ProdutoDaAssinatura } from '@/components/ProdutoDaAssinatura';
+import { PlanoDaAssinatura } from '@/components/PlanoDaAssinatura';
+import { planoDaConta } from '@/lib/plano-da-conta';
 
 /**
  * O ícone de cada seção. Mora aqui, e não no catálogo: ícone é JSX, e o catálogo
@@ -458,11 +459,9 @@ export default function Settings() {
               <p className="text-sm text-ink-2">{t('configuracoes.carregando')}</p>
             ) : (
               <>
-                {/* "Betinho" é nome próprio e não passa pelo catálogo. */}
-                <ProdutoDaAssinatura nome={t('configuracoes.assinatura.futebol')} produto={subscription?.futebol} />
-                <ProdutoDaAssinatura nome="Betinho" produto={subscription?.betinho} />
-                <ProdutoDaAssinatura nome={t('configuracoes.assinatura.plataformaNba')} produto={subscription?.analytics} />
-                {(subscription?.hasStripeCustomer || subscription?.futebol.status === 'premium' || subscription?.betinho.status === 'premium' || subscription?.analytics.status === 'premium') ? (
+                {/* Um plano, com o nome da página de planos — e não um produto por linha. */}
+                <PlanoDaAssinatura subscription={subscription} />
+                {(subscription?.hasStripeCustomer || planoDaConta(subscription) !== 'gratis') ? (
                   <div className="pt-2">
                     <Button
                       variant="default"
@@ -477,9 +476,11 @@ export default function Settings() {
                     </Button>
                   </div>
                 ) : (
-                  <p className="text-sm text-ink-2">
-                    {t('configuracoes.assinatura.semPlano')}
-                  </p>
+                  <div className="pt-2">
+                    <Button variant="outline" onClick={() => navigate('/planos')}>
+                      {t('configuracoes.assinatura.verPlanos')}
+                    </Button>
+                  </div>
                 )}
               </>
             )}

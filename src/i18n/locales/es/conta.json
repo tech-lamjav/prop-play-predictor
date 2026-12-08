@@ -183,14 +183,14 @@
     "assinatura": {
       "titulo": "Suscripción",
       "descricao": "Gestiona tu plan y tus pagos",
-      "futebol": "Fútbol",
-      "plataformaNba": "Plataforma de Análisis NBA",
-      "plano": "Plan",
+      "seuPlano": "Tu plan",
+      "planoNbaAntigo": "Análisis NBA (plan anterior)",
       "proximaCobranca": "Próximo cobro",
-      "cancelaEm": "Se cancela el",
+      "fimDoTeste": "Fin de la prueba gratis y 1.er cobro",
+      "acessoAte": "Cancelada · acceso hasta el",
+      "verPlanos": "Ver planes",
       "gerenciar": "Gestionar suscripción",
-      "abrindo": "Abriendo...",
-      "semPlano": "Suscríbete a un plan para gestionar tu suscripción.",
+      "abrindo": "Abriendo...",
       "toastErroTexto": "No se pudo abrir el portal."
     },
     "tour": {
