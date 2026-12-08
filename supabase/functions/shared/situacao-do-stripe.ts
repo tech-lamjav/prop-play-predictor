@@ -92,6 +92,25 @@ export function fimDoTesteDaAssinatura(assinatura: unknown): string | null {
 }
 
 /**
+ * O fim do período atual da assinatura, em ISO, ou nulo.
+ *
+ * ⚠️ Lê os DOIS formatos do Stripe. Na API 2025-03-31 (basil), que é a do
+ * endpoint de produção, `current_period_end` saiu do topo da assinatura e foi
+ * para cada item. O webhook lia só o topo, e a data saía nula para todo mundo:
+ * a tela de assinatura deixava de mostrar a próxima cobrança. No teste com
+ * cartão, o fim do período é o fim do teste.
+ */
+export function fimDoPeriodoDaAssinatura(assinatura: unknown): string | null {
+  const a = assinatura as {
+    current_period_end?: number | null;
+    items?: { data?: { current_period_end?: number | null }[] };
+  };
+  const segundos = a?.current_period_end ?? a?.items?.data?.[0]?.current_period_end ?? null;
+  if (typeof segundos !== "number" || !Number.isFinite(segundos) || segundos <= 0) return null;
+  return new Date(segundos * 1000).toISOString();
+}
+
+/**
  * O fim do período que uma fatura declara, em ISO, ou nulo.
  *
  * ⚠️ Sai do período DECLARADO pela fatura, e nunca de assumir que todo plano é

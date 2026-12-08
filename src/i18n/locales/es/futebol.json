@@ -271,7 +271,9 @@
     "chip": {
       "titulo": "Prueba gratis · {{tempo}}",
       "rotulo": "Prueba · {{tempo}}",
-      "tituloComCartao": "Prueba gratis · {{tempo}} · cobro el {{data}}"
+      "tituloComCartao": "Prueba gratis · {{tempo}} · cobro el {{data}}",
+      "rotuloCancelado": "Cancelada · hasta el {{data}}",
+      "tituloCancelado": "Suscripción cancelada · acceso hasta el {{data}}, sin nuevos cobros"
     },
     "faixa": {
       "expiradoTitulo": "Tu prueba gratis terminó",

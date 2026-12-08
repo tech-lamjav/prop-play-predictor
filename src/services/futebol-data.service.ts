@@ -486,6 +486,12 @@ export interface FutebolAccess {
    */
   hours_left: number | null;
   trial_ends_at: string | null;
+  /**
+   * Assinante que cancelou: até quando o acesso vale (#589). Só informação —
+   * quem tira o acesso é o webhook do cancelamento. Opcional porque chega
+   * ausente de resposta antiga em cache e de ambiente sem a 175.
+   */
+  acesso_ate?: string | null;
 }
 
 /**
