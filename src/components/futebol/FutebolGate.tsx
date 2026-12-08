@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, Sparkles } from 'lucide-react';
 import { useFutebolAccess } from '@/hooks/use-futebol-data';
 import type { FutebolAccess } from '@/services/futebol-data.service';
-import { dataDaCobranca, restanteDoTeste, tempoDeTeste } from './tempo-de-teste';
+import { dataDaCobranca, dataDoFimDoAcesso, restanteDoTeste, tempoDeTeste } from './tempo-de-teste';
 import { faixaDeAcessoAparece } from '@/utils/futebol-bloqueio';
 import { onboardingFrom, ONBOARDING_SRC_GATE_FUTEBOL } from '@/utils/onboarding-return';
 
@@ -111,13 +111,31 @@ export function LockPill({ className = '' }: { className?: string }) {
  *   teste com cartão, o título diz o dia da cobrança
  * - deslogado, ou logado que ainda pode testar: "3 dias grátis" (forest)
  * - logado sem teste, ou teste antigo que acabou: "Assinar Futebol" (forest)
+ * - assinante que cancelou: "Cancelado · até 10/12" (#589)
  * - assinante: nada
  */
 export function FutebolTrialChip() {
   const { t } = useTranslation('futebol');
   const navigate = useNavigate();
   const { data: access } = useFutebolAccess();
-  if (!access || access.state === 'subscribed') return null;
+  if (!access) return null;
+
+  if (access.state === 'subscribed') {
+    // Cancelou e ainda tem acesso: a pílula diz até quando, e leva para a
+    // assinatura, onde dá para voltar atrás pelo portal. Sem cancelamento,
+    // assinante não vê pílula nenhuma.
+    const ate = dataDoFimDoAcesso(access);
+    if (!ate) return null;
+    return (
+      <button
+        onClick={() => navigate('/settings')}
+        title={t('gate.chip.tituloCancelado', { data: ate })}
+        className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-[11px] font-semibold border transition border-line bg-canvas-2 text-ink-2 hover:bg-canvas"
+      >
+        {t('gate.chip.rotuloCancelado', { data: ate })}
+      </button>
+    );
+  }
 
   if (access.state === 'trial') {
     const tempo = tempoDeTeste(access);

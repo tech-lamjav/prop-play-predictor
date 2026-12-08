@@ -1,4 +1,5 @@
 import { createClient } from '../integrations/supabase/client';
+import { garantirPaisDaConta } from '@/lib/pais-da-conta';
 
 export interface CheckoutSessionResponse {
   sessionId: string;
@@ -37,6 +38,11 @@ export class StripeService {
     if (!priceId) {
       throw new Error('Price ID is required but was not provided.');
     }
+
+    // Conta sem país (criada pelo Google antes do #591): grava o palpite do
+    // fuso, o mesmo que a tela usou para mostrar a moeda. O checkout lê o país
+    // no servidor, na hora, então já vale para esta compra.
+    await garantirPaisDaConta(this.supabase);
 
     // Usar fetch diretamente para garantir que o token seja enviado
     const requestBody = { priceId, productType };

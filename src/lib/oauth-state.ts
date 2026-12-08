@@ -4,3 +4,6 @@
 // indicação antes de sair, e o AuthCallback consome (e limpa) na volta.
 export const OAUTH_REDIRECT_KEY = 'oauth_redirect_target';
 export const OAUTH_REFERRAL_KEY = 'oauth_referral_code';
+// O país do seletor da tela de entrar: o Google não devolve país, e o
+// checkout cobra pela moeda do país da conta (#591).
+export const OAUTH_COUNTRY_KEY = 'oauth_country';

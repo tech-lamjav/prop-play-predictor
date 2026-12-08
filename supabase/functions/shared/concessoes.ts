@@ -68,16 +68,15 @@ export function statusDoPlano(
  * Prefixo das colunas de metadados (`_period_end`, `_cancel_at`,
  * `_cancel_at_period_end`) de cada acesso.
  *
- * O futebol NÃO está aqui de propósito: `public.users` tem só
- * `futebol_subscription_status`, sem as três colunas de metadados. Gravar um
- * prefixo que não existe derruba o UPDATE INTEIRO e o assinante fica sem o
- * acesso que pagou. O gate (`get_futebol_access`) só lê o status, então nada se
- * perde. Se um dia a tela de assinatura precisar mostrar a renovação do
- * futebol, aí entra migration criando as colunas — e só então este mapa muda.
+ * ⚠️ Todo prefixo daqui PRECISA ter as três colunas em `public.users`: gravar
+ * um prefixo que não existe derruba o UPDATE INTEIRO, e o assinante fica sem o
+ * acesso que pagou. O futebol entrou só depois da migration 175, que criou as
+ * colunas dele (#589, #590). As migrations sobem antes das funções no deploy.
  */
 export const PREFIXO_DE_METADADOS: Partial<Record<CampoDeAcesso, string>> = {
   betinho_subscription_status: "betinho_subscription",
   analytics_subscription_status: "analytics_subscription",
+  futebol_subscription_status: "futebol_subscription",
 };
 
 /** Prefixos de metadados que o plano toca (pula os acessos sem colunas). */

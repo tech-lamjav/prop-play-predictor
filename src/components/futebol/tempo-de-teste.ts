@@ -141,3 +141,22 @@ export function dataDaCobranca(access: FutebolAccess | undefined | null): string
     timeZone: SAO_PAULO_TZ,
   }).format(fim);
 }
+
+/**
+ * Até que dia vale o acesso de quem cancelou a assinatura ("10/12") (#589).
+ *
+ * Quem cancela no meio do teste com cartão segue com acesso até o fim dos 3
+ * dias, mas a resposta deixava de ser `trial` e a pílula sumia: a pessoa não
+ * via até quando podia usar. Só no assinante com cancelamento marcado; nulo no
+ * resto, e com data ilegível. Fuso de Brasília, como o resto do módulo.
+ */
+export function dataDoFimDoAcesso(access: FutebolAccess | undefined | null): string | null {
+  if (!access || access.state !== 'subscribed') return null;
+  const fim = parseUtc(access.acesso_ate ?? null);
+  if (!fim) return null;
+  return formatadorDeData(localeAtivo(), {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: SAO_PAULO_TZ,
+  }).format(fim);
+}

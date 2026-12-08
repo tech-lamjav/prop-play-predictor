@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FutebolAccess } from '@/services/futebol-data.service';
-import { dataDaCobranca, horasRestantes, tempoDeTeste } from './tempo-de-teste';
+import { dataDaCobranca, dataDoFimDoAcesso, horasRestantes, tempoDeTeste } from './tempo-de-teste';
 
 // ============================================================================
 // O contador do teste grátis, agora que o teste dura 48 horas
@@ -160,5 +160,23 @@ describe('dataDaCobranca (#576)', () => {
     expect(dataDaCobranca(comCartao(null))).toBeNull();
     expect(dataDaCobranca(comCartao('2026-12-08T15:00:00Z', { state: 'subscribed' }))).toBeNull();
     expect(dataDaCobranca(undefined)).toBeNull();
+  });
+});
+
+describe('dataDoFimDoAcesso (#589)', () => {
+  const assinante = (ate: string | null | undefined, extra: Partial<FutebolAccess> = {}): FutebolAccess => ({
+    state: 'subscribed', unlocked: true, days_left: null, hours_left: null, trial_ends_at: null, acesso_ate: ate, ...extra,
+  });
+
+  it('diz o último dia de acesso em Brasília', () => {
+    expect(dataDoFimDoAcesso(assinante('2026-12-10T15:00:00Z'))).toBe('10/12');
+    expect(dataDoFimDoAcesso(assinante('2026-12-11T00:42:05+00:00'))).toBe('10/12');
+  });
+
+  it('sem cancelamento, ou fora da assinatura, nada', () => {
+    expect(dataDoFimDoAcesso(assinante(null))).toBeNull();
+    expect(dataDoFimDoAcesso(assinante(undefined))).toBeNull();
+    expect(dataDoFimDoAcesso(assinante('2026-12-10T15:00:00Z', { state: 'trial' }))).toBeNull();
+    expect(dataDoFimDoAcesso(undefined)).toBeNull();
   });
 });
