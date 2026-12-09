@@ -7,7 +7,8 @@ import { createClient } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
 import { garantirPaisDaConta } from "@/lib/pais-da-conta";
-import { gravarAceite, precisaAceitar } from "@/lib/aceite-dos-termos";
+import { VERSAO_DOS_TERMOS, gravarAceite, precisaAceitar } from "@/lib/aceite-dos-termos";
+import { ehContaNova } from "@/lib/conta-nova";
 
 /**
  * Destino pós-OAuth. Prioridade:
@@ -114,15 +115,18 @@ const AuthCallback = () => {
       // sobrescreve um aceite anterior e nunca derruba o login (#606).
       if (aceitouNaCaixa) await gravarAceite(supabase);
 
-      // Signup por email cria a linha na `users` manualmente (Auth.tsx);
-      // no OAuth fazemos o equivalente aqui na primeira entrada.
+      // Signup por email escreve nome e indicação na `users` (Auth.tsx); no
+      // OAuth fazemos o equivalente aqui na primeira entrada.
       const { data: existing } = await supabase
         .from("users")
         .select("id, telegram_chat_id")
         .eq("id", user.id)
         .maybeSingle();
 
-      const isNewUser = !existing;
+      // NÃO é "não tem linha na users": desde a 164 a linha nasce por gatilho
+      // junto com a conta, e esse sinal dizia "conta antiga" para todo
+      // cadastro com Google (#608). Quem decide é o primeiro login da conta.
+      const isNewUser = ehContaNova(user);
       const displayName =
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
@@ -179,6 +183,7 @@ const AuthCallback = () => {
           email: user.email,
           method: "google",
           ...(isNewUser && referralCode ? { referred_by_code: referralCode } : {}),
+          ...(isNewUser && aceitouNaCaixa ? { terms_version: VERSAO_DOS_TERMOS } : {}),
         });
       }
 
