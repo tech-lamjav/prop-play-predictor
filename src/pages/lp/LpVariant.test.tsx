@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   capture: vi.fn(),
   slug: '',
+  user: null as { id: string } | null,
   navProps: null as Record<string, unknown> | null,
 }));
 
@@ -23,6 +24,7 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
 vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: mocks.capture }) }));
 vi.mock('@/components/Seo', () => ({ Seo: () => null }));
 vi.mock('@/pages/NotFound', () => ({ default: () => <p>página não encontrada</p> }));
@@ -47,10 +49,11 @@ vi.mock('@/config/lp-mercados', async () => {
   };
 });
 
-// Desde o #573 o CTA leva ao cadastro, ao onboarding e ao checkout do teste de
-// 3 dias. A moeda do checkout pelo mercado é o #598.
+// O CTA leva ao cadastro e de lá ao checkout do Essencial (#598). O país do
+// mercado vai junto, para o cadastro abrir com ele marcado.
 const RECADO = {
-  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol%2Fassinar' },
+  from: { pathname: '/futebol/assinar', search: '?lp=co-risco' },
+  pais: 'CO',
 };
 
 function abrir(slug: string) {
@@ -71,6 +74,7 @@ beforeEach(() => {
   mocks.navigate.mockReset();
   mocks.capture.mockReset();
   mocks.navProps = null;
+  mocks.user = null;
   localStorage.clear();
 });
 
@@ -167,6 +171,15 @@ describe('LP de anúncio por mercado e headline (#596)', () => {
         expect.objectContaining({ slug: 'co-risco', mercado: 'co', headline: 'risco' }),
       );
     }
+  });
+
+  it('logado, o CTA vai direto ao checkout, sem passar pelo cadastro', async () => {
+    mocks.user = { id: 'u1' };
+    abrir('br-dados');
+    const [cta] = await screen.findAllByRole('button', { name: 'Começar meus 3 dias grátis' });
+    await userEvent.click(cta);
+    expect(mocks.navigate).toHaveBeenCalledWith('/futebol/assinar?lp=br-dados');
+    expect(mocks.capture).toHaveBeenCalledWith('lp_cta_click', expect.objectContaining({ logado: true }));
   });
 
   it('a visita grava o lp_view com mercado e headline', async () => {

@@ -11,7 +11,8 @@ import "@/components/lp/lp-fonte.css";
 import { IDIOMA_DO_MERCADO, precoDaLp } from "@/config/lp-mercados";
 import { abrirNoIdioma } from "@/i18n/init";
 import { findVariant, type LpVariant as LpVariantConfig } from "./variants";
-import { onboardingFrom, ONBOARDING_SRC_LP_FUTEBOL } from "@/utils/onboarding-return";
+import { useAuth } from "@/hooks/use-auth";
+import { destinoDoCheckoutDaLp, hrefDoCheckoutDaLp, PAIS_DO_MERCADO } from "@/lib/checkout-da-lp";
 
 // ============================================================
 // Página única que renderiza qualquer LP de anúncio (/lp/:slug), #596.
@@ -31,6 +32,7 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
   const { t } = useTranslation("lp");
   const navigate = useNavigate();
   const posthog = usePostHog();
+  const { user } = useAuth();
   const marcosVistos = useRef<Set<number>>(new Set());
   const preco = precoDaLp(variant.mercado);
 
@@ -71,21 +73,21 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
   }, [posthog, variant]);
 
   /**
-   * Cadastro, e depois o checkout do teste de 3 dias (#577). Desde o #573 o
-   * teste é do Stripe, com cartão: abrir o produto não libera mais nada, então
-   * o destino de quem clicou num CTA de teste grátis é a página que começa o
-   * teste, e não o produto com cadeado.
+   * Checkout do Essencial com 3 dias de teste, na moeda do mercado (#598).
    *
-   * O caminho até lá passa pelo onboarding. Antes ia direto para `/futebol`, e
-   * o efeito colateral era que ninguém vindo destas LPs conectava o Telegram —
-   * ou seja, a turma de tráfego pago nunca recebia alerta de oportunidade.
-   *
-   * A moeda do checkout pelo mercado da LP é o #598.
+   * Sem conta, passa antes pelo cadastro, que já abre com o país do mercado
+   * marcado; logado, vai direto. Quem abre o checkout é a /futebol/assinar,
+   * pelo `?lp=`: ela é a única que sabe se a conta ainda tem direito ao teste.
+   * O onboarding vem DEPOIS do pagamento (`checkout-da-lp`).
    */
   const onCta = (posicao: string) => {
-    posthog?.capture("lp_cta_click", { ...marcas, posicao });
+    posthog?.capture("lp_cta_click", { ...marcas, posicao, logado: !!user });
+    if (user) {
+      navigate(hrefDoCheckoutDaLp(variant.slug));
+      return;
+    }
     navigate("/auth", {
-      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol/assinar") },
+      state: { from: destinoDoCheckoutDaLp(variant.slug), pais: PAIS_DO_MERCADO[variant.mercado] },
     });
   };
 
