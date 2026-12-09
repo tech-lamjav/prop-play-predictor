@@ -26,7 +26,9 @@ export function CaixaDeAceite({
         id={id}
         checked={marcada}
         onCheckedChange={(v) => aoMudar(v === true)}
-        className="mt-0.5 border-line-2 data-[state=checked]:bg-forest data-[state=checked]:border-forest data-[state=checked]:text-white"
+        // rounded-[4px] explícito: o tema do /auth arredonda o rounded-sm do
+        // padrão até virar círculo, e a caixa passava por opção de rádio.
+        className="mt-0.5 rounded-[4px] border-line-2 data-[state=checked]:bg-forest data-[state=checked]:border-forest data-[state=checked]:text-white"
       />
       <label htmlFor={id} className="text-[12px] leading-snug text-ink-2 cursor-pointer">
         <Trans
