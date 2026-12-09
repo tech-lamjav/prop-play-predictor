@@ -8,7 +8,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useScrollDepthPixel } from "@/hooks/use-scroll-depth-pixel";
 import { PlayCircle, ArrowRight, CheckCircle2, XCircle, ChevronRight } from "lucide-react";
 import { getFutebolTeamLogoUrl } from "@/utils/futebol-logos";
-import { onboardingFrom, ONBOARDING_SRC_LP_FUTEBOL } from "@/utils/onboarding-return";
+import { usePostHog } from "@posthog/react";
+import { destinoDoCheckoutDoSite, hrefDoCheckoutDoSite } from "@/lib/checkout-da-lp";
 import { SeletorDeIdiomaCompacto } from '@/components/SeletorDeIdioma';
 
 // ============================================================
@@ -133,6 +134,7 @@ const FutebolLP = () => {
   const { t } = useTranslation('futebol');
   const navigate = useNavigate();
   const { user } = useAuth();
+  const posthog = usePostHog();
   const [selectedId, setSelectedId] = useState(OPPS[0].id);
   const selected = useMemo(() => OPPS.find((o) => o.id === selectedId) ?? OPPS[0], [selectedId]);
   const v = verdict(selected.edge);
@@ -146,13 +148,15 @@ const FutebolLP = () => {
   const comValor = OPPS.filter((o) => o.faixa !== "baixa");
   const semValor = OPPS.filter((o) => o.faixa === "baixa");
 
-  // Quem se cadastra por aqui passa pelo onboarding e termina no checkout do
-  // teste de 3 dias, não no hub nem no produto: desde o #573 o teste é do
-  // Stripe, com cartão, e abrir o futebol não libera mais nada (#577).
-  const goAuth = () =>
-    navigate("/auth", {
-      state: { from: onboardingFrom(ONBOARDING_SRC_LP_FUTEBOL, "/futebol/assinar") },
-    });
+  // O CTA de teste leva ao checkout do Essencial com os 3 dias, pelo mesmo
+  // caminho da LP de anúncio (#601): cadastro se precisar, checkout, e o
+  // onboarding DEPOIS do pagamento. Antes o destino passava pelo onboarding
+  // com um retorno que ele não aceitava, e a pessoa parava no hub.
+  const goAuth = (posicao: string) => {
+    posthog?.capture("site_cta_click", { pagina: "futebol-comecar", posicao, logado: !!user });
+    if (user) navigate(hrefDoCheckoutDoSite("futebol-comecar"));
+    else navigate("/auth", { state: { from: destinoDoCheckoutDoSite("futebol-comecar") } });
+  };
   const goProduct = () => navigate("/futebol");
 
   // O FAQ alimenta a tela E o JSON-LD, então aqui ele já vem traduzido: o dado
@@ -187,7 +191,7 @@ const FutebolLP = () => {
             </button>
             <button
               type="button"
-              onClick={goAuth}
+              onClick={() => goAuth("nav")}
               className="inline-flex items-center h-10 px-3 sm:px-4 rounded-rebrand-md bg-amber text-white hover:bg-amber-2 font-bold text-sm shadow-sm transition-colors whitespace-nowrap"
             >
               {t('lp.nav.comecarGratis')}
@@ -218,7 +222,7 @@ const FutebolLP = () => {
           <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
             <button
               type="button"
-              onClick={goAuth}
+              onClick={() => goAuth("hero")}
               className="inline-flex items-center justify-center gap-2 h-12 px-6 rounded-rebrand-md bg-amber text-white hover:bg-amber-2 font-bold text-[15px] shadow-md transition-colors"
             >
               <PlayCircle className="h-5 w-5 shrink-0" />
@@ -536,7 +540,7 @@ const FutebolLP = () => {
           <div className="flex flex-col sm:flex-row md:flex-col gap-3 md:min-w-[240px]">
             <button
               type="button"
-              onClick={goAuth}
+              onClick={() => goAuth("final")}
               className="inline-flex items-center justify-center gap-2 h-12 px-8 rounded-rebrand-md bg-amber text-white hover:bg-amber-2 font-bold text-[15px] shadow-md transition-colors"
             >
               <PlayCircle className="h-5 w-5" />

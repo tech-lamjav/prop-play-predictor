@@ -1,6 +1,10 @@
 import type { Mercado } from '@/config/lp-mercados';
 import { findVariant, type LpVariant } from '@/pages/lp/variants';
-import { onboardingHref, ONBOARDING_SRC_LP_FUTEBOL } from '@/utils/onboarding-return';
+import {
+  onboardingHref,
+  ONBOARDING_SRC_LP_FUTEBOL,
+  ONBOARDING_SRC_SITE_FUTEBOL,
+} from '@/utils/onboarding-return';
 
 // ============================================================================
 // Da LP de anúncio ao checkout do Essencial com teste (#598)
@@ -44,35 +48,63 @@ export function lpDoEndereco(valor: string | null | undefined): LpVariant | null
   return findVariant(valor ?? undefined) ?? null;
 }
 
-const CHAVE = 'sb_lp_checkout';
+/**
+ * As páginas do site cujo CTA de teste leva ao mesmo checkout (#601). Não têm
+ * mercado no endereço: a moeda segue o país da conta, como em qualquer compra.
+ */
+export const ORIGENS_DO_SITE = ['home', 'futebol-comecar'] as const;
+export type OrigemDoSite = (typeof ORIGENS_DO_SITE)[number];
 
-/** Guarda a LP de origem antes de sair para o Stripe. */
-export function guardarOrigemDoCheckout(slug: string): void {
+export function destinoDoCheckoutDoSite(origem: OrigemDoSite): { pathname: string; search: string } {
+  return { pathname: CAMINHO_DO_CHECKOUT, search: `?comecar=${origem}` };
+}
+
+export function hrefDoCheckoutDoSite(origem: OrigemDoSite): string {
+  const { pathname, search } = destinoDoCheckoutDoSite(origem);
+  return pathname + search;
+}
+
+/** A página do site de onde a pessoa veio, se o `?comecar=` for conhecido. */
+export function origemDoSiteDoEndereco(valor: string | null | undefined): OrigemDoSite | null {
+  return (ORIGENS_DO_SITE as readonly string[]).includes(valor ?? '') ? (valor as OrigemDoSite) : null;
+}
+
+const CHAVE = 'sb_lp_checkout';
+const PREFIXO_DO_SITE = 'site:';
+
+/** Guarda de onde veio quem saiu para o Stripe: o slug da LP ou a página do site. */
+export function guardarOrigemDoCheckout(origem: { lp: string } | { site: OrigemDoSite }): void {
   try {
-    sessionStorage.setItem(CHAVE, slug);
+    sessionStorage.setItem(CHAVE, 'lp' in origem ? origem.lp : PREFIXO_DO_SITE + origem.site);
   } catch {
     /* sem sessionStorage: a volta só não passa pelo onboarding */
   }
 }
 
-/** Lê e apaga a LP de origem guardada. */
-export function consumirOrigemDoCheckout(): LpVariant | null {
+/**
+ * Lê e apaga a origem guardada, já como a etiqueta do onboarding (`src`).
+ * Nulo quando a pessoa não veio de uma LP nem de um CTA de teste do site.
+ */
+export function consumirOrigemDoCheckout(): string | null {
   try {
-    const slug = sessionStorage.getItem(CHAVE);
+    const valor = sessionStorage.getItem(CHAVE);
     sessionStorage.removeItem(CHAVE);
-    return lpDoEndereco(slug);
+    if (valor?.startsWith(PREFIXO_DO_SITE)) {
+      return origemDoSiteDoEndereco(valor.slice(PREFIXO_DO_SITE.length)) ? ONBOARDING_SRC_SITE_FUTEBOL : null;
+    }
+    return lpDoEndereco(valor) ? ONBOARDING_SRC_LP_FUTEBOL : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Para onde vai quem acabou de assinar. Quem veio da LP passa pelo onboarding
- * (conectar o Telegram, que é por onde chega o aviso antes da cobrança) e
- * depois cai no produto; o resto vai direto às oportunidades.
+ * Para onde vai quem acabou de assinar. Quem veio de uma LP ou de um CTA de
+ * teste passa pelo onboarding (conectar o Telegram, que é por onde chega o
+ * aviso antes da cobrança) e depois cai no produto; o resto vai direto.
  */
-export function destinoDepoisDoCheckout(veioDaLp: boolean): string {
-  return veioDaLp
-    ? onboardingHref(ONBOARDING_SRC_LP_FUTEBOL, '/futebol/oportunidades')
+export function destinoDepoisDoCheckout(origemDoOnboarding: string | null): string {
+  return origemDoOnboarding
+    ? onboardingHref(origemDoOnboarding, '/futebol/oportunidades')
     : '/futebol/oportunidades';
 }
