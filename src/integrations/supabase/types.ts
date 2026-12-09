@@ -805,6 +805,9 @@ export type Database = {
           email: string
           futebol_publication_alerts_ack_at: string | null
           futebol_publication_alerts_enabled: boolean
+          futebol_subscription_cancel_at: string | null
+          futebol_subscription_cancel_at_period_end: boolean
+          futebol_subscription_period_end: string | null
           futebol_subscription_status: string
           futebol_trial_ends_at: string | null
           futebol_trial_started_at: string | null
@@ -815,6 +818,7 @@ export type Database = {
           referral_code: string | null
           referred_by: string | null
           stripe_customer_id: string | null
+          stripe_subscription_status: string | null
           stripe_subscription_id: string | null
           subscription_cancel_at: string | null
           subscription_cancel_at_period_end: boolean | null
@@ -850,6 +854,9 @@ export type Database = {
           email: string
           futebol_publication_alerts_ack_at?: string | null
           futebol_publication_alerts_enabled?: boolean
+          futebol_subscription_cancel_at?: string | null
+          futebol_subscription_cancel_at_period_end?: boolean
+          futebol_subscription_period_end?: string | null
           futebol_subscription_status?: string
           futebol_trial_ends_at?: string | null
           futebol_trial_started_at?: string | null
@@ -860,6 +867,7 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           stripe_customer_id?: string | null
+          stripe_subscription_status?: string | null
           stripe_subscription_id?: string | null
           subscription_cancel_at?: string | null
           subscription_cancel_at_period_end?: boolean | null
@@ -895,6 +903,9 @@ export type Database = {
           email?: string
           futebol_publication_alerts_ack_at?: string | null
           futebol_publication_alerts_enabled?: boolean
+          futebol_subscription_cancel_at?: string | null
+          futebol_subscription_cancel_at_period_end?: boolean
+          futebol_subscription_period_end?: string | null
           futebol_subscription_status?: string
           futebol_trial_ends_at?: string | null
           futebol_trial_started_at?: string | null
@@ -905,6 +916,7 @@ export type Database = {
           referral_code?: string | null
           referred_by?: string | null
           stripe_customer_id?: string | null
+          stripe_subscription_status?: string | null
           stripe_subscription_id?: string | null
           subscription_cancel_at?: string | null
           subscription_cancel_at_period_end?: boolean | null

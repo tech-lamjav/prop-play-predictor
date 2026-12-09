@@ -20,6 +20,8 @@ import AnalyticsNav from '@/components/AnalyticsNav';
 import { resetAllOnboarding } from '../components/onboarding/useOnboardingTour';
 import { SECOES, secaoAtiva, type SecaoId } from '../utils/settings-secoes';
 import { localeDoDateFns } from '@/utils/locale-do-date-fns';
+import { PlanoDaAssinatura } from '@/components/PlanoDaAssinatura';
+import { planoDaConta } from '@/lib/plano-da-conta';
 
 /**
  * O ícone de cada seção. Mora aqui, e não no catálogo: ícone é JSX, e o catálogo
@@ -60,16 +62,6 @@ function formatCreatedAt(iso: string): string {
   try {
     const date = parseISO(iso);
     return isValid(date) ? format(date, "dd/MM/yyyy 'às' HH:mm", { locale: localeDoDateFns() }) : '—';
-  } catch {
-    return '—';
-  }
-}
-
-function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  try {
-    const date = parseISO(iso);
-    return isValid(date) ? format(date, 'dd/MM/yyyy', { locale: localeDoDateFns() }) : '—';
   } catch {
     return '—';
   }
@@ -467,52 +459,9 @@ export default function Settings() {
               <p className="text-sm text-ink-2">{t('configuracoes.carregando')}</p>
             ) : (
               <>
-                {/* Betinho */}
-                <div className="space-y-2 rounded-lg border border-line p-4">
-                  {/* "Betinho" é nome próprio e não passa pelo catálogo. */}
-                  <h4 className="font-medium text-sm">Betinho</h4>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-ink-2">{t('configuracoes.assinatura.plano')}</span>
-                    <span className="font-medium">
-                      {subscription?.betinho.status === 'premium' ? 'Premium' : 'Free'}
-                    </span>
-                  </div>
-                  {subscription?.betinho.periodEnd && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-ink-2">{t('configuracoes.assinatura.proximaCobranca')}</span>
-                      <span className="text-sm">{formatDate(subscription.betinho.periodEnd)}</span>
-                    </div>
-                  )}
-                  {subscription?.betinho.cancelAtPeriodEnd && subscription?.betinho.cancelAt && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-ink-2">{t('configuracoes.assinatura.cancelaEm')}</span>
-                      <span className="text-sm text-amber-2">{formatDate(subscription.betinho.cancelAt)}</span>
-                    </div>
-                  )}
-                </div>
-                {/* Plataforma */}
-                <div className="space-y-2 rounded-lg border border-line p-4">
-                  <h4 className="font-medium text-sm">{t('configuracoes.assinatura.plataformaNba')}</h4>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-ink-2">{t('configuracoes.assinatura.plano')}</span>
-                    <span className="font-medium">
-                      {subscription?.analytics.status === 'premium' ? 'Premium' : 'Free'}
-                    </span>
-                  </div>
-                  {subscription?.analytics.periodEnd && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-ink-2">{t('configuracoes.assinatura.proximaCobranca')}</span>
-                      <span className="text-sm">{formatDate(subscription.analytics.periodEnd)}</span>
-                    </div>
-                  )}
-                  {subscription?.analytics.cancelAtPeriodEnd && subscription?.analytics.cancelAt && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-ink-2">{t('configuracoes.assinatura.cancelaEm')}</span>
-                      <span className="text-sm text-amber-2">{formatDate(subscription.analytics.cancelAt)}</span>
-                    </div>
-                  )}
-                </div>
-                {(subscription?.hasStripeCustomer || subscription?.betinho.status === 'premium' || subscription?.analytics.status === 'premium') ? (
+                {/* Um plano, com o nome da página de planos — e não um produto por linha. */}
+                <PlanoDaAssinatura subscription={subscription} />
+                {(subscription?.hasStripeCustomer || planoDaConta(subscription) !== 'gratis') ? (
                   <div className="pt-2">
                     <Button
                       variant="default"
@@ -527,9 +476,11 @@ export default function Settings() {
                     </Button>
                   </div>
                 ) : (
-                  <p className="text-sm text-ink-2">
-                    {t('configuracoes.assinatura.semPlano')}
-                  </p>
+                  <div className="pt-2">
+                    <Button variant="outline" onClick={() => navigate('/planos')}>
+                      {t('configuracoes.assinatura.verPlanos')}
+                    </Button>
+                  </div>
                 )}
               </>
             )}

@@ -183,13 +183,14 @@
     "assinatura": {
       "titulo": "Assinatura",
       "descricao": "Gerencie seu plano e pagamentos",
-      "plataformaNba": "Plataforma de Análise NBA",
-      "plano": "Plano",
+      "seuPlano": "Seu plano",
+      "planoNbaAntigo": "Análise NBA (plano antigo)",
       "proximaCobranca": "Próxima cobrança",
-      "cancelaEm": "Cancela em",
+      "fimDoTeste": "Fim do teste grátis e 1ª cobrança",
+      "acessoAte": "Cancelado · acesso até",
+      "verPlanos": "Ver planos",
       "gerenciar": "Gerenciar assinatura",
-      "abrindo": "Abrindo...",
-      "semPlano": "Assine um plano para gerenciar sua assinatura.",
+      "abrindo": "Abrindo...",
       "toastErroTexto": "Falha ao abrir portal."
     },
     "tour": {

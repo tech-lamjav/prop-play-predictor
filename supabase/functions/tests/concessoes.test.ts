@@ -66,15 +66,16 @@ Deno.test("cancelar o Essencial derruba os dois acessos, não só o futebol", ()
   assertEquals(revogado.betinho_subscription_status, "free");
 });
 
-Deno.test("o futebol não tem colunas de metadados — gravar derrubaria o UPDATE", () => {
-  assertEquals(PREFIXO_DE_METADADOS.futebol_subscription_status, undefined);
-  // Essencial toca futebol + betinho, mas só o betinho tem prefixo.
-  assertEquals(prefixosDoPlano("essencial"), ["betinho_subscription"]);
+Deno.test("o futebol grava metadados desde a 175, que criou as colunas", () => {
+  assertEquals(PREFIXO_DE_METADADOS.futebol_subscription_status, "futebol_subscription");
+  // Essencial toca futebol + betinho, e agora os dois têm prefixo.
+  assertEquals(ordenado(prefixosDoPlano("essencial")), ["betinho_subscription", "futebol_subscription"]);
 });
 
-Deno.test("Completo grava metadados dos dois que têm colunas", () => {
+Deno.test("Completo grava metadados dos três", () => {
   assertEquals(ordenado(prefixosDoPlano("completo")), [
     "analytics_subscription",
     "betinho_subscription",
+    "futebol_subscription",
   ]);
 });

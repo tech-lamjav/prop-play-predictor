@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trophy, Users, Sparkles, Check, BarChart3, Send, ShieldCheck } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
 import { getRedirectTarget, resolveHomePath } from "@/lib/post-login";
 import { CampoDeSenha } from "@/components/CampoDeSenha";
 import { DDIS, ddiDoPais } from "@/config/paises";
@@ -152,6 +152,9 @@ const Auth = () => {
       } else {
         sessionStorage.removeItem(OAUTH_REFERRAL_KEY);
       }
+      // O país escolhido (ou o palpite do fuso) atravessa o redirect: na volta,
+      // o AuthCallback grava na conta se ela ainda não tiver país (#591).
+      sessionStorage.setItem(OAUTH_COUNTRY_KEY, pais);
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",

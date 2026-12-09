@@ -1,6 +1,7 @@
 import { assertEquals } from "./_assert.ts";
 import {
   acessoDaSituacao,
+  fimDoPeriodoDaAssinatura,
   fimDoPeriodoDaFatura,
   fimDoTesteDaAssinatura,
   situacaoCrua,
@@ -124,4 +125,25 @@ Deno.test("fatura sem período não vira data inventada", () => {
   assertEquals(fimDoPeriodoDaFatura({ lines: { data: [] } }), null);
   assertEquals(fimDoPeriodoDaFatura({ period_end: 0 }), null);
   assertEquals(fimDoPeriodoDaFatura({ period_end: "amanhã" }), null);
+});
+
+// ── fim do período da assinatura (#590) ─────────────────────────────────────
+
+Deno.test("fim do período no formato antigo, no topo da assinatura", () => {
+  assertEquals(fimDoPeriodoDaAssinatura({ current_period_end: FIM_DO_TESTE }), "2026-12-08T12:00:00.000Z");
+});
+
+Deno.test("fim do período no formato basil, dentro do item", () => {
+  // O endpoint de produção é basil: sem isto a próxima cobrança saía nula.
+  assertEquals(
+    fimDoPeriodoDaAssinatura({ items: { data: [{ current_period_end: FIM_DO_TESTE }] } }),
+    "2026-12-08T12:00:00.000Z",
+  );
+});
+
+Deno.test("sem fim do período legível, nulo", () => {
+  assertEquals(fimDoPeriodoDaAssinatura({}), null);
+  assertEquals(fimDoPeriodoDaAssinatura({ items: { data: [] } }), null);
+  assertEquals(fimDoPeriodoDaAssinatura({ current_period_end: 0 }), null);
+  assertEquals(fimDoPeriodoDaAssinatura(null), null);
 });

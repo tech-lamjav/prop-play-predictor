@@ -5,6 +5,7 @@ import { prefixosDoPlano, statusDoPlano } from "../shared/concessoes.ts";
 import {
   acessoDaSituacao,
   fimDoPeriodoDaFatura,
+  fimDoPeriodoDaAssinatura,
   fimDoTesteDaAssinatura,
   situacaoCrua,
 } from "../shared/situacao-do-stripe.ts";
@@ -145,9 +146,9 @@ serve(async (req) => {
     ): Record<string, unknown> => {
       const update: Record<string, unknown> = {};
       for (const prefix of prefixosDoPlano(productType)) {
-        update[`${prefix}_period_end`] = subscription.current_period_end
-          ? new Date(subscription.current_period_end * 1000).toISOString()
-          : null;
+        // Os dois formatos do Stripe: o endpoint de produção é basil, e lá o
+        // fim do período mora no item, não no topo.
+        update[`${prefix}_period_end`] = fimDoPeriodoDaAssinatura(subscription);
         update[`${prefix}_cancel_at`] = subscription.cancel_at
           ? new Date(subscription.cancel_at * 1000).toISOString()
           : null;
@@ -520,10 +521,8 @@ serve(async (req) => {
          * falar com a pessoa.
          *
          * Sai do período que a própria fatura DECLARA, e nunca de assumir que
-         * todo plano é mensal. O futebol fica de fora sozinho, porque
-         * `prefixosDoPlano` já o exclui: ele não tem colunas de prazo, e gravar
-         * um prefixo inexistente derruba o UPDATE inteiro e tira o acesso de
-         * quem pagou.
+         * todo plano é mensal. O futebol entra desde a migration 175, que
+         * criou as colunas de prazo dele (#590).
          *
          * NÃO grava a situação crua: a fatura não carrega o estado da
          * assinatura, e escrever "ativa" aqui seria adivinhar. O Stripe manda

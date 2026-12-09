@@ -182,3 +182,24 @@ describe('no teste com cartão', () => {
     expect(screen.getByRole('button').getAttribute('title')).not.toMatch(/cobrança/);
   });
 });
+
+describe('assinante que cancelou (#589)', () => {
+  const assinante = (extra: Partial<FutebolAccess> = {}): FutebolAccess => ({
+    state: 'subscribed', unlocked: true, days_left: null, hours_left: null, trial_ends_at: null, ...extra,
+  });
+
+  it('diz até quando o acesso vale', () => {
+    // 00:42 UTC do dia 11 é 21:42 do dia 10 em Brasília: o fim é dia 10.
+    montar(assinante({ acesso_ate: '2026-12-11T00:42:05+00:00' }));
+    const chip = screen.getByRole('button');
+    expect(chip).toHaveTextContent('Cancelado · até 10/12');
+    expect(chip).toHaveAttribute('title', 'Assinatura cancelada · acesso até 10/12, sem novas cobranças');
+  });
+
+  it('assinante sem cancelamento não vê pílula', () => {
+    montar(assinante());
+    expect(screen.queryByRole('button')).toBeNull();
+    montar(assinante({ acesso_ate: null }));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

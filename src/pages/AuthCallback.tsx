@@ -5,7 +5,8 @@ import { usePostHog } from "@posthog/react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { garantirPaisDaConta } from "@/lib/pais-da-conta";
 
 /**
  * Destino pós-OAuth. Prioridade:
@@ -96,6 +97,12 @@ const AuthCallback = () => {
       const referralCode = sessionStorage.getItem(OAUTH_REFERRAL_KEY);
       sessionStorage.removeItem(OAUTH_REDIRECT_KEY);
       sessionStorage.removeItem(OAUTH_REFERRAL_KEY);
+      const paisEscolhido = sessionStorage.getItem(OAUTH_COUNTRY_KEY);
+      sessionStorage.removeItem(OAUTH_COUNTRY_KEY);
+
+      // O Google não devolve país, e sem ele o checkout cobra em real mesmo de
+      // quem a tela mostrou o preço em peso (#591). Nunca sobrescreve.
+      await garantirPaisDaConta(supabase, paisEscolhido);
 
       // Signup por email cria a linha na `users` manualmente (Auth.tsx);
       // no OAuth fazemos o equivalente aqui na primeira entrada.
