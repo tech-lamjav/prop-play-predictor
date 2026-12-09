@@ -18,6 +18,8 @@ import { paisDoFuso } from "@/config/pais-do-fuso";
 import { SeletorDePais } from "@/components/SeletorDePais";
 import { BandeiraDoPais } from "@/components/BandeiraDoPais";
 import { SeletorDeIdiomaCompacto } from '@/components/SeletorDeIdioma';
+import { CaixaDeAceite } from "@/components/CaixaDeAceite";
+import { VERSAO_DOS_TERMOS, dadosDoAceite } from "@/lib/aceite-dos-termos";
 
 // lucide não tem ícones de marca; SVG oficial multicolor do Google inline.
 const GoogleIcon = () => (
@@ -60,6 +62,9 @@ const Auth = () => {
   const [phoneCountryCode, setPhoneCountryCode] = useState(() => ddiDoPais(paisDoFuso()));
   const [phoneNumber, setPhoneNumber] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  // O aceite dos termos (#604): a caixa da aba Criar conta. Desmarcada por
+  // padrão, e sem ela o cadastro não sai.
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   const supabase = createClient();
 
@@ -70,6 +75,7 @@ const Auth = () => {
   const fromBolaoInvite = (
     location.state as { from?: { pathname?: string } } | null
   )?.from?.pathname?.startsWith('/bolao/entrar/') ?? false;
+  const [aba, setAba] = useState(fromBolaoInvite ? "signup" : "signin");
 
   // Branding do Auth: default = nível empresa (Smart Betting cobre análise + gestão + comunidade).
   // Quem chega por convite de bolão (fromBolaoInvite) mantém a copy contextual do Bolão.
@@ -177,6 +183,9 @@ const Auth = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // O botão já fica desativado sem o aceite; isto cobre o Enter num campo.
+    if (!aceitouTermos) return;
+
     if (password !== confirmPassword) {
       toast({ title: t('avisos.erro'), description: t('avisos.senhasDiferentes'), variant: "destructive" });
       return;
@@ -198,7 +207,8 @@ const Auth = () => {
         // tabela `users` não tem `country`, e criar uma é migration — que
         // nesta casa aplica sozinha no merge e tem regra própria. Quando a
         // coluna existir, é daqui que o valor sai.
-        options: { data: { country: pais } },
+        // O aceite dos termos vai junto, pelo mesmo motivo (#604).
+        options: { data: { country: pais, ...dadosDoAceite() } },
       });
 
       if (error) {
@@ -262,6 +272,7 @@ const Auth = () => {
             email: user.email,
             name,
             method: 'email',
+            terms_version: VERSAO_DOS_TERMOS,
             ...referralProperties,
           });
         }
@@ -388,7 +399,7 @@ const Auth = () => {
               </div>
             )}
 
-            <Tabs defaultValue={fromBolaoInvite ? "signup" : "signin"} className="w-full">
+            <Tabs value={aba} onValueChange={setAba} className="w-full">
               <TabsList className="grid w-full grid-cols-2 bg-canvas-2 p-1 rounded-rebrand-md mb-5">
                 <TabsTrigger
                   value="signin"
@@ -627,11 +638,12 @@ const Auth = () => {
                         </p>
                       )}
                     </div>
+                    <CaixaDeAceite id="signup-termos" marcada={aceitouTermos} aoMudar={setAceitouTermos} />
                     <Button
                       type="submit"
                       variant="forest"
                       size="lg"
-                      disabled={loading}
+                      disabled={loading || !aceitouTermos}
                       className="w-full rounded-rebrand-md h-11"
                     >
                       {loading ? t('criar.carregando') : t('abas.criarConta')}
@@ -641,9 +653,13 @@ const Auth = () => {
               </TabsContent>
             </Tabs>
 
-            <p className="text-[11px] text-ink-3 text-center mt-5">
-              {t('termos')}
-            </p>
+            {/* Na aba Criar conta quem fala dos termos é a caixa de aceite (#604);
+                a frase solta fica só para quem está entrando. */}
+            {aba === "signin" && (
+              <p className="text-[11px] text-ink-3 text-center mt-5">
+                {t('termos')}
+              </p>
+            )}
           </div>
         </main>
       </div>
