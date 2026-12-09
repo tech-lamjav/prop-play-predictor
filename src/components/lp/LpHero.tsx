@@ -145,7 +145,8 @@ export function LpHero({
               alt={t("hero.fotoAlt")}
               width={1600}
               height={900}
-              fetchPriority="high"
+              // React 18 só repassa o atributo em minúsculas.
+              {...{ fetchpriority: "high" }}
               decoding="async"
               className="absolute inset-0 h-full w-full object-cover object-[70%_50%]"
             />
