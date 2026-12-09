@@ -7,7 +7,7 @@ import { createClient } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
 import { garantirPaisDaConta } from "@/lib/pais-da-conta";
-import { gravarAceite } from "@/lib/aceite-dos-termos";
+import { gravarAceite, precisaAceitar } from "@/lib/aceite-dos-termos";
 
 /**
  * Destino pós-OAuth. Prioridade:
@@ -182,8 +182,23 @@ const AuthCallback = () => {
         });
       }
 
+      const destino = resolveTarget(storedTarget, isNewUser, !!existing?.telegram_chat_id);
+
+      // Conta nova sem aceite gravado — quem usou o Google da aba Entrar sem
+      // ter conta — passa pela tela de aceite antes do destino (#607). Lê a
+      // conta de novo: o `user` acima é de antes de gravar país e aceite.
+      const { data: atual } = await supabase.auth.getUser();
+      if (precisaAceitar(atual?.user ?? user)) {
+        const url = new URL(destino, window.location.origin);
+        navigate("/auth/aceite", {
+          replace: true,
+          state: { from: { pathname: url.pathname, search: url.search } },
+        });
+        return;
+      }
+
       toast({ title: isNewUser ? t('avisos.contaCriada') : t('avisos.bemVindo') });
-      navigate(resolveTarget(storedTarget, isNewUser, !!existing?.telegram_chat_id), { replace: true });
+      navigate(destino, { replace: true });
     };
 
     run();
