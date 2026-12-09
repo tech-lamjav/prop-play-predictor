@@ -165,6 +165,21 @@ export async function trocarIdioma(idioma: Idioma): Promise<void> {
   await i18next.changeLanguage(idioma);
 }
 
+/**
+ * Abre a página num idioma SUGERIDO pela própria página, sem gravar escolha.
+ *
+ * É o caso da landing de anúncio (#596): a URL da Colômbia abre em espanhol
+ * mesmo que o navegador diga português, porque o anúncio é de lá. Mas é uma
+ * sugestão, e não uma escolha da pessoa — por isso não grava nada, e por isso
+ * perde para quem JÁ escolheu um idioma no seletor.
+ */
+export async function abrirNoIdioma(idioma: Idioma): Promise<void> {
+  if (ehIdioma(idiomaGuardado()?.toLowerCase())) return;
+  if (idiomaAtivo() === idioma) return;
+  aplicarEfeitos(idioma);
+  await i18next.changeLanguage(idioma);
+}
+
 /** O idioma ativo agora, sempre um que o produto fala. */
 export function idiomaAtivo(): Idioma {
   const atual = i18next.resolvedLanguage ?? i18next.language;

@@ -1,0 +1,57 @@
+{
+  "seo": {
+    "titulo": "3 días gratis en Smart Betting | Análisis de apuestas con datos",
+    "descricao": "Mira cuántos datos apuntan al mismo lado antes de apostar: 10 filtros, Score de 0 a 100 y el porqué de cada oportunidad. Prueba el Plan Esencial 3 días gratis."
+  },
+  "headlines": {
+    "dados": {
+      "titulo": "Antes de apostar, mira cuántos datos <0>apuntan al mismo lado</0>",
+      "subtitulo": "Smart Betting cruza el historial del partido en 10 filtros y te muestra dónde la cuota paga más que el riesgo, con el porqué al lado. Tú decides."
+    },
+    "risco": {
+      "titulo": "3 días para probar el análisis completo. <0>Si no te sirve, cancelas y no pagas nada.</0>",
+      "subtitulo": "Acceso completo al Plan Esencial: oportunidades, Score de 0 a 100 y el porqué de cada una. Te avisamos por Telegram 1 día antes de cobrar."
+    },
+    "valor": {
+      "titulo": "No necesitas adivinar el marcador. <0>Solo encontrar la cuota que paga más que el riesgo.</0>",
+      "subtitulo": "Cada día, los partidos donde la probabilidad estimada supera lo que la cuota implica, con Score de 0 a 100 y el porqué al lado."
+    }
+  },
+  "hero": {
+    "seloNovo": "Nuevo",
+    "selo": "3 días gratis en el Plan Esencial",
+    "cta": "Empezar mis 3 días gratis",
+    "exemplo": "Ver un ejemplo sin registrarte",
+    "plano": "Plan Esencial",
+    "depois": "luego {{preco}}/mes",
+    "iva": "IVA incluido",
+    "aviso": "te avisamos por Telegram 1 día antes de cobrar",
+    "cancelar": "cancela en 2 clics",
+    "promo": {
+      "dePor": "de <0>{{cheio}}</0> a {{preco}}/mes",
+      "tempoLimitado": "Precio de lanzamiento · por tiempo limitado",
+      "ate": "Precio de lanzamiento · válido hasta el {{data}}"
+    },
+    "confianca": {
+      "stripe": "Pago seguro con Stripe",
+      "semPromessa": "Sin promesas de ganancia",
+      "naoSomos": "No somos casa de apuestas ni tipsters",
+      "idade": "Prohibido para menores de 18 años"
+    },
+    "fotoAlt": "Estadio de fútbol vacío de noche, con los reflectores encendidos",
+    "card": {
+      "exemplo": "datos de ejemplo",
+      "alerta": "Nueva oportunidad",
+      "alertaQuando": "Alerta en Telegram · ahora",
+      "leitura": "Mejor lectura del partido · Equipo A × Equipo B",
+      "pick": "Más de 2,5 goles",
+      "chance": "Probabilidad",
+      "odd": "Cuota",
+      "filtros": "Filtros",
+      "score": "Score · franja Alta"
+    }
+  },
+  "sticky": {
+    "microcopy": "Luego {{preco}}/mes · cancela cuando quieras"
+  }
+}
