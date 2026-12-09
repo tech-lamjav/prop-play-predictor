@@ -109,7 +109,8 @@ export class StripeService {
     return response.json();
   }
 
-  async createCustomerPortalSession(): Promise<string> {
+  /** Com `cancelamento`, o portal abre direto na confirmação do cancelamento. */
+  async createCustomerPortalSession(modo?: 'cancelamento'): Promise<string> {
     const { data: { session }, error: sessionError } = await this.supabase.auth.getSession();
 
     if (!session || sessionError) {
@@ -126,7 +127,7 @@ export class StripeService {
         Authorization: `Bearer ${session.access_token}`,
         apikey: supabaseKey,
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ modo }),
     });
 
     if (!response.ok) {
