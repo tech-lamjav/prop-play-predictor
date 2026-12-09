@@ -149,5 +149,78 @@
     "titulo": "Entra al próximo partido <0>con el dato en la mano</0>",
     "fotoAlt": "Balón en el césped con los reflectores del estadio al fondo",
     "marca": "Smart Betting"
+  },
+  "numeros": {
+    "jogos": "partidos analizados",
+    "campeonatos": "campeonatos",
+    "oportunidades": "oportunidades publicadas",
+    "filtros": "filtros por partido",
+    "fonte": "Números de la plataforma, consultados en {{data}}."
+  },
+  "produto": {
+    "eyebrow": "Qué hay adentro",
+    "titulo": "El análisis que harías <0>en 8 pestañas</0>, en una sola pantalla",
+    "fotoAlt": "Celular con la pantalla de análisis de un partido en Smart Betting",
+    "fotoTag": "pantalla real de la plataforma",
+    "exemplo": "datos de ejemplo",
+    "filtros": {
+      "rotulo": "Los 10 filtros · Equipo A × Equipo B",
+      "aFavor": "{{n}} apuntan al mismo lado",
+      "contra": "{{n}} en contra",
+      "titulo": "Cuántos datos coinciden",
+      "texto": "Una estadística sola cuenta cualquier historia. Aquí ves cuántas señales apuntan juntas."
+    },
+    "valor": {
+      "chance": "Probabilidad estimada",
+      "odd": "Lo que la cuota implica",
+      "titulo": "Dónde la cuota paga más que el riesgo",
+      "texto": "La diferencia es el valor, ordenado por un Score de 0 a 100."
+    },
+    "odds": {
+      "casa": "Casa {{n}}",
+      "titulo": "Cuotas comparadas",
+      "texto": "Las principales casas, lado a lado."
+    },
+    "alertas": {
+      "mensagem": "Nueva oportunidad · Score 71",
+      "resposta": "ver el porqué",
+      "titulo": "Alertas en Telegram",
+      "texto": "La oportunidad llega a ti."
+    }
+  },
+  "prova": {
+    "eyebrow": "Prueba real",
+    "titulo": "Una oportunidad <0>publicada y liquidada</0>",
+    "lede": "Los campos tal como estaban en la plataforma ese día, incluido el Score que el sistema dio en su momento.",
+    "ressalva": "Un ejemplo no es un promedio. No publicamos tasa de acierto, y en el mismo período hay oportunidades de Score alto que no acertaron. Contenido analítico, no es recomendación de apuesta.",
+    "bilhete": {
+      "competicao": "Copa del Mundo",
+      "mercado": "Resultado del partido",
+      "casa": "España",
+      "fora": "Bélgica",
+      "bateu": "Acertó · terminó {{placar}}",
+      "score": "Score",
+      "chance": "Probabilidad",
+      "odd": "Cuota",
+      "casas": "Casas"
+    }
+  },
+  "quem": {
+    "eyebrow": "Quién está detrás",
+    "titulo": "Una empresa de tecnología, <0>no una casa de apuestas</0>",
+    "time": {
+      "titulo": "Un equipo que responde",
+      "texto": "Habla directo con quienes hacen la plataforma:",
+      "whatsapp": "WhatsApp",
+      "email": "Correo"
+    },
+    "nunca": {
+      "titulo": "Lo que nunca vas a ver aquí",
+      "texto": "Promesas de ganancia, picks para copiar a ciegas, tasas de acierto de marketing, testimonios inventados."
+    },
+    "sempre": {
+      "titulo": "Lo que siempre vas a tener",
+      "texto": "El dato primero, el porqué de cada oportunidad y la decisión en tus manos."
+    }
   }
 }

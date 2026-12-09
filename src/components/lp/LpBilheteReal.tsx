@@ -1,109 +1,62 @@
 import { Check } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { BILHETE_REAL } from "./lp-provas";
 
+/** A data no idioma ativo, sem depender do fuso de quem lê. */
+function dataCurta(iso: string, idioma: string): string {
+  const [a, m, d] = iso.split("-").map(Number);
+  return new Intl.DateTimeFormat(idioma, { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(a, m - 1, d)),
+  );
+}
+
 /**
- * Prova social em forma de oportunidade real já liquidada: os campos são
- * exatamente os que estavam no mart no dia, incluindo o Score que o sistema deu
- * na época. Entra nos pontos onde o documento de copy marca [PROVA SOCIAL].
- *
- * A ressalva embaixo não é enfeite: um exemplo não é média, e a gente não
- * publica taxa de acerto. No mesmo recorte existem oportunidades de Score alto
- * que não bateram.
+ * Uma oportunidade real já liquidada (#600), como bilhete: os campos que
+ * estavam no mart no dia, incluindo o Score da época. A ressalva fica na seção.
  */
-export function LpBilheteReal({ comRessalva = true }: { comRessalva?: boolean }) {
+export function LpBilheteReal() {
+  const { t, i18n } = useTranslation("lp");
   const b = BILHETE_REAL;
+  const numero = (v: number, casas: number) =>
+    new Intl.NumberFormat(i18n.language, { minimumFractionDigits: casas, maximumFractionDigits: casas }).format(v);
+
   return (
-    <div>
-      <div className="rounded-rebrand-lg border border-line-2 bg-white overflow-hidden shadow-sm">
-        <div className="px-4 sm:px-5 py-2.5 bg-ink text-white flex items-center justify-between gap-3">
-          <p className="text-[10px] uppercase tracking-[0.16em] font-bold">
-            Oportunidade real, já liquidada
-          </p>
-          <span className="font-mono text-[9px] uppercase tracking-wider text-white/50 whitespace-nowrap">
-            {b.data}
-          </span>
-        </div>
-
-        <div className="p-4 sm:p-5 grid sm:grid-cols-[1fr_170px] gap-5">
-          <div className="min-w-0">
-            <p className="text-[11px] text-ink-3">
-              {b.casa} x {b.fora} · {b.competicao}
-            </p>
-            <div className="flex items-center gap-2 mt-2">
-              <span className="px-1.5 h-5 inline-flex items-center rounded text-[10px] font-semibold uppercase tracking-[0.08em] bg-canvas-2 text-ink-2">
-                {b.mercado}
-              </span>
-              <span className="px-1.5 h-5 inline-flex items-center rounded text-[10px] font-bold uppercase tracking-[0.1em] bg-forest text-white">
-                Faixa {b.faixa}
-              </span>
-            </div>
-            <div className="text-2xl sm:text-[26px] font-bold tracking-tight mt-2 text-ink leading-tight">
-              {b.pick}
-            </div>
-
-            <dl className="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-line">
-              <div>
-                <dt className="text-[9px] uppercase tracking-[0.14em] font-semibold text-ink-3">
-                  Chance estimada
-                </dt>
-                <dd className="text-[16px] font-semibold tabular-nums text-ink mt-0.5">
-                  {b.chance}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[9px] uppercase tracking-[0.14em] font-semibold text-ink-3">
-                  Odd
-                </dt>
-                <dd className="text-[16px] font-semibold tabular-nums text-ink mt-0.5">{b.odd}</dd>
-              </div>
-              <div>
-                <dt className="text-[9px] uppercase tracking-[0.14em] font-semibold text-ink-3">
-                  Casas comparadas
-                </dt>
-                <dd className="text-[16px] font-semibold tabular-nums text-ink mt-0.5">
-                  {b.nCasas}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="sm:pl-5 sm:border-l sm:border-line flex flex-col gap-3">
-            <div
-              className="rounded-rebrand-md p-4 text-white"
-              style={{ background: "linear-gradient(135deg, #0a3d2e, #08321f)" }}
-            >
-              <div className="text-[10px] uppercase tracking-[0.16em] font-semibold text-white/50">
-                Score na época
-              </div>
-              <div className="flex items-baseline gap-1.5 mt-1">
-                <span
-                  className="text-[40px] font-bold tabular-nums tracking-tight leading-none"
-                  style={{ color: "#fbbf24" }}
-                >
-                  {b.score}
-                </span>
-                <span className="text-[13px] text-white/40">/100</span>
-              </div>
-            </div>
-            <div className="rounded-rebrand-md border border-forest/30 bg-forest/[0.06] px-3 py-2.5">
-              <div className="flex items-center gap-1.5">
-                <Check className="w-3.5 h-3.5 text-forest shrink-0" strokeWidth={3} />
-                <span className="text-[12px] font-bold uppercase tracking-[0.1em] text-forest">
-                  {b.resultado}
-                </span>
-              </div>
-              <p className="text-[12px] text-ink-2 mt-1">Terminou {b.placar}</p>
-            </div>
-          </div>
-        </div>
+    <div
+      className="relative -rotate-[1.5deg] rounded-[20px] border border-line bg-white p-5 sm:p-6 shadow-2xl"
+      data-testid="lp-bilhete-real"
+    >
+      <span
+        aria-hidden
+        className="absolute inset-y-0 left-0 w-1.5 rounded-l-[20px]"
+        style={{ background: "linear-gradient(180deg, var(--amber), var(--forest-2, #0f5238))" }}
+      />
+      <div className="flex justify-between gap-3 text-[11px] uppercase tracking-[0.14em] text-ink-3">
+        <span>
+          {t("prova.bilhete.competicao")} · {dataCurta(b.data, i18n.language)}
+        </span>
+        <span>{t("prova.bilhete.mercado")}</span>
       </div>
-
-      {comRessalva && (
-        <p className="text-[12.5px] text-ink-3 mt-3 leading-snug">
-          Este é um exemplo real, não uma média. A gente não publica taxa de acerto, e no mesmo
-          período existem oportunidades de Score alto que não bateram.
-        </p>
-      )}
+      <div className="my-4 flex flex-wrap items-baseline gap-x-3.5">
+        <span className="lp-titulo text-[44px] text-forest">{t("prova.bilhete.casa")}</span>
+        <span className="text-ink-3">× {t("prova.bilhete.fora")}</span>
+      </div>
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-forest/10 px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.08em] text-forest-2">
+        <Check className="h-3.5 w-3.5" strokeWidth={3} />
+        {t("prova.bilhete.bateu", { placar: b.placar })}
+      </span>
+      <dl className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {[
+          ["score", String(b.score), true],
+          ["chance", `${numero(b.chance, 1)}%`, false],
+          ["odd", b.odd.toFixed(2), false],
+          ["casas", String(b.nCasas), false],
+        ].map(([chave, valor, destaque]) => (
+          <div key={chave as string} className="rounded-xl bg-canvas px-3 py-2">
+            <dt className="text-[10px] uppercase tracking-[0.12em] text-ink-3">{t(`prova.bilhete.${chave}`)}</dt>
+            <dd className={`text-[17px] font-bold tabular-nums ${destaque ? "text-amber-2" : "text-ink"}`}>{valor}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
