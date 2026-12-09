@@ -34,7 +34,7 @@ vi.mock('@/components/AnalyticsNav', () => ({
 }));
 
 // O preço da Colômbia vem de variável de ambiente, que o teste não tem. A
-// configuração é a de verdade; só os preços e a data entram fixos.
+// configuração é a de verdade; só os preços entram fixos.
 vi.mock('@/config/lp-mercados', async () => {
   const real = await vi.importActual<typeof import('@/config/lp-mercados')>('@/config/lp-mercados');
   return {
@@ -43,7 +43,6 @@ vi.mock('@/config/lp-mercados', async () => {
       real.precoDaLp(
         mercado,
         { br: { lancamento: 39.9, cheio: 49.9 }, co: { lancamento: 39900, cheio: 49900 } },
-        '2099-01-31',
       ),
   };
 });
@@ -101,14 +100,14 @@ describe('LP de anúncio por mercado e headline (#596)', () => {
     expect(promo).toHaveTextContent('Preço de lançamento · por tempo limitado');
   });
 
-  it('a LP da Colômbia abre em espanhol, com o preço em peso, IVA incluído e a data da promoção', async () => {
+  it('a LP da Colômbia abre em espanhol, com o preço em peso, IVA incluído e a promoção por tempo limitado', async () => {
     abrir('co-dados');
     expect(
       await screen.findByRole('heading', { level: 1, name: /mira cuántos datos apuntan al mismo lado/i }),
     ).toBeInTheDocument();
     const promo = screen.getByTestId('lp-promo');
     expect(promo).toHaveTextContent('de $ 49.900 COP a $ 39.900 COP/mes');
-    expect(promo).toHaveTextContent('válido hasta el 31/01/2099');
+    expect(promo).toHaveTextContent('Precio de lanzamiento · por tiempo limitado');
     expect(screen.getByTestId('lp-condicoes')).toHaveTextContent('IVA incluido');
   });
 

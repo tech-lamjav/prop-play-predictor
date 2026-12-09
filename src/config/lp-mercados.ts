@@ -51,20 +51,6 @@ export const PRECOS_DA_LP: Record<Mercado, PrecosDoMercado> = {
   co: { lancamento: lerNumero(import.meta.env.VITE_PRECO_COP_ESSENCIAL), cheio: 49900 },
 };
 
-/**
- * Até quando vale a promoção de lançamento na Colômbia, em `AAAA-MM-DD`.
- *
- * A lei de consumo colombiana (Ley 1480, art. 33) exige informar as condições
- * de tempo de uma promoção. Por isso, na Colômbia, SEM data configurada não
- * existe "de/por": a LP mostra só o preço. No Brasil a promoção é "por tempo
- * limitado" e dispensa a data.
- */
-export const PROMO_CO_ATE: string | null = lerData(import.meta.env.VITE_LP_PROMO_CO_ATE);
-
-function lerData(bruto: unknown): string | null {
-  return typeof bruto === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(bruto.trim()) ? bruto.trim() : null;
-}
-
 /** O preço como a pessoa lê: "R$ 39,90" ou "$ 39.900 COP". */
 export function escreverPreco(mercado: Mercado, valor: number): string {
   if (mercado === 'co') {
@@ -78,52 +64,27 @@ export function escreverPreco(mercado: Mercado, valor: number): string {
 export interface PrecoDaLp {
   /** O preço cobrado depois do teste, já escrito. Nulo quando não configurado. */
   preco: string | null;
-  /** O preço cheio riscado, quando a promoção pode ser mostrada. */
+  /** O preço cheio riscado, quando há desconto de lançamento. */
   cheio: string | null;
   /**
-   * O rótulo da promoção: "tempo limitado" (br) ou a data final (co, em
-   * `DD/MM/AAAA`). Nulo quando não há promoção a mostrar.
+   * A promoção de lançamento, sempre "por tempo limitado" e sem data, nos dois
+   * mercados (decisão de 08/12/2026). Nula quando não há desconto.
    */
-  promocao: { tipo: 'tempoLimitado' } | { tipo: 'ate'; data: string } | null;
+  promocao: { tipo: 'tempoLimitado' } | null;
   /** O preço inclui IVA (só Colômbia). */
   comIva: boolean;
 }
 
-/**
- * O preço da LP de um mercado. PURA: os preços e a data entram por parâmetro,
- * para o teste não depender das variáveis de ambiente.
- */
+/** O preço da LP de um mercado. PURA: os preços entram por parâmetro no teste. */
 export function precoDaLp(
   mercado: Mercado,
   precos: Record<Mercado, PrecosDoMercado> = PRECOS_DA_LP,
-  promoCoAte: string | null = PROMO_CO_ATE,
-  hoje: Date = new Date(),
 ): PrecoDaLp {
   const { lancamento, cheio } = precos[mercado];
   const comIva = mercado === 'co';
   if (!lancamento) return { preco: null, cheio: null, promocao: null, comIva };
 
   const preco = escreverPreco(mercado, lancamento);
-  const temDesconto = !!cheio && cheio > lancamento;
-
-  if (!temDesconto) return { preco, cheio: null, promocao: null, comIva };
-
-  if (mercado === 'br') {
-    return { preco, cheio: escreverPreco(mercado, cheio), promocao: { tipo: 'tempoLimitado' }, comIva };
-  }
-
-  // Colômbia: só com data, e só enquanto ela não passou. Promoção vencida que
-  // continua no ar é exatamente o "de/por" fictício que a lei proíbe.
-  if (!promoCoAte || promoVencida(promoCoAte, hoje)) {
-    return { preco, cheio: null, promocao: null, comIva };
-  }
-  const [a, m, d] = promoCoAte.split('-');
-  return { preco, cheio: escreverPreco(mercado, cheio), promocao: { tipo: 'ate', data: `${d}/${m}/${a}` }, comIva };
-}
-
-/** A promoção vale até o fim do dia informado. */
-function promoVencida(ate: string, hoje: Date): boolean {
-  const [a, m, d] = ate.split('-').map(Number);
-  const fimDoDia = new Date(a, m - 1, d, 23, 59, 59, 999);
-  return hoje.getTime() > fimDoDia.getTime();
+  if (!cheio || cheio <= lancamento) return { preco, cheio: null, promocao: null, comIva };
+  return { preco, cheio: escreverPreco(mercado, cheio), promocao: { tipo: 'tempoLimitado' }, comIva };
 }

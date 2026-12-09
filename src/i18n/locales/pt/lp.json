@@ -29,8 +29,7 @@
     "cancelar": "cancele em 2 cliques",
     "promo": {
       "dePor": "de <0>{{cheio}}</0> por {{preco}}/mês",
-      "tempoLimitado": "Preço de lançamento · por tempo limitado",
-      "ate": "Preço de lançamento · válido até {{data}}"
+      "tempoLimitado": "Preço de lançamento · por tempo limitado"
     },
     "confianca": {
       "stripe": "Pagamento seguro via Stripe",
