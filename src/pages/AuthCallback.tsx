@@ -5,8 +5,9 @@ import { usePostHog } from "@posthog/react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
 import { garantirPaisDaConta } from "@/lib/pais-da-conta";
+import { gravarAceite } from "@/lib/aceite-dos-termos";
 
 /**
  * Destino pós-OAuth. Prioridade:
@@ -71,6 +72,11 @@ const AuthCallback = () => {
     const supabase = createClient();
 
     const run = async () => {
+      // A marca da caixa de aceite (#604) é lida e apagada antes de tudo: com
+      // sucesso ou com erro, ela não pode sobrar para uma próxima entrada.
+      const aceitouNaCaixa = sessionStorage.getItem(OAUTH_TERMS_KEY) === "1";
+      sessionStorage.removeItem(OAUTH_TERMS_KEY);
+
       // Provider pode voltar com erro no hash/query (usuário cancelou, etc.)
       const params = new URLSearchParams(
         window.location.hash.replace(/^#/, "") || window.location.search
@@ -103,6 +109,10 @@ const AuthCallback = () => {
       // O Google não devolve país, e sem ele o checkout cobra em real mesmo de
       // quem a tela mostrou o preço em peso (#591). Nunca sobrescreve.
       await garantirPaisDaConta(supabase, paisEscolhido);
+
+      // Quem marcou a caixa na aba Criar conta já aceitou: grava aqui. Nunca
+      // sobrescreve um aceite anterior e nunca derruba o login (#606).
+      if (aceitouNaCaixa) await gravarAceite(supabase);
 
       // Signup por email cria a linha na `users` manualmente (Auth.tsx);
       // no OAuth fazemos o equivalente aqui na primeira entrada.

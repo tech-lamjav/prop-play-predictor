@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Auth from './Auth';
 import { VERSAO_DOS_TERMOS } from '@/lib/aceite-dos-termos';
+import { OAUTH_TERMS_KEY } from '@/lib/oauth-state';
 
 /**
  * O que este arquivo protege (#604): que ninguém crie conta sem marcar a caixa
@@ -51,6 +52,7 @@ async function irParaCriarConta(user: ReturnType<typeof userEvent.setup>) {
 describe('Auth — aceite dos termos no cadastro', () => {
   beforeEach(() => {
     mocks.signUp.mockClear();
+    mocks.signInWithOAuth.mockClear();
     mocks.navigate.mockReset();
   });
 
@@ -98,6 +100,36 @@ describe('Auth — aceite dos termos no cadastro', () => {
     expect(dados.terms_version).toBe(VERSAO_DOS_TERMOS);
     expect(Number.isNaN(Date.parse(dados.terms_accepted_at))).toBe(false);
     expect(dados.country).toBeTruthy();
+  });
+
+  it('o Google da aba Criar conta só libera com a caixa, e leva a marca do aceite', async () => {
+    sessionStorage.clear();
+    const user = abrirCadastro();
+    const painel = await irParaCriarConta(user);
+
+    const google = within(painel).getByRole('button', { name: 'Continuar com o Google' });
+    expect(google).toBeDisabled();
+
+    await user.click(within(painel).getByRole('checkbox'));
+    expect(google).toBeEnabled();
+    await user.click(google);
+
+    await waitFor(() => expect(mocks.signInWithOAuth).toHaveBeenCalled());
+    expect(sessionStorage.getItem(OAUTH_TERMS_KEY)).toBe('1');
+  });
+
+  it('o Google da aba Entrar não tem trava e não leva a marca do aceite', async () => {
+    sessionStorage.setItem(OAUTH_TERMS_KEY, '1');
+    const user = abrirCadastro();
+    const painel = screen.getByRole('tabpanel');
+
+    expect(within(painel).queryByRole('checkbox')).not.toBeInTheDocument();
+    const google = within(painel).getByRole('button', { name: 'Continuar com o Google' });
+    expect(google).toBeEnabled();
+    await user.click(google);
+
+    await waitFor(() => expect(mocks.signInWithOAuth).toHaveBeenCalled());
+    expect(sessionStorage.getItem(OAUTH_TERMS_KEY)).toBeNull();
   });
 
   it('a frase solta dos termos some na aba Criar conta', async () => {
