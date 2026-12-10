@@ -47,6 +47,28 @@ describe('Termos de Uso e Política de Privacidade', () => {
     }
   });
 
+  it('a revisão de 10/12/2026 não volta atrás (nos dois idiomas)', () => {
+    const textos = { pt: JSON.stringify(DOCUMENTO_PT), es: JSON.stringify(DOCUMENTO_ES) };
+    for (const texto of Object.values(textos)) {
+      // Não promete o que não existe e não cita canal que saiu.
+      expect(texto).not.toMatch(/blockchain/i);
+      expect(texto).not.toMatch(/WhatsApp/);
+      expect(texto).not.toMatch(/denominada BETINHO/);
+      // A lei colombiana e o foro estão lá.
+      expect(texto).toMatch(/1\.?581/);
+      expect(texto).toMatch(/Londrina – PR, Brasil/);
+      expect(texto).toMatch(/1\.?480/);
+    }
+    // O teste grátis diz que cobra sozinho no fim.
+    expect(textos.pt).toMatch(/começa automaticamente e a primeira cobrança/);
+    expect(textos.es).toMatch(/comienza automáticamente y se realiza el primer cobro/);
+    // Aceitar os termos não autoriza marketing.
+    expect(textos.pt).not.toMatch(/Ao aceitar este Termo, o usuário autoriza o recebimento de mensagens de marketing/);
+    expect(textos.es).not.toMatch(/Al aceptar estos Términos, el usuario autoriza la recepción de mensajes de marketing/);
+    // Telefone não é campo obrigatório.
+    expect(textos.pt).not.toMatch(/nome completo, e-mail e telefone —/);
+  });
+
   it('escolhe o documento pelo idioma ativo', () => {
     expect(documentoDoIdioma('es')).toBe(DOCUMENTO_ES);
     expect(documentoDoIdioma('es-CO')).toBe(DOCUMENTO_ES);
