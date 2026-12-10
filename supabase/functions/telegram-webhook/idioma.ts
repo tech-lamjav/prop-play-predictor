@@ -14,7 +14,6 @@ import {
   NOME_DO_IDIOMA,
   type Idioma,
 } from "../shared/contexto-da-pessoa.ts";
-import { mensagens } from "../shared/mensagens/index.ts";
 
 const PREFIXO = "idioma:";
 
@@ -35,21 +34,6 @@ export function ehComandoIdioma(texto: string): boolean {
   return /^\/idioma(@\w+)?$/i.test(texto.trim());
 }
 
-/**
- * Os comandos do menu do Telegram, na ordem em que aparecem, com a descrição
- * no idioma pedido. O NOME do comando é o mesmo em todos os idiomas.
- *
- * Quem registra no Telegram é `scripts/registrar-comandos-do-bot.ts`, com
- * `setMyCommands` uma vez por idioma (`language_code`).
- */
-export function comandosDoMenu(idioma: Idioma): Array<{ command: string; description: string }> {
-  const c = mensagens(idioma).idioma.comandos;
-  return [
-    { command: "mensagens", description: c.mensagens },
-    { command: "idioma", description: c.idioma },
-    { command: "silenciar", description: c.silenciar },
-    { command: "lembretes", description: c.lembretes },
-    { command: "resumo", description: c.resumo },
-    { command: "ofertas", description: c.ofertas },
-  ];
-}
+// O menu de comandos mora em shared/comandos-do-bot.ts, para a função
+// `registrar-comandos-do-bot` e o script usarem a mesma lista.
+export { comandosDoMenu } from "../shared/comandos-do-bot.ts";
