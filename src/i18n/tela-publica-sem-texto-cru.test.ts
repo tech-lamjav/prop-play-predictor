@@ -164,10 +164,13 @@ const SUFIXO_SO_PT = /(ção|ções|lh[aeiou])/i;
  * aquele arquivo pode ter português dentro.
  */
 const FORA_DA_VARREDURA: Record<string, string> = {
-  'src/pages/Privacidade.tsx':
-    'texto JURÍDICO. Traduzir política de privacidade por conta própria cria ' +
-    'exposição legal: quem decide a versão em outro idioma é advogado, não ' +
-    'tradutor. Fica em português até alguém com essa responsabilidade escrever.',
+  'src/pages/termos/pt.ts':
+    'É a versão ORIGINAL dos Termos, em português de propósito. A tela ' +
+    '(Privacidade.tsx) continua varrida e escolhe o documento pelo idioma; ' +
+    'a versão em espanhol é es.ts, e Privacidade.test.tsx confere a paridade.',
+  'src/pages/termos/es.ts':
+    'tradução dos Termos. O único "português" dela é a razão social ' +
+    '(LAMJAV TECNOLOGIA E INOVAÇÃO LTDA), nome próprio que não se traduz.',
   'src/pages/Waitlist.tsx':
     'fora do escopo da operação em espanhol por decisão de produto (05/12/2026), ' +
     'junto com o bolão. Se a lista de espera voltar a valer para fora do Brasil, ' +
