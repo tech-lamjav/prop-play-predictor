@@ -37,7 +37,7 @@ begin
 end;
 $$;
 
-revoke all on function public.gravar_idioma_da_conta(text) from public, anon;
+revoke execute on function public.gravar_idioma_da_conta(text) from public, anon, authenticated;
 grant execute on function public.gravar_idioma_da_conta(text) to authenticated;
 
 -- O site precisa LER o idioma da conta para abrir nele num aparelho novo. A

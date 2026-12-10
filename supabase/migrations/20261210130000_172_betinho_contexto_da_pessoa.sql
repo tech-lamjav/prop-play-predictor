@@ -87,7 +87,7 @@ begin
 end;
 $$;
 
-revoke all on function public.get_telegram_link_token(text, text) from public, anon;
+revoke execute on function public.get_telegram_link_token(text, text) from public, anon, authenticated;
 grant execute on function public.get_telegram_link_token(text, text) to authenticated;
 
 -- ── O site grava o fuso do navegador ────────────────────────────────────────
@@ -120,7 +120,7 @@ begin
 end;
 $$;
 
-revoke all on function public.gravar_fuso_da_conta(text) from public, anon;
+revoke execute on function public.gravar_fuso_da_conta(text) from public, anon, authenticated;
 grant execute on function public.gravar_fuso_da_conta(text) to authenticated;
 
 -- ── A leitura dos três sinais, em lote ──────────────────────────────────────
@@ -143,5 +143,5 @@ as $$
    where u.id = any(p_ids);
 $$;
 
-revoke all on function public.sinais_do_contexto(uuid[]) from public, anon, authenticated;
+revoke execute on function public.sinais_do_contexto(uuid[]) from public, anon, authenticated;
 grant execute on function public.sinais_do_contexto(uuid[]) to service_role;
