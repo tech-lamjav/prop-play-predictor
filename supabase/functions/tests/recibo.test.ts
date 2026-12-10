@@ -10,7 +10,7 @@ import { confirmationKeyboard } from "../telegram-webhook/keyboards.ts";
 import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
 
 // O Intl usa espaço inseparável entre símbolo e número.
-const plano = (s: string) => s.replace(/[  ]/g, " ");
+const plano = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
 

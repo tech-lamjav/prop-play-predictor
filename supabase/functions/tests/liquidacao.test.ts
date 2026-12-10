@@ -14,7 +14,7 @@ import { tecladoSoDeLiquidar } from "../telegram-webhook/keyboards.ts";
 import type { Candidate, FinishedMatch } from "../notify-settlement/verdict.ts";
 import type { ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
 
-const plano = (s: string) => s.replace(/[  ]/g, " ");
+const plano = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
 
 const bet: Candidate = {

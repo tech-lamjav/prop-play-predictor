@@ -11,7 +11,7 @@ import type { Candidate } from "../notify-settlement/verdict.ts";
 import type { ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
 
 // O Intl põe espaço inseparável entre o símbolo e o número.
-const plano = (s: string) => s.replace(/[  ]/g, " ");
+const plano = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
 
 function bet(desc: string, stake: number, ret: number, id = "b1"): Candidate {

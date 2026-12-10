@@ -9,7 +9,7 @@ const BRASIL = resolverContexto({ pais: "BR" });
 const COLOMBIA = resolverContexto({ pais: "CO" });
 
 /** Tira o espaço inquebrável que o Intl usa entre símbolo e número. */
-const plano = (s: string) => s.replace(/ /g, " ");
+const plano = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 
 Deno.test("boas-vindas em português: igual ao que o Betinho já mandava", () => {
   const msg = mensagens("pt").vinculo;
