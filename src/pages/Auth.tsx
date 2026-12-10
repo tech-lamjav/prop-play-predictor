@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trophy, Users, Sparkles, Check, BarChart3, Send, ShieldCheck } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
 import { getRedirectTarget, resolveHomePath } from "@/lib/post-login";
 import { CampoDeSenha } from "@/components/CampoDeSenha";
 import { DDIS, ddiDoPais } from "@/config/paises";
@@ -62,8 +62,8 @@ const Auth = () => {
   const [phoneCountryCode, setPhoneCountryCode] = useState(() => ddiDoPais(paisDoFuso()));
   const [phoneNumber, setPhoneNumber] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
-  // O aceite dos termos (#604): a caixa da aba Criar conta. Desmarcada por
-  // padrão, e sem ela o cadastro não sai.
+  // O aceite dos termos (#604): a caixa do cadastro por e-mail. Desmarcada
+  // por padrão, e sem ela o cadastro não sai.
   const [aceitouTermos, setAceitouTermos] = useState(false);
 
   const supabase = createClient();
@@ -143,17 +143,9 @@ const Auth = () => {
    * estado React se perdem no redirect, destino e código de indicação vão
    * via sessionStorage (chaves em @/lib/oauth-state).
    */
-  const handleGoogleSignIn = async (comAceite: boolean) => {
+  const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      // Só o Google da aba Criar conta passa pela caixa de aceite (#604). O da
-      // aba Entrar limpa a marca: se ele criar uma conta, quem pede o aceite é
-      // a tela de aceite, na volta.
-      if (comAceite) {
-        sessionStorage.setItem(OAUTH_TERMS_KEY, '1');
-      } else {
-        sessionStorage.removeItem(OAUTH_TERMS_KEY);
-      }
       const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
       if (from?.pathname && from.pathname.startsWith("/") && !from.pathname.startsWith("//")) {
         sessionStorage.setItem(OAUTH_REDIRECT_KEY, from.pathname + (from.search || ""));
@@ -437,7 +429,7 @@ const Auth = () => {
                     variant="outline"
                     size="lg"
                     disabled={googleLoading}
-                    onClick={() => handleGoogleSignIn(false)}
+                    onClick={handleGoogleSignIn}
                     className="w-full rounded-rebrand-md h-11 bg-white border-line text-ink hover:bg-canvas hover:text-ink gap-2 font-semibold"
                   >
                     <GoogleIcon />
@@ -498,18 +490,14 @@ const Auth = () => {
                   <p className="text-[13px] text-ink-2 mb-5">
                     {fromBolaoInvite ? t('criar.chamadaBolao') : t('criar.chamada')}
                   </p>
-                  {/* No topo, e não no fim do formulário: ela trava os DOIS
-                      caminhos (Google e e-mail), e o botão do Google vem antes
-                      de tudo — desativado sem a caixa à vista, pareceria quebrado. */}
-                  <div className="rounded-rebrand-md border border-line bg-canvas p-3 mb-4">
-                    <CaixaDeAceite id="signup-termos" marcada={aceitouTermos} aoMudar={setAceitouTermos} />
-                  </div>
+                  {/* O mesmo Google da aba Entrar: sem caixa antes. Conta nova
+                      aceita os termos na volta, na tela de aceite (#607). */}
                   <Button
                     type="button"
                     variant="outline"
                     size="lg"
-                    disabled={googleLoading || !aceitouTermos}
-                    onClick={() => handleGoogleSignIn(true)}
+                    disabled={googleLoading}
+                    onClick={handleGoogleSignIn}
                     className="w-full rounded-rebrand-md h-11 bg-white border-line text-ink hover:bg-canvas hover:text-ink gap-2 font-semibold"
                   >
                     <GoogleIcon />
@@ -652,6 +640,10 @@ const Auth = () => {
                         </p>
                       )}
                     </div>
+                    {/* Logo antes do botão, como nas outras plataformas. Ela só
+                        vale para o cadastro por e-mail: o Google pede o aceite
+                        na volta, na tela de aceite (#607). */}
+                    <CaixaDeAceite id="signup-termos" marcada={aceitouTermos} aoMudar={setAceitouTermos} />
                     <Button
                       type="submit"
                       variant="forest"
