@@ -7,6 +7,10 @@
 // ============================================================
 
 import { SITE_URL } from "@/components/Seo";
+import type { Idioma } from "@/i18n/idiomas";
+
+/** O `inLanguage` que cada idioma declara no JSON-LD. */
+export const IN_LANGUAGE: Record<Idioma, string> = { pt: "pt-BR", es: "es" };
 
 export type FaqItem = { q: string; a: string };
 
@@ -27,12 +31,23 @@ export function faqPageSchema(items: FaqItem[]) {
 /** WebSite do site — ajuda o Google a entender o nome/idioma do site.
  *  Sem SearchAction de propósito: não há endpoint público de busca por URL
  *  (inventar um daria erro de validação). */
-export function webSiteSchema() {
+export function webSiteSchema(idioma: Idioma = "pt") {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: "Smart Betting",
-    url: SITE_URL,
-    inLanguage: "pt-BR",
+    url: idioma === "pt" ? SITE_URL : `${SITE_URL}/${idioma}`,
+    inLanguage: IN_LANGUAGE[idioma],
   };
+}
+
+/**
+ * O JSON-LD de uma página no idioma em que ela está (#635). Fora do português,
+ * todo schema declara o idioma da página em `inLanguage` (sobrescrevendo o que
+ * vier); o português sai como veio, para a versão de referência não mudar.
+ * O <Seo> aplica isto a todo `jsonLd`, então as páginas não precisam lembrar.
+ */
+export function jsonLdNoIdioma<T extends object>(schema: T, idioma: Idioma): T {
+  if (idioma === "pt") return schema;
+  return { ...schema, inLanguage: IN_LANGUAGE[idioma] };
 }

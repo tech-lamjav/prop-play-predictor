@@ -1,11 +1,15 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AchievementProvider } from "@/components/bolao/AchievementProvider";
 import { ReferralProvider } from "@/components/ReferralProvider";
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { createBrowserHistory } from "@remix-run/router";
+import { criarHistoricoPorIdioma } from "@/i18n/historico-por-idioma";
+import { RoteadorComHistorico } from "@/i18n/RoteadorComHistorico";
+import { aplicarIdiomaDaUrl, decisaoDaUrlAtual, idiomaDasRotas } from "@/i18n/init";
 import { MoedaProvider } from "@/config/MoedaProvider";
 import { BolaoLayout } from "@/components/bolao/BolaoLayout";
 import LandingEcossistema from "./pages/LandingEcossistema";
@@ -25,6 +29,18 @@ import { Porteiro } from "./components/perfil/Porteiro";
 import { EnvironmentBanner } from "./components/EnvironmentBanner";
 import Footer from "./components/Footer";
 import { lazyWithRetry } from "./lib/lazy-with-retry";
+// As páginas de divulgação pré-renderizadas moram lá, com o botão de baixar
+// antes de montar (#638).
+import {
+  Landing,
+  Betinho,
+  Planos,
+  ComoUsar,
+  FutebolLP,
+  BolaoEntry,
+  BolaoLP,
+  Privacidade,
+} from "./paginas-pre-renderizadas";
 import { TituloPadrao } from "@/components/TituloPadrao";
 
 // Lazy-loaded pages (not critical for first paint).
@@ -48,11 +64,9 @@ import { TituloPadrao } from "@/components/TituloPadrao";
 // A landing do ecossistema ("/") continua ansiosa de propósito: é a porta de
 // entrada mais comum e mais fria, a única onde uma ida extra ao servidor
 // apareceria.
-const Landing = lazyWithRetry(() => import("./pages/Landing"));
 const Auth = lazyWithRetry(() => import("./pages/Auth"));
 const Picks = lazyWithRetry(() => import("./pages/Picks"));
 const NBADashboard = lazyWithRetry(() => import("./pages/NBADashboard"));
-const Betinho = lazyWithRetry(() => import("./pages/Betinho"));
 const Onboarding = lazyWithRetry(() => import("./pages/Onboarding"));
 const AceiteDosTermos = lazyWithRetry(() => import("./pages/AceiteDosTermos"));
 const Inicio = lazyWithRetry(() => import("./pages/Inicio"));
@@ -67,7 +81,6 @@ const Waitlist = lazyWithRetry(() => import("./pages/Waitlist"));
 const Paywall = lazyWithRetry(() => import("./pages/Paywall"));
 const PaywallDashboard = lazyWithRetry(() => import("./pages/PaywallDashboard"));
 const PaywallPlatform = lazyWithRetry(() => import("./pages/PaywallPlatform"));
-const Planos = lazyWithRetry(() => import("./pages/Planos"));
 // Variações de LP de teste (tráfego pago, noindex). Uma rota por variação,
 // resolvida pelo registry em pages/lp/variants.ts.
 const LpVariant = lazyWithRetry(() => import("./pages/lp/LpVariant"));
@@ -80,7 +93,6 @@ const AssinaturasDoCrm = lazyWithRetry(() => import("./pages/AssinaturasDoCrm"))
 const ColombiaDoCrm = lazyWithRetry(() => import("./pages/ColombiaDoCrm"));
 // O segundo andar da área: o placar da metodologia.
 const PlacarDaMetodologia = lazyWithRetry(() => import("./pages/PlacarDaMetodologia"));
-const ComoUsar = lazyWithRetry(() => import("./pages/ComoUsar"));
 const Games = lazyWithRetry(() => import("./pages/Games"));
 const GameDetail = lazyWithRetry(() => import("./pages/GameDetail"));
 const Settings = lazyWithRetry(() => import("./pages/Settings"));
@@ -97,16 +109,12 @@ const FutebolJogo = lazyWithRetry(() => import("./pages/FutebolJogo"));
 const FutebolCampeonatos = lazyWithRetry(() => import("./pages/FutebolCampeonatos"));
 const FutebolCampeonato = lazyWithRetry(() => import("./pages/FutebolCampeonato"));
 const FutebolTime = lazyWithRetry(() => import("./pages/FutebolTime"));
-const FutebolLP = lazyWithRetry(() => import("./pages/FutebolLP"));
 const FutebolAssinar = lazyWithRetry(() => import("./pages/FutebolAssinar"));
-const BolaoEntry = lazyWithRetry(() => import("./pages/BolaoEntry"));
 const BolaoHome = lazyWithRetry(() => import("./pages/BolaoHome"));
 const BolaoDetail = lazyWithRetry(() => import("./pages/BolaoDetail"));
 const BolaoPalpites = lazyWithRetry(() => import("./pages/BolaoPalpites"));
 const BolaoJoin = lazyWithRetry(() => import("./pages/BolaoJoin"));
 const BolaoWelcome = lazyWithRetry(() => import("./pages/BolaoWelcome"));
-const BolaoLP = lazyWithRetry(() => import("./pages/BolaoLP"));
-const Privacidade = lazyWithRetry(() => import("./pages/Privacidade"));
 const AuthCallback = lazyWithRetry(() => import("./pages/AuthCallback"));
 
 const queryClient = new QueryClient();
@@ -117,21 +125,36 @@ const LazyFallback = () => (
   </div>
 );
 
-/** Redireciona preservando a query string (utm, ref). */
-const App = () => (
+/**
+ * O histórico do site: o do navegador, embrulhado para que o prefixo `/es` das
+ * páginas públicas viva só na barra de endereço (#633). Ver historico-por-idioma.ts.
+ */
+function criarHistoricoDoSite() {
+  return criarHistoricoPorIdioma(createBrowserHistory({ v5Compat: true }), {
+    idioma: idiomaDasRotas,
+    decidir: decisaoDaUrlAtual,
+    aplicar: aplicarIdiomaDaUrl,
+  });
+}
+
+const App = () => {
+  // Criado uma vez, na primeira pintura, e não no carregamento do módulo: a
+  // essa altura o `iniciarIdioma` já pôs o endereço no idioma certo.
+  const [historico] = useState(criarHistoricoDoSite);
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AchievementProvider>
       <Toaster />
       <Sonner />
       <ReferralProvider>
-      <BrowserRouter>
+      <RoteadorComHistorico history={historico}>
         <EnvironmentBanner />
         <PostHogPageView />
         {/* Telemetria de sessão: identidade e atribuição do Telegram. Vizinhos
             do PostHogPageView de propósito — os três são componentes-sentinela,
             montam uma vez e não desenham nada, e precisam estar DENTRO do
-            BrowserRouter porque leem a rota. */}
+            roteador porque leem a rota. */}
         <IdentidadeAnalytics />
         <ChegadaDoTelegram />
         {/* O fuso do navegador vai para a conta, para o Betinho falar no
@@ -344,11 +367,12 @@ const App = () => (
         </Suspense>
         </Porteiro>
         </MoedaProvider>
-      </BrowserRouter>
+      </RoteadorComHistorico>
       </ReferralProvider>
       </AchievementProvider>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

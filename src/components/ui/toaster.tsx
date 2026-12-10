@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { enderecoParaOApp } from "@/i18n/historico-por-idioma"
 import { useToast } from "@/hooks/use-toast"
 import {
   Toast,
@@ -13,11 +14,11 @@ export function Toaster() {
   const { toasts } = useToast()
   // Toasts disparados em rotas do bolão usam paleta light "Direção A"
   // (canvas/forest/amber). O resto do app continua no tema dark padrão.
-  // Lemos window.location direto porque o Toaster fica fora do <BrowserRouter>
+  // Lemos window.location direto porque o Toaster fica fora do roteador
   // no App.tsx, então useLocation() não funciona aqui. O Toaster re-renderiza
   // a cada toast novo, o que garante que pathname é lido fresh.
   const isBolao =
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/bolao')
+    typeof window !== 'undefined' && enderecoParaOApp(window.location).pathname.startsWith('/bolao')
 
   return (
     <ToastProvider>

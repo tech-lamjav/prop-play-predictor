@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { Seo } from "@/components/Seo";
 import { SeletorDeIdiomaCompacto } from "@/components/SeletorDeIdioma";
 import { VERSAO_DOS_TERMOS } from "@/lib/aceite-dos-termos";
@@ -32,6 +33,7 @@ function dataDaVersao(locale: string): string {
 
 const Privacidade = () => {
   const { i18n } = useTranslation();
+  const noIdioma = useCaminhoNoIdioma();
   const doc = documentoDoIdioma(i18n.language);
   const data = dataDaVersao(doc.locale);
 
@@ -43,7 +45,7 @@ const Privacidade = () => {
 
       <main className="container mx-auto px-4 sm:px-6 py-12 max-w-3xl">
         <div className="flex items-center justify-between gap-4">
-          <a href="/" className="text-sm text-forest hover:text-forest-2 transition-colors">
+          <a href={noIdioma("/")} className="text-sm text-forest hover:text-forest-2 transition-colors">
             {doc.voltar}
           </a>
           {/* O documento existe nos dois idiomas: quem lê escolhe. */}

@@ -1,11 +1,13 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { Seo } from "@/components/Seo";
 import { useTranslation } from 'react-i18next';
 
 const NotFound = () => {
   const { t: tComum } = useTranslation('comum');
   const location = useLocation();
+  const noIdioma = useCaminhoNoIdioma();
 
   useEffect(() => {
     console.error(
@@ -25,7 +27,7 @@ const NotFound = () => {
         <h1 className="font-display text-5xl font-black text-ink mb-3">{tComum('erro.404.titulo')}</h1>
         <p className="text-[15px] text-ink-2 mb-6 max-w-sm mx-auto">{tComum('erro.404.texto')}</p>
         <a
-          href="/"
+          href={noIdioma("/")}
           className="inline-flex items-center justify-center h-11 px-6 rounded-rebrand-md bg-forest text-white font-bold text-sm hover:bg-forest-soft transition-colors"
         >
           {tComum('erro.404.voltar')}

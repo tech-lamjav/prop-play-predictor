@@ -18,6 +18,7 @@ import { paisDoFuso } from "@/config/pais-do-fuso";
 import { SeletorDePais } from "@/components/SeletorDePais";
 import { BandeiraDoPais } from "@/components/BandeiraDoPais";
 import { SeletorDeIdiomaCompacto } from '@/components/SeletorDeIdioma';
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { CaixaDeAceite } from "@/components/CaixaDeAceite";
 import { VERSAO_DOS_TERMOS, dadosDoAceite } from "@/lib/aceite-dos-termos";
 
@@ -37,6 +38,7 @@ const Auth = () => {
   const [searchParams] = useSearchParams();
   const posthog = usePostHog();
   const { t } = useTranslation(['auth', 'comum']);
+  const noIdioma = useCaminhoNoIdioma();
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -317,7 +319,7 @@ const Auth = () => {
           branca desta barra exigia. */}
       <header className="bg-forest">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[52px] md:h-[60px] flex items-center justify-between">
-          <a href="/" aria-label={t('cabecalho.home')} className="flex items-center hover:opacity-80 transition-opacity">
+          <a href={noIdioma("/")} aria-label={t('cabecalho.home')} className="flex items-center hover:opacity-80 transition-opacity">
             <img src="/logo.png" alt="Smartbetting" className="h-5 md:h-[26px] w-auto" />
           </a>
           {/* O seletor volta ao lugar de onde o #534 tirou o botão antigo — que

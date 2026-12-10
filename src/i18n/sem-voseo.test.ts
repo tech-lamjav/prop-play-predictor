@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { carregarArea } from './carregar';
 import { AREAS } from './idiomas';
+import { PADRAO_DA_MARCA, ROTAS_PUBLICAS } from '@/components/Seo';
 
 // ============================================================================
 // A guarda contra voseo (#536)
@@ -51,6 +52,8 @@ const LEGITIMAS = new Set([
   // plural resolve os plurais; para o singular não há regra, e o arquivo já
   // diz por quê — a lista é o preço de a morfologia ser ambígua.
   'intervalo',
+  // O bolão em espanhol, no <head> de /bolao (#640): substantivo, não pronome.
+  'quiniela',
   // ⚠️ VERBO COM RADICAL TERMINADO EM "L", que é a classe que mais aparece
   // aqui. "cancelar" e "señalar" fazem "cancel+e" e "señal+e", e o "l" do
   // radical cola na desinência virando "le" — a mesma forma de um pronome
@@ -276,6 +279,26 @@ describe('o espanhol do produto é pan-hispânico', () => {
       ).toEqual([]);
     });
   }
+
+  // O <head> em espanhol (#640) não mora nos catálogos: sai da tabela de rotas
+  // e do padrão da marca. É o primeiro texto que a pessoa lê — no Google e no
+  // card do WhatsApp — e ficava fora desta guarda por não parecer tela.
+  it('sem voseo no <head> em espanhol (tabela de rotas e padrão da marca)', () => {
+    const cabecas: Array<[string, string]> = [
+      ...ROTAS_PUBLICAS.flatMap((r): Array<[string, string]> => {
+        const es = r.traducoes?.es;
+        return es ? [[`${r.path} title`, es.title], [`${r.path} description`, es.description]] : [];
+      }),
+      ['PADRAO_DA_MARCA title', PADRAO_DA_MARCA.es.title],
+      ['PADRAO_DA_MARCA description', PADRAO_DA_MARCA.es.description],
+    ];
+    const achados = cabecas.flatMap(([onde, texto]) =>
+      (texto.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+/g) ?? [])
+        .filter(ehVoseo)
+        .map((p) => `${onde}: "${p}"`),
+    );
+    expect(achados, `possível voseo no <head> em espanhol:\n${achados.join('\n')}`).toEqual([]);
+  });
 
   // ⚠️ O BETINHO FALA O MESMO ESPANHOL (#621). O catálogo dele não é JSON do
   // site: é código tipado em `supabase/functions/shared/mensagens/es`, porque

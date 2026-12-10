@@ -81,3 +81,47 @@ export function lazyWithRetry<T extends React.ComponentType<unknown>>(
     }
   });
 }
+
+/** Componente preguiçoso que também pode ser baixado ANTES da primeira pintura. */
+export type ComponenteComPreCarga<P> = React.FC<P> & {
+  /** Baixa o módulo. Depois que resolve, o componente monta sem suspender. */
+  preCarregar: () => Promise<void>;
+};
+
+/**
+ * `lazyWithRetry` com um botão de "baixar agora" (#638).
+ *
+ * POR QUE EXISTE. As páginas de divulgação chegam com o HTML já pronto dentro
+ * do `#root` (pré-renderização no build). A aplicação continua montando do zero
+ * com `createRoot`, e o primeiro desenho do React SUBSTITUI esse HTML. Se esse
+ * primeiro desenho for o `<Suspense fallback>` (o spinner), a pessoa vê a
+ * página, depois o spinner, depois a página de novo. O `main.tsx` chama
+ * `preCarregar` antes de montar, e a página sai inteira no primeiro desenho.
+ *
+ * O tipo do componente é decidido UMA vez por instância (na montagem): trocar
+ * de `Lazy` para o módulo direto depois de montado remontaria a página.
+ */
+export function lazyComPreCarga<P extends object>(
+  factory: () => Promise<{ default: React.ComponentType<P> }>,
+): ComponenteComPreCarga<P> {
+  let carregado: React.ComponentType<P> | null = null;
+  const carregar = () =>
+    factory().then((mod) => {
+      carregado = mod.default;
+      return mod;
+    });
+  const Preguicoso = lazyWithRetry(
+    carregar as unknown as () => Promise<{ default: React.ComponentType<unknown> }>,
+  ) as unknown as React.ComponentType<P>;
+
+  function ComPreCarga(props: P) {
+    const [Pronto] = React.useState(() => carregado);
+    return Pronto
+      ? React.createElement(Pronto, props)
+      : React.createElement(Preguicoso, props);
+  }
+
+  return Object.assign(ComPreCarga, {
+    preCarregar: () => carregar().then(() => undefined),
+  });
+}

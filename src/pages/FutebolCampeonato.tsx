@@ -33,6 +33,8 @@ import { ehCampeonatoDePontos, ehMataMata, rodadaLonga } from '@/utils/futebol-r
 import OnboardingTour from '@/components/onboarding/OnboardingTour';
 import { useOnboardingTour } from '@/components/onboarding/useOnboardingTour';
 import { FUT_CAMPEONATO_TOUR_ID, makeFutebolCampeonatoSteps } from '@/components/onboarding/tours';
+import { Seo } from '@/components/Seo';
+import { headDoCampeonato } from '@/seo/head-do-futebol';
 
 /**
  * Um campeonato: rodada a rodada, classificação e artilheiros.
@@ -432,6 +434,11 @@ export default function FutebolCampeonato() {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas flex flex-col">
+      <Seo {...headDoCampeonato(t, {
+        slug: competition,
+        liga: copy.competicao(competition),
+        temporada: seasons.length > 0 ? season : null,
+      })} />
       <AnalyticsNav variant="rebrand" showBack backTo="/futebol/campeonatos" />
       <OnboardingTour tourId={FUT_CAMPEONATO_TOUR_ID} steps={campSteps} run={campTour.run} onFinish={campTour.finish} />
 

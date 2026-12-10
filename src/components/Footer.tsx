@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { Instagram, MessageCircle, Mail } from 'lucide-react';
 import { SHOW_BOLAO_ENTRY_POINTS } from '@/config/bolao';
 import { SHOW_COMO_USAR_ENTRY_POINTS } from '@/config/como-usar';
@@ -36,6 +37,7 @@ const Footer = () => {
   const navigate = useNavigate();
   const { openReferral } = useReferral();
   const { t } = useTranslation('comum');
+  const noIdioma = useCaminhoNoIdioma();
 
   // /inicio é um hub pós-login (dispatcher), não uma página de marketing —
   // o rodapé de "Produtos/Contato" fica deslocado e cria um vão em branco.
@@ -177,7 +179,7 @@ const Footer = () => {
             {/* Link único: /termos e /privacidade renderizam a MESMA página
                 (App.tsx), que já traz as duas seções. Dois rótulos pro mesmo
                 destino confundem mais do que ajudam. */}
-            <a href="/privacidade" className="text-xs text-white/70 hover:text-white transition-colors">
+            <a href={noIdioma("/privacidade")} className="text-xs text-white/70 hover:text-white transition-colors">
               {t('rodape.legal.termos')}
             </a>
           </div>
