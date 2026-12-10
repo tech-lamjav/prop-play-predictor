@@ -160,6 +160,36 @@ describe('/futebol/assinar vindo da LP (#598)', () => {
     );
   });
 
+  it('pago, a volta da LP não é atropelada por uma segunda verificação (E2E #602)', async () => {
+    // No staging o efeito da volta rodou duas vezes: a primeira consumia a
+    // origem e mandava ao onboarding, a segunda já não achava nada e mandava
+    // às oportunidades, por último. Aqui a página é redesenhada no meio da
+    // verificação, que é o que dispara o efeito de novo.
+    sessionStorage.setItem('sb_lp_checkout', 'br-dados');
+    let liberar: (v: { verified: boolean; status: string }) => void = () => {};
+    mocks.verificar.mockImplementation(
+      () => new Promise((r) => { liberar = r; }),
+    );
+    const { rerender } = abrir('/futebol/assinar?success=true&session_id=cs_1');
+    await waitFor(() => expect(mocks.verificar).toHaveBeenCalled());
+    rerender(
+      <MemoryRouter initialEntries={['/futebol/assinar?success=true&session_id=cs_1']}>
+        <FutebolAssinar />
+      </MemoryRouter>,
+    );
+    mocks.verificar.mockResolvedValue({ verified: true, status: 'complete' });
+    liberar({ verified: true, status: 'complete' });
+    await waitFor(
+      () =>
+        expect(mocks.navigate).toHaveBeenCalledWith(
+          '/onboarding?src=lp-futebol&return=%2Ffutebol%2Foportunidades',
+        ),
+      { timeout: 3000 },
+    );
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(mocks.navigate).not.toHaveBeenCalledWith('/futebol/oportunidades');
+  });
+
   it('pago, sem vir da LP, vai direto às oportunidades', async () => {
     mocks.verificar.mockResolvedValue({ verified: true, status: 'complete' });
     abrir('/futebol/assinar?success=true&session_id=cs_1');

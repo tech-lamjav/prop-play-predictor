@@ -73,33 +73,49 @@ export default function FutebolAssinar() {
   // Volta do Stripe: confirma o pagamento e libera. O webhook também grava, mas
   // ele pode chegar depois do redirect — por isso a verificação aqui, com
   // retry: quem acabou de pagar não pode ver "assine" na volta.
+  // A origem guardada antes do Stripe é lida uma vez só por visita. O efeito
+  // abaixo pode rodar de novo (o `t` muda quando as traduções chegam, por
+  // exemplo), e quem lesse depois acharia a gaveta vazia e mandaria às
+  // oportunidades, passando por cima do onboarding (E2E #602).
+  const origemDoCheckout = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
     if (!success || !sessionId || !user?.id) return;
 
     let cancelado = false;
+    let espera: ReturnType<typeof setTimeout> | undefined;
     toast({ title: t('assinar.toast.recebidoTitulo'), description: t('assinar.toast.recebidoTexto') });
 
     const verificar = async (tentativa: number) => {
       if (cancelado) return;
       try {
         const r = await stripeService.verifySession(sessionId);
+        // Uma rodada mais nova do efeito já assumiu: esta não decide nada.
+        if (cancelado) return;
         if (r.verified) {
           setAssinouAgora(true);
           await refetchAccess();
+          if (cancelado) return;
           toast({ title: t('assinar.toast.ativaTitulo'), description: t('assinar.toast.ativaTexto') });
           // Quem veio da LP ainda passa pelo onboarding antes do produto (#598).
-          const origem = consumirOrigemDoCheckout();
-          setTimeout(() => navigate(destinoDepoisDoCheckout(origem)), 1200);
+          if (origemDoCheckout.current === undefined) {
+            origemDoCheckout.current = consumirOrigemDoCheckout();
+          }
+          const destino = destinoDepoisDoCheckout(origemDoCheckout.current);
+          espera = setTimeout(() => navigate(destino), 1200);
           return;
         }
       } catch (err) {
         console.error('Erro ao verificar sessão:', err);
       }
-      if (!cancelado && tentativa < 5) setTimeout(() => verificar(tentativa + 1), 2000);
+      if (!cancelado && tentativa < 5) espera = setTimeout(() => verificar(tentativa + 1), 2000);
     };
 
     verificar(0);
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+      clearTimeout(espera);
+    };
   }, [success, sessionId, user?.id, navigate, refetchAccess, t]);
 
   useEffect(() => {
