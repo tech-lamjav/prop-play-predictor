@@ -3,7 +3,11 @@ import { useTranslation } from "react-i18next";
 import publicRoutes from "@/seo/public-routes.json";
 import type { Idioma } from "@/i18n/idiomas";
 import { idiomaAtivo } from "@/i18n/init";
-import { caminhoNoIdioma } from "@/i18n/caminho-por-idioma";
+import {
+  caminhoNoIdioma,
+  ehCaminhoPublico,
+  separarIdiomaDoCaminho,
+} from "@/i18n/caminho-por-idioma";
 
 /**
  * Origem canônica do site em produção. Todo canonical/og:url é montado a partir
@@ -76,6 +80,31 @@ function toAbsolute(pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   const clean = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
   return `${SITE_URL}${clean}`;
+}
+
+/** O `og:locale` de cada idioma: o mesmo que o gen-route-heads põe no HTML
+ *  servido (scripts/seo-por-idioma.mjs). */
+export const OG_LOCALE: Record<Idioma, string> = { pt: "pt_BR", es: "es_LA" };
+
+/** O código de hreflang de cada idioma. `es` sem região: o espanhol do site é
+ *  pan-hispânico e vale para qualquer país. */
+export const HREFLANG: Record<Idioma, string> = { pt: "pt-BR", es: "es" };
+
+/**
+ * As alternativas de idioma de uma página pública: uma por idioma e o
+ * `x-default` no português. Recebe o caminho canônico NO PADRÃO (sem /es);
+ * caminho que não é página pública não tem versão em espanhol e volta vazio.
+ */
+export function alternativasDeIdioma(
+  caminhoCanonico: string,
+): { hreflang: string; href: string }[] {
+  if (!caminhoCanonico.startsWith("/") || !ehCaminhoPublico(caminhoCanonico)) return [];
+  const base = separarIdiomaDoCaminho(caminhoCanonico).caminho;
+  const porIdioma = (Object.keys(HREFLANG) as Idioma[]).map((idioma) => ({
+    hreflang: HREFLANG[idioma],
+    href: toAbsolute(caminhoNoIdioma(base, idioma)),
+  }));
+  return [...porIdioma, { hreflang: "x-default", href: toAbsolute(caminhoNoIdioma(base, "pt")) }];
 }
 
 export type SeoProps = {
@@ -155,6 +184,10 @@ export function Seo({
   const canonicalPath = canonicalNoPadrao ? caminhoNoIdioma(canonicalNoPadrao, idioma) : undefined;
 
   const canonical = canonicalPath ? toAbsolute(canonicalPath) : undefined;
+  // As duas versões da página, ligadas por hreflang (#634). Só página pública
+  // indexável tem versão em espanhol; tela interna fica sem.
+  const alternativas =
+    canonicalNoPadrao && !noindex ? alternativasDeIdioma(canonicalNoPadrao) : [];
   const imageAbs = toAbsolute(finalImage);
   const jsonLdArray = jsonLd
     ? Array.isArray(jsonLd)
@@ -171,6 +204,9 @@ export function Seo({
         content={noindex ? "noindex,nofollow" : "index,follow"}
       />
       {canonical && <link rel="canonical" href={canonical} />}
+      {alternativas.map((a) => (
+        <link key={a.hreflang} rel="alternate" hrefLang={a.hreflang} href={a.href} />
+      ))}
 
       {/* Open Graph */}
       <meta property="og:title" content={finalTitle} />
@@ -180,7 +216,7 @@ export function Seo({
       <meta property="og:image" content={imageAbs} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:locale" content="pt_BR" />
+      <meta property="og:locale" content={OG_LOCALE[idioma]} />
       <meta property="og:site_name" content="Smart Betting" />
 
       {/* Twitter / X */}

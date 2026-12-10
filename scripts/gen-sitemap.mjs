@@ -16,8 +16,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { commitsDaBorda, lastmodDaRota, rodarGit } from "./lastmod-do-git.mjs";
+import { buildSitemapXml, IDIOMAS_SERVIDOS } from "./seo-por-idioma.mjs";
 
-const SITE_URL = "https://www.smartbetting.app";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 // `sitemap: false` marca rota que tem <head> próprio mas fica fora do índice
@@ -29,30 +29,17 @@ const ROUTES = JSON.parse(
 const git = (args) => rodarGit(args, ROOT);
 const borda = commitsDaBorda(git);
 
-const datas = ROUTES.map((r) => ({ rota: r, ...lastmodDaRota(r, git, borda) }));
+const datas = new Map(ROUTES.map((r) => [r, lastmodDaRota(r, git, borda)]));
 
-const body = datas
-  .map(
-    ({ rota: r, lastmod }) =>
-      `  <url>\n` +
-      `    <loc>${SITE_URL}${r.path}</loc>\n` +
-      `    <lastmod>${lastmod}</lastmod>\n` +
-      `    <changefreq>${r.sitemap.changefreq}</changefreq>\n` +
-      `    <priority>${r.sitemap.priority}</priority>\n` +
-      `  </url>`,
-  )
-  .join("\n");
-
-const xml =
-  `<?xml version="1.0" encoding="UTF-8"?>\n` +
-  `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  `${body}\n` +
-  `</urlset>\n`;
+// Cada rota sai duas vezes (português e /es), ligadas por xhtml:link (#634),
+// e as duas versões levam o mesmo lastmod. A montagem é pura e testada em
+// src/seo/gen-sitemap.test.ts; rota sem traducoes.es faz o build falhar ali.
+const xml = buildSitemapXml(ROUTES, (r) => datas.get(r).lastmod);
 
 const outPath = join(ROOT, "public", "sitemap.xml");
 writeFileSync(outPath, xml, "utf8");
-const doGit = datas.filter((d) => d.origem === "git").length;
+const doGit = [...datas.values()].filter((d) => d.origem === "git").length;
 console.log(
-  `[gen-sitemap] ${ROUTES.length} URLs → public/sitemap.xml ` +
-    `(lastmod: ${doGit} do git, ${ROUTES.length - doGit} da data escrita)`,
+  `[gen-sitemap] ${ROUTES.length * IDIOMAS_SERVIDOS.length} URLs → public/sitemap.xml ` +
+    `(lastmod: ${doGit} rotas do git, ${ROUTES.length - doGit} da data escrita)`,
 );
