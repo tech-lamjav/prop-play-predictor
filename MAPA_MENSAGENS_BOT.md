@@ -88,6 +88,11 @@ fuso ou moeda por conta própria.
 |---|---|---|
 | Boas-vindas e erros de vínculo | ✅ #621 | n/a |
 | `/idioma` e menu de comandos | ✅ #623 | n/a |
+| Ajuda, limite do plano grátis, `/silenciar` `/lembretes` `/ofertas` `/resumo`, `/mensagens` e convite de conexão | ✅ #624 | n/a |
+
+- **Links:** o link de uma mensagem em espanhol leva `?idioma=es`, e o site abre
+  nele onde o aparelho não tem escolha (`shared/link-no-idioma.ts`). Os links em
+  português ficam exatamente como eram.
 
 ## Regras transversais
 

@@ -24,9 +24,15 @@ import { ehIdioma, type Idioma } from './idiomas';
 export function sincronizarIdiomaDaConta({
   doAparelho,
   daConta,
+  doLink,
 }: {
   doAparelho: string | null | undefined;
   daConta: string | null | undefined;
+  /**
+   * O `?idioma=` do endereço (#624). Quando existe, a página já abriu nele e a
+   * conta não a troca: a pessoa tocou num link de uma mensagem naquele idioma.
+   */
+  doLink?: string | null;
 }): { abrirEm: Idioma | null; gravarNaConta: Idioma | null } {
   const aparelho = doAparelho?.toLowerCase();
   const conta = daConta?.toLowerCase();
@@ -34,5 +40,6 @@ export function sincronizarIdiomaDaConta({
   if (ehIdioma(aparelho)) {
     return { abrirEm: null, gravarNaConta: ehIdioma(conta) ? null : aparelho };
   }
+  if (ehIdioma(doLink?.toLowerCase())) return { abrirEm: null, gravarNaConta: null };
   return { abrirEm: ehIdioma(conta) ? conta : null, gravarNaConta: null };
 }

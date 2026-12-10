@@ -156,7 +156,17 @@ export function idiomaDeAbertura(): Idioma {
     idiomaGuardado(),
     navegadorDoVisitante(),
     idiomaDaContaLembrado(),
+    idiomaDoLink(),
   );
+}
+
+/** O `?idioma=` do endereço atual, que as mensagens do Betinho põem nos links. */
+export function idiomaDoLink(): string | null {
+  try {
+    return new URLSearchParams(window.location.search).get('idioma');
+  } catch {
+    return null;
+  }
 }
 
 /**

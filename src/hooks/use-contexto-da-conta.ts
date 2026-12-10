@@ -26,6 +26,7 @@ import { fusoDoNavegador } from '@/config/pais-do-fuso';
 import {
   abrirNoIdioma,
   aoEscolherIdioma,
+  idiomaDoLink,
   idiomaGuardado,
   lembrarIdiomaDaConta,
 } from '@/i18n/init';
@@ -67,6 +68,7 @@ export function useContextoDaConta(): void {
       const { abrirEm, gravarNaConta } = sincronizarIdiomaDaConta({
         doAparelho: idiomaGuardado(),
         daConta,
+        doLink: idiomaDoLink(),
       });
       if (abrirEm) await abrirNoIdioma(abrirEm);
       if (gravarNaConta) await gravarIdioma(gravarNaConta);

@@ -8,6 +8,7 @@ import type { TelegramFile } from "./types.ts"
 import { CONTEXTO_PADRAO, type ContextoDaPessoa, type Idioma } from "../shared/contexto-da-pessoa.ts"
 import { valorDeExemplo } from "../shared/formato-da-pessoa.ts"
 import { mensagens } from "../shared/mensagens/index.ts"
+import { noIdioma } from "../shared/link-no-idioma.ts"
 
 async function telegramCall<T = any>(method: string, payload: Record<string, unknown>): Promise<T | null> {
   if (!TELEGRAM_API_BASE) {
@@ -80,39 +81,29 @@ async function sendWelcomeMessageTelegram(
   await sendTelegramMessage(chatId, msg.primeiraAposta({ valor: valorDeExemplo(contexto) }))
 }
 
-async function sendHelpMessageTelegram(chatId: string | number): Promise<void> {
-  const helpMessage = [
-    "🏀 *COMO ENVIAR SUAS APOSTAS:*",
-    "",
-    "*📸 Screenshot da aposta:*",
-    "• 1 aposta por print",
-    "• Se faltar algo (valor), escreva junto",
-    "• Exemplo: [IMAGEM] + \"100 reais\"",
-    "",
-    "*✍️ Texto:*",
-    "`Lakers vs Warriors - LeBron 25+ pontos - Odd 1.85 - R$ 50`",
-    "",
-    "⚠️ *IMPORTANTE:*",
-    "• 1 mensagem = 1 aposta",
-    "• Envie tudo junto (imagem + texto)",
-    "• Se não recebeu confirmação, reenvie a imagem"
-  ].join("\n")
-
-  await sendTelegramMessage(chatId, helpMessage)
+async function sendHelpMessageTelegram(
+  chatId: string | number,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): Promise<void> {
+  await sendTelegramMessage(
+    chatId,
+    mensagens(contexto.idioma).conversa.ajuda({ valor: valorDeExemplo(contexto) }),
+  )
 }
 
-async function sendPaywallMessageTelegram(chatId: string | number): Promise<void> {
-  const paywallUrl = "https://www.smartbetting.app/paywall"
-  const paywallMessage = [
-    "🚫 *Limite Diário Atingido!*",
-    "",
-    `Você atingiu o limite de ${DAILY_BET_LIMIT} apostas grátis por dia.`,
-    "",
-    "Para continuar apostando, acesse:",
-    paywallUrl
-  ].join("\n")
+const PAYWALL_URL = "https://www.smartbetting.app/paywall"
 
-  await sendTelegramMessage(chatId, paywallMessage)
+async function sendPaywallMessageTelegram(
+  chatId: string | number,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): Promise<void> {
+  await sendTelegramMessage(
+    chatId,
+    mensagens(contexto.idioma).conversa.limiteDiario({
+      limite: DAILY_BET_LIMIT,
+      url: noIdioma(PAYWALL_URL, contexto.idioma),
+    }),
+  )
 }
 
 async function sendConfirmationMessageTelegram(

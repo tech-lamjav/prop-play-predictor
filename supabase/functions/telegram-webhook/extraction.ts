@@ -9,6 +9,7 @@ import {
 } from "./telegram-api.ts"
 import { trackEvent, trackLLMGeneration } from "../shared/posthog.ts"
 import { receiptStreakLineFor } from "../shared/streak.ts"
+import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts"
 
 // JSON Schema for structured outputs (parity with WhatsApp)
 const BETTING_INFO_SCHEMA = {
@@ -867,7 +868,10 @@ async function processMessage(
   content: string,
   userId: string,
   traceId: string,
-  chatId: string | number
+  chatId: string | number,
+  // Idioma, fuso e moeda de quem mandou (#620). Opcional: o padrão é o que
+  // todo mundo recebia antes.
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO
 ): Promise<void> {
   try {
     await supabase.from("message_queue").update({ status: "processing" }).eq("id", messageId)
@@ -897,7 +901,7 @@ async function processMessage(
       ).catch(() => {})
 
       await supabase.from("message_queue").update({ status: "failed", error_message: "Message does not appear to be a betting message" }).eq("id", messageId)
-      await sendHelpMessageTelegram(chatId)
+      await sendHelpMessageTelegram(chatId, contexto)
       return
     }
 
@@ -942,7 +946,7 @@ async function processMessage(
         ).catch(() => {})
 
         await supabase.from("message_queue").update({ status: "failed", error_message: "Extracted matches are invalid" }).eq("id", messageId)
-        await sendHelpMessageTelegram(chatId)
+        await sendHelpMessageTelegram(chatId, contexto)
         return
       }
 
@@ -969,7 +973,7 @@ async function processMessage(
           .update({ status: "completed", processed_at: new Date().toISOString(), error_message: "Daily bet limit reached" })
           .eq("id", messageId)
 
-        await sendPaywallMessageTelegram(chatId)
+        await sendPaywallMessageTelegram(chatId, contexto)
         return
       }
 
@@ -1106,7 +1110,7 @@ async function processMessage(
       ).catch(() => {})
 
       await supabase.from("message_queue").update({ status: "failed", error_message: "Could not extract betting information from message" }).eq("id", messageId)
-      await sendHelpMessageTelegram(chatId)
+      await sendHelpMessageTelegram(chatId, contexto)
     }
   } catch (error: any) {
     await trackEvent(

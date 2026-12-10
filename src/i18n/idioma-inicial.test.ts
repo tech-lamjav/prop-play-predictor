@@ -83,6 +83,24 @@ describe('idiomaInicial · o idioma da conta (#623)', () => {
   });
 });
 
+describe('idiomaInicial · o ?idioma= dos links do Betinho (#624)', () => {
+  it('abre no idioma da mensagem onde o aparelho não escolheu', () => {
+    expect(idiomaInicial(null, ['pt-BR'], null, 'es')).toBe('es');
+  });
+
+  it('o link vence a conta: é a informação mais fresca', () => {
+    expect(idiomaInicial(null, ['pt-BR'], 'pt', 'es')).toBe('es');
+  });
+
+  it('a escolha do aparelho vence o link', () => {
+    expect(idiomaInicial('pt', ['es-CO'], null, 'es')).toBe('pt');
+  });
+
+  it('link com lixo é ausência', () => {
+    expect(idiomaInicial(null, ['pt-BR'], null, 'en')).toBe('pt');
+  });
+});
+
 describe('idiomaInicial · lixo guardado não derruba o navegador', () => {
   it('trata valor desconhecido como ausência, e não como escolha', () => {
     // Uma versão antiga gravou `en`, que o produto não fala mais. Se isso

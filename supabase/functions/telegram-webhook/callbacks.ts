@@ -25,7 +25,7 @@ import { findUserByTelegram } from "./users.ts";
 import { prefsKeyboard, prefsText } from "./prefs.ts";
 import { trackEvent } from "../shared/posthog.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
-import { carregarContexto } from "../shared/contexto-da-pessoa.ts";
+import { carregarContexto, resolverContexto } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
 import { idiomaDoBotao } from "./idioma.ts";
 
@@ -56,12 +56,17 @@ async function handleCallbackQuery(
     traceId,
   );
   if (!user) {
+    // Sem conta, o idioma é o do aparelho (ver contexto-da-pessoa.ts).
+    const idiomaSemConta = resolverContexto(null, cq.from?.language_code).idioma;
     await answerCallbackQuery(
       cq.id,
-      "Não achei sua conta. Manda /start pra sincronizar.",
+      mensagens(idiomaSemConta).conversa.contaNaoAchadaNoBotao,
     );
     return ok("callback user not found");
   }
+
+  // Idioma, fuso e moeda de quem tocou (#620), carregado uma vez por toque.
+  const contexto = await carregarContexto(supabase, user.id);
 
   // A porta de volta mais usada de quem tinha bloqueado o bot (#466). Neste bot
   // quase toda interação é BOTÃO — Green, Red, Corrigir, Silenciar, registrar —
@@ -78,7 +83,7 @@ async function handleCallbackQuery(
   // troca pegou.
   const idiomaEscolhido = idiomaDoBotao(data);
   if (idiomaEscolhido) {
-    const antes = await carregarContexto(supabase, user.id);
+    const antes = contexto;
     await supabase.from("users").update({ idioma: idiomaEscolhido }).eq(
       "id",
       user.id,
@@ -175,6 +180,7 @@ async function handleCallbackQuery(
       publicationEnabled: cur?.futebol_publication_alerts_enabled ?? true,
       publicationAvailable,
     };
+    const avisos = mensagens(contexto.idioma).preferencias.avisos;
     let toast: string;
     if (data === "prefliq") {
       p.settlementMuted = !p.settlementMuted;
@@ -182,8 +188,8 @@ async function handleCallbackQuery(
         settlement_reminders_muted: p.settlementMuted,
       }).eq("id", user.id);
       toast = p.settlementMuted
-        ? "🔕 Liquidação silenciada."
-        : "🔔 Liquidação reativada.";
+        ? avisos.liquidacaoSilenciada
+        : avisos.liquidacaoReativada;
       await trackEvent(
         p.settlementMuted
           ? "settlement_reminders_muted"
@@ -197,9 +203,7 @@ async function handleCallbackQuery(
       await supabase.from("users").update({
         weekly_summary_muted: p.weeklyMuted,
       }).eq("id", user.id);
-      toast = p.weeklyMuted
-        ? "Resumo semanal silenciado."
-        : "📊 Resumo semanal reativado.";
+      toast = p.weeklyMuted ? avisos.resumoSilenciado : avisos.resumoReativado;
       await trackEvent(
         p.weeklyMuted ? "weekly_summary_muted" : "weekly_summary_unmuted",
         { via: "prefs", channel: "telegram" },
@@ -212,8 +216,8 @@ async function handleCallbackQuery(
         futebol_publication_alerts_enabled: p.publicationEnabled,
       }).eq("id", user.id);
       toast = p.publicationEnabled
-        ? "⚽ Alertas de oportunidades retomados."
-        : "🔕 Alertas de oportunidades pausados.";
+        ? avisos.alertasRetomados
+        : avisos.alertasPausados;
       await trackEvent(
         p.publicationEnabled
           ? "futebol_publication_alerts_resumed"
@@ -226,10 +230,10 @@ async function handleCallbackQuery(
     await telegramCall("editMessageText", {
       chat_id: chatId,
       message_id: messageId,
-      text: prefsText(p),
+      text: prefsText(p, contexto.idioma),
       parse_mode: "HTML",
       disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: prefsKeyboard(p) },
+      reply_markup: { inline_keyboard: prefsKeyboard(p, contexto.idioma) },
     });
     await answerCallbackQuery(cq.id, toast);
     return ok("prefs toggled");

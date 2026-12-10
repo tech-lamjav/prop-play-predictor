@@ -479,10 +479,14 @@ serve(async (req) => {
       traceId,
     ).catch(() => {});
 
+    // Idioma, fuso e moeda desta pessoa (#620): carregado uma vez, e tudo o que
+    // o Betinho responder daqui para baixo usa este contexto.
+    const contexto = await carregarContexto(supabase, user.id);
+    const conversa = mensagens(contexto.idioma).conversa;
+
     // /idioma — a pessoa escolhe a língua do Betinho (#623). A pergunta sai no
     // idioma de agora; a confirmação, no novo (callbacks.ts).
     if (ehComandoIdioma(text)) {
-      const contexto = await carregarContexto(supabase, user.id);
       await sendTelegramMessage(
         chatId,
         mensagens(contexto.idioma).idioma.pergunta,
@@ -508,9 +512,7 @@ serve(async (req) => {
         .eq("id", user.id);
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "🔕 Beleza — parei com os lembretes de liquidação. Pra voltar, é só mandar /lembretes."
-          : "🔔 Lembretes reativados! Quando um jogo seu terminar, eu te chamo aqui pra fechar a aposta.",
+        mute ? conversa.lembretesSilenciados : conversa.lembretesReativados,
       );
       await trackEvent(
         mute ? "settlement_reminders_muted" : "settlement_reminders_unmuted",
@@ -541,9 +543,7 @@ serve(async (req) => {
       );
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "Beleza — parei com as mensagens sobre planos. Os lembretes das suas apostas continuam normais. Pra voltar, é só mandar /ofertas de novo."
-          : "Pronto, voltei a te avisar quando houver novidade de plano. Pra parar de novo, manda /ofertas.",
+        mute ? conversa.ofertasSilenciadas : conversa.ofertasReativadas,
       );
       await trackEvent(
         mute ? "futebol_ofertas_muted" : "futebol_ofertas_unmuted",
@@ -569,9 +569,7 @@ serve(async (req) => {
       );
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "Ok — parei com o resumo semanal. Pra voltar, é só mandar /resumo de novo."
-          : "📊 Resumo semanal reativado! Toda segunda de manhã eu te mando como fecharam seus últimos 7 dias.",
+        mute ? conversa.resumoSilenciado : conversa.resumoReativado,
       );
       await trackEvent(
         mute ? "weekly_summary_muted" : "weekly_summary_unmuted",
@@ -602,14 +600,14 @@ serve(async (req) => {
         publicationEnabled: pref?.futebol_publication_alerts_enabled ?? true,
         publicationAvailable: accessActive,
       };
-      await sendTelegramMessage(chatId, prefsText(p), {
+      await sendTelegramMessage(chatId, prefsText(p, contexto.idioma), {
         parse_mode: "HTML",
         disable_web_page_preview: true,
-        reply_markup: { inline_keyboard: prefsKeyboard(p) },
+        reply_markup: { inline_keyboard: prefsKeyboard(p, contexto.idioma) },
       });
       await trackEvent(
         "message_prefs_viewed",
-        { channel: "telegram" },
+        { channel: "telegram", idioma: contexto.idioma },
         user.id,
         traceId,
       ).catch(() => {});
@@ -859,6 +857,7 @@ serve(async (req) => {
       user.id,
       traceId,
       chatId,
+      contexto,
     );
 
     return new Response(

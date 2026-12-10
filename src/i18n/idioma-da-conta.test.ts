@@ -49,6 +49,15 @@ describe('sincronizarIdiomaDaConta', () => {
     });
   });
 
+  it('com ?idioma= no endereço, a conta não troca a página que o link abriu', () => {
+    expect(sincronizarIdiomaDaConta({ doAparelho: null, daConta: 'pt', doLink: 'es' })).toEqual({
+      abrirEm: null,
+      gravarNaConta: null,
+    });
+    // link com lixo não conta
+    expect(sincronizarIdiomaDaConta({ doAparelho: null, daConta: 'pt', doLink: 'en' }).abrirEm).toBe('pt');
+  });
+
   it('aceita qualquer caixa dos dois lados', () => {
     expect(sincronizarIdiomaDaConta({ doAparelho: 'ES', daConta: undefined }).gravarNaConta).toBe('es');
     expect(sincronizarIdiomaDaConta({ doAparelho: undefined, daConta: 'PT' }).abrirEm).toBe('pt');

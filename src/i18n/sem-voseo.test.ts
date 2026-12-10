@@ -135,6 +135,8 @@ const FUTURO = new Set([
   'recibirá', 'recibirás', 'hablará', 'hablarás', 'vivirá', 'vivirás',
   'apostará', 'apostarás', 'podrás', 'ganará', 'ganarás',
   'registrará', 'registrarás', 'empezará', 'empezarás',
+  // Do catálogo do Betinho (#624): "La preferencia [...] se mantendrá".
+  'mantendrá', 'mantendrás',
 ]);
 
 /**
