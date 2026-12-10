@@ -1,10 +1,10 @@
 -- ============================================================================
--- 173 — o seletor de idioma do site grava a escolha na conta
+-- 179 — o seletor de idioma do site grava a escolha na conta
 -- ============================================================================
 -- Spec na issue #620, ticket #623.
 --
 -- A pessoa troca o idioma do Betinho por dois caminhos: o `/idioma` no bot e o
--- seletor do site. Os dois gravam em `users.idioma` (migration 172). O bot
+-- seletor do site. Os dois gravam em `users.idioma` (migration 178). O bot
 -- grava pelo servidor; o site, por esta função.
 --
 -- Função, e não UPDATE direto do navegador, pelo mesmo motivo do fuso: o valor

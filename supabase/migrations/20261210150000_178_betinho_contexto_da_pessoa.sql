@@ -1,5 +1,5 @@
 -- ============================================================================
--- 172 — o Betinho sabe em que idioma e em que relógio falar com a pessoa
+-- 178 — o Betinho sabe em que idioma e em que relógio falar com a pessoa
 -- ============================================================================
 -- Spec na issue #620, ticket #621.
 --
