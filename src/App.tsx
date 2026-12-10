@@ -53,6 +53,7 @@ const Picks = lazyWithRetry(() => import("./pages/Picks"));
 const NBADashboard = lazyWithRetry(() => import("./pages/NBADashboard"));
 const Betinho = lazyWithRetry(() => import("./pages/Betinho"));
 const Onboarding = lazyWithRetry(() => import("./pages/Onboarding"));
+const AceiteDosTermos = lazyWithRetry(() => import("./pages/AceiteDosTermos"));
 const Inicio = lazyWithRetry(() => import("./pages/Inicio"));
 const DashboardTest = lazyWithRetry(() => import("./pages/DashboardTest"));
 const Bets = lazyWithRetry(() => import("./pages/Bets"));
@@ -174,6 +175,14 @@ const App = () => (
                 requireAuth={false} o expulsaria pro /onboarding antes de
                 rodar a própria lógica (criar linha na users, redirect). */}
             <Route path="/auth/callback" element={<AuthCallback />} />
+            {/* Aceite dos termos de quem ganhou conta pelo Google sem passar
+                pela caixa do cadastro (#607). Sob /auth de propósito: fica
+                fora da pesquisa de perfil, como as outras telas de entrada. */}
+            <Route path="/auth/aceite" element={
+              <ProtectedRoute>
+                <AceiteDosTermos />
+              </ProtectedRoute>
+            } />
             <Route path="/onboarding" element={
               <ProtectedRoute>
                 <Onboarding />
