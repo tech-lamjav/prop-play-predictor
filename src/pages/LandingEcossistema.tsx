@@ -3,6 +3,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { Camera, Crown, CheckCircle2, XCircle, ArrowRight, ArrowDown, Lightbulb, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { usePostHog } from "@posthog/react";
+import { destinoDoCheckoutDoSite, hrefDoCheckoutDoSite } from "@/lib/checkout-da-lp";
 import { Seo } from "@/components/Seo";
 import { faqPageSchema, webSiteSchema, type FaqItem } from "@/lib/structured-data";
 import { getPlayerPhotoUrl, getTeamLogoUrl } from "@/utils/team-logos";
@@ -435,6 +437,18 @@ const LandingEcossistema = () => {
   const { t } = useTranslation(["planos", "comum"]);
   const navigate = useNavigate();
   const { user } = useAuth();
+  const posthog = usePostHog();
+
+  /**
+   * "3 dias grátis": cadastro (se precisar) e o checkout do Essencial com o
+   * teste, pelo mesmo caminho da LP de anúncio (#601). Antes ia ao /auth e
+   * parava no hub, sem nunca chegar ao teste.
+   */
+  const comecarTeste = (posicao: string) => {
+    posthog?.capture("site_cta_click", { pagina: "home", posicao, logado: !!user });
+    if (user) navigate(hrefDoCheckoutDoSite("home"));
+    else navigate("/auth", { state: { from: destinoDoCheckoutDoSite("home") } });
+  };
 
   const scrollToProduct = (id: string) => {
     document.getElementById(`produto-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -474,7 +488,7 @@ const LandingEcossistema = () => {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/auth")}
+              onClick={() => comecarTeste("nav")}
               className="inline-flex items-center h-10 px-3 sm:px-4 rounded-rebrand-md bg-amber text-white hover:bg-amber-2 font-bold text-sm shadow-sm transition-colors whitespace-nowrap"
             >
               {t("landing.nav.comecarGratis")}

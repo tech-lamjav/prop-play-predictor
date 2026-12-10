@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import FutebolLP from './FutebolLP';
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ navigate: vi.fn(), capture: vi.fn() }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -14,13 +14,13 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('@/hooks/use-scroll-depth-pixel', () => ({ useScrollDepthPixel: () => undefined }));
 vi.mock('@/components/Seo', () => ({ Seo: () => null }));
+vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: mocks.capture }) }));
 
-// A landing é de futebol: quem se cadastra por aqui termina no checkout do
-// teste de 3 dias (#577), e não no hub nem no produto com cadeado — desde o #573
-// abrir o futebol não libera nada. O recado de destino viaja na query, então ele
-// é parte da asserção.
+// A landing é de futebol: quem se cadastra por aqui cai no checkout do teste
+// de 3 dias pelo mesmo caminho da LP de anúncio (#601), e o onboarding vem
+// depois do pagamento. O destino viaja no endereço, então ele é parte da asserção.
 const RECADO = {
-  from: { pathname: '/onboarding', search: '?src=lp-futebol&return=%2Ffutebol%2Fassinar' },
+  from: { pathname: '/futebol/assinar', search: '?comecar=futebol-comecar' },
 };
 
 describe('FutebolLP — para onde o CTA manda', () => {
@@ -55,10 +55,24 @@ describe('FutebolLP — para onde o CTA manda', () => {
     });
     expect(ctas).toHaveLength(3);
 
+    const posicoes: unknown[] = [];
     for (const cta of ctas) {
       mocks.navigate.mockReset();
+      mocks.capture.mockReset();
       await userEvent.click(cta);
       expect(mocks.navigate).toHaveBeenCalledWith('/auth', { state: RECADO });
+      posicoes.push(mocks.capture.mock.calls[0]?.[1]?.posicao);
     }
+    // Cada clique grava a página e a posição.
+    expect(posicoes).toEqual(['nav', 'hero', 'final']);
+  });
+
+  it('não promete "segue free" a quem cancela no teste', () => {
+    render(
+      <MemoryRouter>
+        <FutebolLP />
+      </MemoryRouter>,
+    );
+    expect(document.body).not.toHaveTextContent(/segue free/i);
   });
 });
