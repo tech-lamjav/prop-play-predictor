@@ -1,4 +1,5 @@
 import { Seo } from "@/components/Seo";
+import { VERSAO_DOS_TERMOS } from "@/lib/aceite-dos-termos";
 
 /**
  * Página pública (sem auth) com os Termos de Uso e a Política de Privacidade
@@ -11,7 +12,14 @@ import { Seo } from "@/components/Seo";
  */
 const CONTATO_LGPD = "contato@smartbetting.app"; // TODO: confirmar e-mail de privacidade/LGPD (doc veio em branco)
 
-const ULTIMA_ATUALIZACAO = "23 de março de 2026";
+// A data mostrada É a versão que fica gravada no aceite do cadastro (#604):
+// as duas saem da mesma constante para não poderem discordar.
+const ULTIMA_ATUALIZACAO = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+}).format(new Date(`${VERSAO_DOS_TERMOS}T00:00:00Z`));
 
 type Block = { sub?: string; label?: string; p?: string };
 type Section = { divider?: string; n?: string; title?: string; blocks: Block[] };
