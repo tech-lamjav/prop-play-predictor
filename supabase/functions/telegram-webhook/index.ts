@@ -680,7 +680,7 @@ serve(async (req) => {
                 mensagens(contexto.idioma).registro.falhaAoRegistrar,
               );
             } else {
-              const streakLine = await receiptStreakLineFor(supabase, user.id); // item 18 (flag-gated)
+              const streakLine = await receiptStreakLineFor(supabase, user.id, contexto); // item 18 (flag-gated)
               await sendTelegramMessage(
                 chatId,
                 pickReceiptHtml(pick, stake, streakLine, contexto),

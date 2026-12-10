@@ -116,6 +116,25 @@ export function descricaoDoPick(
   }, idioma);
 }
 
+/**
+ * O nome de mercado GRAVADO (canônico, em português) lido em espanhol. Serve
+ * ao "melhor mercado" do resumo semanal (#629). Fora da lista, vai como está.
+ */
+const MERCADO_EM_ESPANHOL: Readonly<Record<string, string>> = {
+  "money line": "Money Line",
+  "over/under": "Más/Menos",
+  "handicap": "Hándicap",
+  "ambas marcam": "Ambos equipos marcan",
+  "dupla chance": "Doble oportunidad",
+  "multipla": "Combinada",
+};
+
+export function mercadoNoIdioma(mercado: string, idioma: Idioma): string {
+  if (idioma !== "es") return mercado;
+  const chave = mercado.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return MERCADO_EM_ESPANHOL[chave] ?? mercado;
+}
+
 /** A faixa do Score, que o banco devolve em português, no idioma de quem lê. */
 const FAIXA_EM_ESPANHOL: Readonly<Record<string, string>> = {
   alta: "Alta",
@@ -125,6 +144,6 @@ const FAIXA_EM_ESPANHOL: Readonly<Record<string, string>> = {
 
 export function faixaNoIdioma(faixa: string, idioma: Idioma): string {
   if (idioma !== "es") return faixa;
-  const chave = faixa.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const chave = faixa.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   return FAIXA_EM_ESPANHOL[chave] ?? faixa;
 }

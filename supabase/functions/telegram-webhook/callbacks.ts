@@ -27,6 +27,7 @@ import { receiptStreakLineFor } from "../shared/streak.ts";
 import { carregarContexto, resolverContexto } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
 import { dinheiro } from "../shared/formato-da-pessoa.ts";
+import { noIdioma } from "../shared/link-no-idioma.ts";
 import { descricaoDoPick } from "../shared/rotulo-do-palpite.ts";
 import { baseDaAposta } from "./recibo.ts";
 import { tecladoSoDeLiquidar } from "./keyboards.ts";
@@ -143,18 +144,15 @@ async function handleCallbackQuery(
       message_id: messageId,
       reply_markup: {
         inline_keyboard: [[{
-          text: "Ver minha banca",
-          url: BETS_DASHBOARD_URL,
+          text: mensagens(contexto.idioma).resumo.botaoVerBanca,
+          url: noIdioma(BETS_DASHBOARD_URL, contexto.idioma),
         }]],
       },
     });
-    await answerCallbackQuery(
-      cq.id,
-      "Ok, sem mais resumos semanais. Pra voltar: /resumo",
-    );
+    await answerCallbackQuery(cq.id, mensagens(contexto.idioma).resumo.silenciado);
     await trackEvent(
       "weekly_summary_muted",
-      { via: "button", channel: "telegram" },
+      { via: "button", channel: "telegram", idioma: contexto.idioma },
       user.id,
       traceId,
     ).catch(() => {});
@@ -363,7 +361,7 @@ async function handleCallbackQuery(
       );
       return ok("stk: insert failed");
     }
-    const streakLine = await receiptStreakLineFor(supabase, user.id); // item 18 (flag-gated)
+    const streakLine = await receiptStreakLineFor(supabase, user.id, contexto); // item 18 (flag-gated)
     await editSettledMessage(
       chatId,
       messageId,

@@ -15,7 +15,7 @@ fraco = silêncio; usuário que ignora = para de receber.
 | 4a | **Registrar aposta** (botão "📋 Registrar" no daily #4) | Usuário toca no botão de um pick | Reativa (resposta ao toque): pergunta o valor por botões [1 unidade][½ unidade][Outro valor]; "Outro valor" = force_reply amarrado. Registra a aposta pendente → entra no loop da auto-liquidação (#1) | Reativa — só responde ao toque | n/a |
 | 5 | **Confirmação de aposta registrada** | Usuário mandou print/texto | Imediato (resposta ao registro) | Reativa — só responde ao que o usuário fez | n/a |
 | 6 | **Aviso de kickoff do bolão** (só pro DONO do bolão) | Jogo da Copa começando | No minuto do kickoff (:00/:30) | 1 por jogo por bolão | opt-in explícito do dono |
-| 10 | **"📊 Seus últimos 7 dias"** (resumo semanal · item 04) | Cron semanal | **Segunda 9h30 BRT** (antes do daily das 10h — narrativa passado→futuro), 1x/semana — e SÓ pra quem teve **≥2 apostas liquidadas** nos últimos 7 dias (rolling). Sem apostas = sem mensagem. Faixa por resultado (positiva/neutra/negativa); lidera por resultado+ROI, SEM taxa de acerto | 1×/semana por usuário (idempotência `weekly_summary_sent_at`, gap ~6d) | Botão "Silenciar resumo" na própria DM · `/resumo` reativa |
+| 10 | **"📊 Seus últimos 7 dias"** (resumo semanal · item 04) | Cron de meia em meia hora, dom–ter UTC (#629; migration 181 aplicada à mão) | **Segunda 9h30 do relógio de cada pessoa** (antes do daily das 10h locais — narrativa passado→futuro; rodada atrasada entrega até 12h29), 1x/semana — e SÓ pra quem teve **≥2 apostas liquidadas** nos últimos 7 dias (rolling). Sem apostas = sem mensagem. Faixa por resultado (positiva/neutra/negativa); lidera por resultado+ROI, SEM taxa de acerto | 1×/semana por usuário (idempotência `weekly_summary_sent_at`, gap ~6d) | Botão "Silenciar resumo" na própria DM · `/resumo` reativa |
 
 ## One-shot (1x por usuário PRA SEMPRE — a #7 e a #8 no braço, a #12 no cron)
 
@@ -93,6 +93,7 @@ fuso ou moeda por conta própria.
 | Liquidação (#1, #2, #3): fechada, digest, "como foi?", genérica, Corrigir, Parar lembretes e o recibo do Green/Red | ✅ #626 | genérica só entre 09h e 23h locais |
 | Alerta de oportunidade publicada ("⚽ Nova oportunidade") e o Registrar dele | ✅ #627 | hora do jogo, "hoje" e "amanhã" no fuso da pessoa |
 | Diário de oportunidades (#4) | ✅ #628 | 10h locais, jogos do dia local, trava de 1 envio por dia local |
+| Resumo semanal (#10) e a linha da sequência (recibo e resumo) | ✅ #629 | segunda 9h30 locais; o dia da sequência é o local |
 
 - **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
   espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O

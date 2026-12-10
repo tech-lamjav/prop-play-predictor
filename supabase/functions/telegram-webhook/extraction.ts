@@ -1139,7 +1139,7 @@ async function processMessage(
 
       console.log("bet_sending_confirmation", { message_id: messageId, bet_id: bet.id, chat_id: chatId })
       // item 18: milestone da sequência de disciplina no recibo (flag-gated)
-      const streakLine = await receiptStreakLineFor(supabase, userId)
+      const streakLine = await receiptStreakLineFor(supabase, userId, contexto)
       if (streakLine) {
         await trackEvent("streak_milestone", { line: streakLine, channel: "telegram" }, userId, traceId).catch(() => {})
       }
