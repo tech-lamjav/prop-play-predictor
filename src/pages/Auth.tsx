@@ -13,7 +13,7 @@ import { toast } from "@/hooks/use-toast";
 import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
 import { getRedirectTarget, resolveHomePath } from "@/lib/post-login";
 import { CampoDeSenha } from "@/components/CampoDeSenha";
-import { DDIS, ddiDoPais } from "@/config/paises";
+import { DDIS, ddiDoPais, paisPorCodigo } from "@/config/paises";
 import { paisDoFuso } from "@/config/pais-do-fuso";
 import { SeletorDePais } from "@/components/SeletorDePais";
 import { BandeiraDoPais } from "@/components/BandeiraDoPais";
@@ -56,10 +56,16 @@ const Auth = () => {
    * lançamento quer alcançar. Por que o fuso e não a lógica de IP que já está
    * em produção: ver `pais-do-fuso.ts`.
    */
-  // Inicializador preguiçoso: lê o fuso uma vez, na montagem, e não a cada
-  // repintura.
-  const [pais, setPais] = useState(paisDoFuso);
-  const [phoneCountryCode, setPhoneCountryCode] = useState(() => ddiDoPais(paisDoFuso()));
+  // Quem chega de uma LP de anúncio traz o país do mercado dela (#598): o
+  // anúncio da Colômbia abre com a Colômbia marcada, mesmo num navegador com
+  // outro fuso. Continua sendo só sugestão, a pessoa pode trocar.
+  // Inicializador preguiçoso: lê uma vez, na montagem, e não a cada repintura.
+  const [paisInicial] = useState(() => {
+    const sugerido = (location.state as { pais?: unknown } | null)?.pais;
+    return typeof sugerido === "string" && paisPorCodigo(sugerido) ? sugerido : paisDoFuso();
+  });
+  const [pais, setPais] = useState(paisInicial);
+  const [phoneCountryCode, setPhoneCountryCode] = useState(() => ddiDoPais(paisInicial));
   const [phoneNumber, setPhoneNumber] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   // O aceite dos termos (#604): a caixa do cadastro por e-mail. Desmarcada
