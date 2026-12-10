@@ -14,13 +14,13 @@ import { FILTROS_POR_JOGO } from "./lp-provas";
  */
 export function LpNumeros() {
   const { t } = useTranslation("lp");
-  const { data: numeros, isLoading } = useNumerosDaLp();
+  const { data: numeros } = useNumerosDaLp();
   // Ponto de milhar nos dois mercados (Brasil e Colômbia escrevem 5.949). O
   // Intl em espanhol não agrupa número de 4 dígitos e escreveria "5949".
   const formatar = (n: number) => new Intl.NumberFormat("pt-BR").format(n);
 
-  // Carregando: reserva a altura da faixa para a página não pular.
-  if (isLoading) return <div className="bg-forest h-[180px] lg:h-[120px]" aria-hidden />;
+  // Enquanto carrega, ou se o banco não responder, a faixa não aparece: nada
+  // de bloco vazio nem de número velho no lugar.
   if (!numeros) return null;
 
   const itens = [
