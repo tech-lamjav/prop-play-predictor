@@ -296,7 +296,7 @@ export const DOCUMENTO_PT: DocumentoLegal = {
       titulo: 'Disposições Gerais',
       blocos: [
         { p: 'A SMARTBETTING não aceita materiais ou ideias enviados sem solicitação prévia e não se responsabiliza por eventuais semelhanças com eles. Se qualquer cláusula deste Termo for considerada inválida, o restante permanece em pleno vigor. Deixar de aplicar uma cláusula em um caso específico não representa renúncia ao direito correspondente.' },
-        { p: 'O envio de mensagens de marketing e promoções da SMARTBETTING ou de seus parceiros depende de consentimento específico do usuário, separado do aceite deste Termo. Esse consentimento é opcional, não condiciona o uso da plataforma e pode ser revogado a qualquer momento, pelo link de descadastro das mensagens ou pelo e-mail tecnologia@smartbetting.app.' },
+        { p: 'O envio de mensagens de marketing e promoções da SMARTBETTING ou de seus parceiros depende de consentimento específico do usuário, separado do aceite deste Termo. Esse consentimento é opcional, não condiciona o uso da plataforma e pode ser revogado a qualquer momento por solicitação ao e-mail tecnologia@smartbetting.app.' },
         { p: 'Este Termo é regido pela legislação brasileira. Fica eleito o foro da comarca de Londrina – PR, Brasil, para dirimir quaisquer controvérsias decorrentes deste Termo, ressalvado o direito do Usuário consumidor de demandar no foro de seu domicílio ou perante as autoridades de proteção ao consumidor e de dados de seu país, quando a legislação aplicável assim lhe garantir.' },
       ],
     },

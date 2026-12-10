@@ -279,7 +279,7 @@ export const DOCUMENTO_ES: DocumentoLegal = {
       titulo: 'Disposiciones generales',
       blocos: [
         { p: 'SMARTBETTING no acepta materiales ni ideas enviados sin solicitud previa y no se responsabiliza por eventuales similitudes con ellos. Si cualquier cláusula de estos Términos se considera inválida, el resto permanece en pleno vigor. No aplicar una cláusula en un caso específico no representa renuncia al derecho correspondiente.' },
-        { p: 'El envío de mensajes de marketing y promociones de SMARTBETTING o de sus socios depende de un consentimiento específico del usuario, separado de la aceptación de estos Términos. Este consentimiento es opcional, no condiciona el uso de la plataforma y puede revocarse en cualquier momento, mediante el enlace para darse de baja de los mensajes o por el correo electrónico tecnologia@smartbetting.app.' },
+        { p: 'El envío de mensajes de marketing y promociones de SMARTBETTING o de sus socios depende de un consentimiento específico del usuario, separado de la aceptación de estos Términos. Este consentimiento es opcional, no condiciona el uso de la plataforma y puede revocarse en cualquier momento mediante solicitud al correo electrónico tecnologia@smartbetting.app.' },
         { p: 'Estos Términos se rigen por la legislación brasileña. Se elige el foro de la comarca de Londrina – PR, Brasil, para resolver cualquier controversia derivada de estos Términos, sin perjuicio del derecho del Usuario consumidor de demandar en el foro de su domicilio o ante las autoridades de protección al consumidor y de datos de su país, cuando la legislación aplicable así lo garantice.' },
       ],
     },
