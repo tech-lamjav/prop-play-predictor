@@ -278,3 +278,53 @@ describe('LP · teste, preço, FAQ e fechamento (#599)', () => {
     }
   });
 });
+
+describe('LP · produto, prova real e quem está por trás (#600)', () => {
+  it('a faixa de números mostra os dados do mart e a data da consulta', async () => {
+    abrir('br-dados');
+    const fonte = await screen.findByTestId('lp-numeros-fonte');
+    expect(fonte).toHaveTextContent('consultados em julho de 2026');
+    expect(screen.getByText('5.949')).toBeInTheDocument();
+    expect(screen.getByText('1.347')).toBeInTheDocument();
+  });
+
+  it('o produto aparece com a foto do celular e os cards com dados de exemplo', async () => {
+    abrir('br-dados');
+    const foto = await screen.findByRole('img', { name: /celular com a tela de análise/i });
+    expect(foto).toHaveAttribute('loading', 'lazy');
+    expect(foto).toHaveAttribute('width');
+    expect(screen.getByText('Quantos dados concordam')).toBeInTheDocument();
+    expect(screen.getByText('Alertas no Telegram')).toBeInTheDocument();
+  });
+
+  it('a prova real vem com a ressalva e sem o nome da casa de aposta', async () => {
+    abrir('br-dados');
+    const bilhete = await screen.findByTestId('lp-bilhete-real');
+    expect(bilhete).toHaveTextContent('Espanha');
+    expect(bilhete).toHaveTextContent('80');
+    expect(bilhete).not.toHaveTextContent(/betano|kto/i);
+    expect(screen.getByTestId('lp-prova-ressalva')).toHaveTextContent('não publica taxa de acerto');
+  });
+
+  it('quem está por trás tem WhatsApp e e-mail do time, sem razão social nem CNPJ', async () => {
+    abrir('br-dados');
+    const contato = await screen.findByTestId('lp-quem-contato');
+    expect(within(contato).getByRole('link', { name: /whatsapp/i })).toHaveAttribute(
+      'href',
+      expect.stringContaining('wa.me/'),
+    );
+    expect(within(contato).getByRole('link', { name: /e-mail/i })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/),
+    );
+    expect(document.body).not.toHaveTextContent(/lamjav|cnpj/i);
+  });
+
+  it('em espanhol, a prova e o contato falam espanhol', async () => {
+    abrir('co-dados');
+    expect(await screen.findByTestId('lp-bilhete-real')).toHaveTextContent('España');
+    expect(screen.getByText('5.949')).toBeInTheDocument();
+    expect(screen.getByTestId('lp-prova-ressalva')).toHaveTextContent('No publicamos tasa de acierto');
+    expect(screen.getByText('Quién está detrás')).toBeInTheDocument();
+  });
+});

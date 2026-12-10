@@ -149,5 +149,78 @@
     "titulo": "Entre no próximo jogo <0>com o dado na mão</0>",
     "fotoAlt": "Bola no gramado com os refletores do estádio ao fundo",
     "marca": "Smart Betting"
+  },
+  "numeros": {
+    "jogos": "jogos analisados",
+    "campeonatos": "campeonatos",
+    "oportunidades": "oportunidades publicadas",
+    "filtros": "filtros por jogo",
+    "fonte": "Números da plataforma, consultados em {{data}}."
+  },
+  "produto": {
+    "eyebrow": "O que tem dentro",
+    "titulo": "A análise que você faria <0>em 8 abas</0>, numa tela só",
+    "fotoAlt": "Celular com a tela de análise de um jogo na Smart Betting",
+    "fotoTag": "tela real da plataforma",
+    "exemplo": "dados de exemplo",
+    "filtros": {
+      "rotulo": "Os 10 filtros · Time A × Time B",
+      "aFavor": "{{n}} apontam pro mesmo lado",
+      "contra": "{{n}} contra",
+      "titulo": "Quantos dados concordam",
+      "texto": "Uma estatística sozinha conta qualquer história. Aqui você vê quantos sinais apontam juntos."
+    },
+    "valor": {
+      "chance": "Chance estimada",
+      "odd": "O que a odd embute",
+      "titulo": "Onde a odd paga mais do que o risco",
+      "texto": "A diferença é o valor, ranqueada por um Score de 0 a 100."
+    },
+    "odds": {
+      "casa": "Casa {{n}}",
+      "titulo": "Odds comparadas",
+      "texto": "As principais casas, lado a lado."
+    },
+    "alertas": {
+      "mensagem": "Nova oportunidade · Score 71",
+      "resposta": "ver o porquê",
+      "titulo": "Alertas no Telegram",
+      "texto": "A oportunidade chega até você."
+    }
+  },
+  "prova": {
+    "eyebrow": "Prova real",
+    "titulo": "Uma oportunidade <0>publicada e liquidada</0>",
+    "lede": "Os campos exatamente como estavam na plataforma no dia, incluindo o Score que o sistema deu na época.",
+    "ressalva": "Um exemplo não é média. A gente não publica taxa de acerto, e no mesmo período existem oportunidades de Score alto que não bateram. Conteúdo analítico, não é recomendação de aposta.",
+    "bilhete": {
+      "competicao": "Copa do Mundo",
+      "mercado": "Resultado do jogo",
+      "casa": "Espanha",
+      "fora": "Bélgica",
+      "bateu": "Bateu · terminou {{placar}}",
+      "score": "Score",
+      "chance": "Chance",
+      "odd": "Odd",
+      "casas": "Casas"
+    }
+  },
+  "quem": {
+    "eyebrow": "Quem está por trás",
+    "titulo": "Uma empresa de tecnologia, <0>não uma casa de apostas</0>",
+    "time": {
+      "titulo": "Um time que responde",
+      "texto": "Fale direto com quem faz a plataforma:",
+      "whatsapp": "WhatsApp",
+      "email": "E-mail"
+    },
+    "nunca": {
+      "titulo": "O que você nunca vai ver aqui",
+      "texto": "Promessa de ganho, entrada pra copiar às cegas, taxa de acerto de marketing, depoimento inventado."
+    },
+    "sempre": {
+      "titulo": "O que você sempre vai ter",
+      "texto": "O dado na frente, o porquê de cada oportunidade e a decisão na sua mão."
+    }
   }
 }
