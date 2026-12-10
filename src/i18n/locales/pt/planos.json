@@ -2,7 +2,7 @@
   "landing": {
     "nav": {
       "acessar": "Acessar",
-      "comecarGratis": "Começar Grátis"
+      "comecarGratis": "3 dias grátis"
     },
     "hero": {
       "etiqueta": "Smart Betting · O ecossistema",
@@ -93,7 +93,7 @@
       },
       "gratis": {
         "pergunta": "O que é grátis?",
-        "resposta": "Todos os produtos têm porta de entrada grátis: na análise NBA, dashboards de jogadores liberados sem login; no Betinho, 3 registros por dia; no Bolão, tudo grátis até 20 pessoas. Os detalhes estão na página de cada um."
+        "resposta": "No Futebol, 3 dias grátis no plano Essencial: você cadastra o cartão, usa tudo e só é cobrado no fim do teste se não cancelar. Cancelando antes, não paga nada. Na análise NBA, os dashboards de jogadores são liberados sem login; no Betinho, são 3 registros por dia sem pagar."
       },
       "tudoJunto": {
         "pergunta": "Preciso assinar tudo junto?",

@@ -5,7 +5,9 @@ import {
   destinoDoCheckoutDaLp,
   guardarOrigemDoCheckout,
   hrefDoCheckoutDaLp,
+  hrefDoCheckoutDoSite,
   lpDoEndereco,
+  origemDoSiteDoEndereco,
   PAIS_DO_MERCADO,
 } from './checkout-da-lp';
 
@@ -27,16 +29,24 @@ describe('da LP ao checkout do Essencial (#598)', () => {
     expect(lpDoEndereco(null)).toBeNull();
   });
 
-  it('a origem guardada é lida uma vez só', () => {
-    guardarOrigemDoCheckout('br-dados');
-    expect(consumirOrigemDoCheckout()?.slug).toBe('br-dados');
+  it('a origem guardada é lida uma vez só, já como a etiqueta do onboarding', () => {
+    guardarOrigemDoCheckout({ lp: 'br-dados' });
+    expect(consumirOrigemDoCheckout()).toBe('lp-futebol');
     expect(consumirOrigemDoCheckout()).toBeNull();
+    guardarOrigemDoCheckout({ site: 'home' });
+    expect(consumirOrigemDoCheckout()).toBe('site-futebol');
   });
 
-  it('quem veio da LP passa pelo onboarding antes do produto', () => {
-    expect(destinoDepoisDoCheckout(true)).toBe(
+  it('o CTA de teste do site usa o mesmo checkout, com a página no endereço (#601)', () => {
+    expect(hrefDoCheckoutDoSite('home')).toBe('/futebol/assinar?comecar=home');
+    expect(origemDoSiteDoEndereco('futebol-comecar')).toBe('futebol-comecar');
+    expect(origemDoSiteDoEndereco('qualquer')).toBeNull();
+  });
+
+  it('quem veio da LP ou do site passa pelo onboarding antes do produto', () => {
+    expect(destinoDepoisDoCheckout('lp-futebol')).toBe(
       '/onboarding?src=lp-futebol&return=%2Ffutebol%2Foportunidades',
     );
-    expect(destinoDepoisDoCheckout(false)).toBe('/futebol/oportunidades');
+    expect(destinoDepoisDoCheckout(null)).toBe('/futebol/oportunidades');
   });
 });

@@ -117,6 +117,36 @@ describe('/futebol/assinar vindo da LP (#598)', () => {
     expect(mocks.criarCheckout).not.toHaveBeenCalled();
   });
 
+  it('o CTA de teste do site abre o checkout sozinho, sem impor país (#601)', async () => {
+    abrir('/futebol/assinar?comecar=home');
+    await waitFor(() => expect(mocks.irAoCheckout).toHaveBeenCalled());
+    expect(mocks.garantirPais).not.toHaveBeenCalled();
+    expect(mocks.capture).toHaveBeenCalledWith('site_checkout_iniciado', { pagina: 'home', com_teste: true });
+    expect(sessionStorage.getItem('sb_lp_checkout')).toBe('site:home');
+  });
+
+  it('sem conta, o CTA do site manda ao cadastro e volta ao checkout', async () => {
+    mocks.user = null;
+    abrir('/futebol/assinar?comecar=futebol-comecar');
+    screen.getByRole('button', { name: /criar conta/i }).click();
+    expect(mocks.navigate).toHaveBeenCalledWith('/auth', {
+      state: { from: { pathname: '/futebol/assinar', search: '?comecar=futebol-comecar' } },
+    });
+  });
+
+  it('pago, quem veio do site vai ao onboarding com a etiqueta do site', async () => {
+    sessionStorage.setItem('sb_lp_checkout', 'site:home');
+    mocks.verificar.mockResolvedValue({ verified: true, status: 'complete' });
+    abrir('/futebol/assinar?success=true&session_id=cs_1');
+    await waitFor(
+      () =>
+        expect(mocks.navigate).toHaveBeenCalledWith(
+          '/onboarding?src=site-futebol&return=%2Ffutebol%2Foportunidades',
+        ),
+      { timeout: 3000 },
+    );
+  });
+
   it('pago, quem veio da LP vai ao onboarding e depois ao produto', async () => {
     sessionStorage.setItem('sb_lp_checkout', 'co-dados');
     mocks.verificar.mockResolvedValue({ verified: true, status: 'complete' });

@@ -1083,7 +1083,7 @@
       "dicaP": "Vocês dão dica de aposta?",
       "dicaR": "A gente mapeia onde a odd paga mais do que o risco e mostra com o porquê do lado. O que não fazemos é mandar 'entrada garantida' nem dizer quanto apostar. Quem bate o martelo é você.",
       "gratisP": "É grátis pra testar?",
-      "gratisR": "São 3 dias de Premium completo. Você cadastra o cartão, e a cobrança só vem no fim do teste — cancelando antes, não paga nada e segue free: você continua vendo o Score, a leitura do jogo, a classificação e os times — só o pick de valor de cada oportunidade fica bloqueado.",
+      "gratisR": "São 3 dias do plano Essencial completo. Você cadastra o cartão, te avisamos no Telegram 1 dia antes de cobrar, e a cobrança só vem no fim do teste. Cancelando antes, não paga nada, e o acesso vai até o fim dos 3 dias.",
       "estatisticaP": "Preciso entender de estatística?",
       "estatisticaR": "Não. Cada oportunidade vem mastigada: o lado, a odd, a chance estimada e o porquê. O Score (0–100) resume o quanto dá pra confiar naquela aposta.",
       "dadosP": "De onde vêm os dados?",
@@ -1093,7 +1093,7 @@
     },
     "final": {
       "titulo": "Testa 3 dias grátis.",
-      "descricao": "Premium completo. Cancelou antes da cobrança, segue free com a análise toda — só o pick de valor é que fica pra quem assina.",
+      "descricao": "Plano Essencial completo. Cancelou antes da cobrança, não paga nada: o acesso vai até o fim dos 3 dias.",
       "ctaComecar": "Começar grátis",
       "ctaEspiar": "Espiar sem login"
     }

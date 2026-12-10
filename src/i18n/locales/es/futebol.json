@@ -1083,7 +1083,7 @@
       "dicaP": "¿Dan pronósticos de apuestas?",
       "dicaR": "Mapeamos dónde la cuota paga más que el riesgo y lo mostramos con el porqué al lado. Lo que no hacemos es mandar \"entrada garantizada\" ni decir cuánto apostar. La decisión es tuya.",
       "gratisP": "¿Es gratis para probar?",
-      "gratisR": "Son 3 días de Premium completo. Registras la tarjeta, y el cobro llega solo al final de la prueba — si cancelas antes, no pagas nada y sigues gratis: continúas viendo el Score, la lectura del partido, la clasificación y los equipos — solo el pick de valor de cada oportunidad queda bloqueado.",
+      "gratisR": "Son 3 días del Plan Esencial completo. Registras la tarjeta, te avisamos por Telegram 1 día antes de cobrar, y el cobro llega solo al final de la prueba. Si cancelas antes, no pagas nada, y el acceso sigue hasta el final de los 3 días.",
       "estatisticaP": "¿Necesito entender de estadística?",
       "estatisticaR": "No. Cada oportunidad viene masticada: el lado, la cuota, la probabilidad estimada y el porqué. El Score (0–100) resume cuánto se puede confiar en esa apuesta.",
       "dadosP": "¿De dónde vienen los datos?",
@@ -1093,7 +1093,7 @@
     },
     "final": {
       "titulo": "Prueba 3 días gratis.",
-      "descricao": "Premium completo. Si cancelas antes del cobro, sigues gratis con todo el análisis — solo el pick de valor queda para quien se suscribe.",
+      "descricao": "Plan Esencial completo. Si cancelas antes del cobro, no pagas nada: el acceso sigue hasta el final de los 3 días.",
       "ctaComecar": "Empezar gratis",
       "ctaEspiar": "Echar un vistazo sin cuenta"
     }

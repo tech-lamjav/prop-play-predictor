@@ -19,8 +19,10 @@ import {
   consumirOrigemDoCheckout,
   destinoDepoisDoCheckout,
   destinoDoCheckoutDaLp,
+  destinoDoCheckoutDoSite,
   guardarOrigemDoCheckout,
   lpDoEndereco,
+  origemDoSiteDoEndereco,
   PAIS_DO_MERCADO,
 } from '@/lib/checkout-da-lp';
 
@@ -57,6 +59,8 @@ export default function FutebolAssinar() {
   const posthog = usePostHog();
   // Veio do CTA de uma LP de anúncio (#598): o checkout abre sozinho.
   const lp = lpDoEndereco(searchParams.get('lp'));
+  // Ou do CTA de teste da "/" ou da /futebol/comecar (#601): mesmo caminho.
+  const site = lp ? null : origemDoSiteDoEndereco(searchParams.get('comecar'));
   const checkoutDaLpIniciado = useRef(false);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -84,8 +88,8 @@ export default function FutebolAssinar() {
           await refetchAccess();
           toast({ title: t('assinar.toast.ativaTitulo'), description: t('assinar.toast.ativaTexto') });
           // Quem veio da LP ainda passa pelo onboarding antes do produto (#598).
-          const veioDaLp = !!consumirOrigemDoCheckout();
-          setTimeout(() => navigate(destinoDepoisDoCheckout(veioDaLp)), 1200);
+          const origem = consumirOrigemDoCheckout();
+          setTimeout(() => navigate(destinoDepoisDoCheckout(origem)), 1200);
           return;
         }
       } catch (err) {
@@ -122,7 +126,9 @@ export default function FutebolAssinar() {
       navigate('/auth', {
         state: lp
           ? { from: destinoDoCheckoutDaLp(lp.slug), pais: PAIS_DO_MERCADO[lp.mercado] }
-          : { from: { pathname: '/futebol/assinar' } },
+          : site
+            ? { from: destinoDoCheckoutDoSite(site) }
+            : { from: { pathname: '/futebol/assinar' } },
       });
       return;
     }
@@ -144,11 +150,17 @@ export default function FutebolAssinar() {
         // A moeda sai do país da conta. O mercado só preenche quem ainda não
         // tem país; quem declarou um fica com ele (#591).
         await garantirPaisDaConta(createClient(), PAIS_DO_MERCADO[lp.mercado]);
-        guardarOrigemDoCheckout(lp.slug);
+        guardarOrigemDoCheckout({ lp: lp.slug });
         posthog?.capture('lp_checkout_iniciado', {
           slug: lp.slug,
           mercado: lp.mercado,
           headline: lp.headline,
+          com_teste: access?.teste_disponivel === true,
+        });
+      } else if (site) {
+        guardarOrigemDoCheckout({ site });
+        posthog?.capture('site_checkout_iniciado', {
+          pagina: site,
           com_teste: access?.teste_disponivel === true,
         });
       }
@@ -172,7 +184,7 @@ export default function FutebolAssinar() {
   // Da LP, o clique no CTA já foi a decisão: abre o checkout assim que se sabe
   // quem é a conta e se ela ainda tem direito ao teste. Uma vez só; quem volta
   // do Stripe cancelando cai na página normal (a volta não traz o `lp`).
-  const esperandoCheckoutDaLp = !!lp && !!user && !success && !canceled && !jaAssina;
+  const esperandoCheckoutDaLp = (!!lp || !!site) && !!user && !success && !canceled && !jaAssina;
   useEffect(() => {
     if (!esperandoCheckoutDaLp || authLoading || access === undefined) return;
     if (checkoutDaLpIniciado.current) return;
