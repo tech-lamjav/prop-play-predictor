@@ -3,8 +3,16 @@
 // ============================================================
 // Extraído de index.ts na Onda 3 (move-only) pra ser testável no CI
 // (supabase/functions/tests/weekly.test.ts). Sem side effects.
+//
+// #629: texto pelo catálogo do idioma (área `resumo`), valores na moeda da
+// pessoa e unidades no separador decimal dela. Sem contexto, sai como antes.
 import { esc } from "../shared/format.ts";
 import { weeklyStreakLine } from "../shared/streak.ts";
+import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
+import { dinheiro } from "../shared/formato-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+import { localeDaMoeda } from "../shared/paises.ts";
+import { mercadoNoIdioma } from "../shared/rotulo-do-palpite.ts";
 
 // thresholds da faixa: com unidade, em u; sem unidade, em ROI
 const POS_U = 0.5, NEG_U = -1.0;
@@ -25,8 +33,15 @@ export interface WeeklyCandidate {
 }
 
 const sign = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "");
-const moneyAbs = (v: number) => `R$ ${Math.abs(v).toFixed(2).replace(".", ",")}`;
-const unitAbs = (v: number) => `${Math.abs(v).toFixed(1).replace(".", ",")}u`;
+const moneyAbs = (v: number, contexto: ContextoDaPessoa) =>
+  dinheiro(Math.round(Math.abs(v) * 100) / 100, contexto);
+const unitAbs = (v: number, contexto: ContextoDaPessoa) =>
+  `${
+    new Intl.NumberFormat(localeDaMoeda(contexto.moeda), {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    }).format(Math.abs(v))
+  }u`;
 const pctAbs = (v: number) => `${Math.abs(v * 100).toFixed(0)}%`;
 
 export function pickTier(profit: number, roi: number, unitRs: number | null): Tier {
@@ -41,49 +56,54 @@ export function pickTier(profit: number, roi: number, unitRs: number | null): Ti
   return "neutral";
 }
 
-function resultLine(c: WeeklyCandidate, roi: number): string {
+function resultLine(c: WeeklyCandidate, roi: number, contexto: ContextoDaPessoa): string {
+  const r = mensagens(contexto.idioma).resumo;
   const p = c.total_profit;
   const sg = sign(p);
+  const valor = `${sg}${moneyAbs(p, contexto)}`;
+  const roiTxt = `${sg}${pctAbs(roi)}`;
   if (c.unit_value_rs && c.unit_value_rs > 0) {
-    return `Resultado: <b>${sg}${unitAbs(p / c.unit_value_rs)}</b> (${sg}${moneyAbs(p)}) · ROI <b>${sg}${pctAbs(roi)}</b>`;
+    return r.resultadoComUnidade({
+      unidades: `${sg}${unitAbs(p / c.unit_value_rs, contexto)}`,
+      valor,
+      roi: roiTxt,
+    });
   }
-  return `Resultado: <b>${sg}${moneyAbs(p)}</b> · ROI <b>${sg}${pctAbs(roi)}</b>`;
+  return r.resultado({ valor, roi: roiTxt });
 }
 
-export function buildMessage(c: WeeklyCandidate, tier: Tier, roi: number, streakDays: number | null = null): string {
-  const head = `📊 <b>Seus últimos 7 dias</b>`;
-  const mkt = c.best_market ? ` · melhor mercado: <b>${esc(c.best_market)}</b>` : "";
-  const vol = `${c.n_settled} apostas liquidadas`;
+export function buildMessage(
+  c: WeeklyCandidate,
+  tier: Tier,
+  roi: number,
+  streakDays: number | null = null,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): string {
+  const r = mensagens(contexto.idioma).resumo;
+  const mkt = c.best_market
+    ? r.melhorMercado({ mercado: esc(mercadoNoIdioma(c.best_market, contexto.idioma)) })
+    : "";
+  const vol = r.volume({ n: c.n_settled });
   // item 18: sequência só nas faixas positiva/neutra — na negativa NUNCA
   // (mesma régua do "melhor mercado": semana ruim não é hora de cutucar métrica)
-  const streak = tier === "negative" ? null : weeklyStreakLine(streakDays);
+  const streak = tier === "negative" ? null : weeklyStreakLine(streakDays, contexto.idioma);
 
-  if (tier === "positive") {
+  if (tier === "positive" || tier === "neutral") {
     return [
-      head,
-      resultLine(c, roi),
+      r.cabecalho,
+      resultLine(c, roi, contexto),
       `${vol}${mkt}`,
       ...(streak ? [streak] : []),
       "",
-      `Fechou no positivo. O que importa agora é entender <b>o que sustentou isso</b> — quais mercados e stakes puxaram o resultado — pra repetir com consistência, não por sorte.`,
-    ].join("\n");
-  }
-  if (tier === "neutral") {
-    return [
-      head,
-      resultLine(c, roi),
-      `${vol}${mkt}`,
-      ...(streak ? [streak] : []),
-      "",
-      `Variação controlada — nem lucro nem prejuízo relevante. Bom momento pra <b>afinar</b>: onde você foi eficiente e onde deixou valor na mesa.`,
+      tier === "positive" ? r.positiva : r.neutra,
     ].join("\n");
   }
   // negative — sem destacar "melhor mercado"; foco em processo e proteção
   return [
-    head,
-    resultLine(c, roi),
+    r.cabecalho,
+    resultLine(c, roi, contexto),
     vol,
     "",
-    `Semana negativa faz parte — o que separa quem evolui é o <b>processo</b>, não o placar de 7 dias. Antes da próxima sequência, vale revisar <b>stake, volume e escolha de mercado</b> com calma. Sem correr atrás do prejuízo.`,
+    r.negativa,
   ].join("\n");
 }

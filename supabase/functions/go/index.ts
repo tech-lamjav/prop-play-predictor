@@ -13,6 +13,7 @@
 //                    · "bank" → /bets (resumo semanal, item 04)
 //                    · "assinar" → /futebol/assinar (oferta pós-teste, item 12)
 //                    · "assinatura" → /settings (avisos de cobrança, #578/#579)
+//   l = idioma da mensagem (#627), fora da assinatura: vira `?idioma=` no site.
 //   c = campanha (default "daily_opportunities" p/ retrocompat). Só a campanha
 //       do daily zera a régua de reativação (opportunity_dispatch_state).
 //   s = HMAC-SHA256(CRON_SECRET, "<u>:<d>") — impede forjar clique de outro
@@ -43,6 +44,7 @@ import {
   oportunidadeDoDestino,
   paramsDaAtribuicao,
 } from "../shared/atribuicao.ts";
+import { ehIdioma, IDIOMA_PADRAO } from "../shared/contexto-da-pessoa.ts";
 
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
 const SITE = "https://www.smartbetting.app";
@@ -62,11 +64,17 @@ function destUrl(
   dest: string,
   campaign: string,
   atribuicao: AtribuicaoRecebida | null,
+  idioma: string | null = null,
 ): string {
   const params = new URLSearchParams({
     utm_source: "telegram",
     utm_campaign: campaign,
   });
+  // O site abre no idioma da mensagem onde o aparelho não tem escolha (#627).
+  // Só os idiomas que existem; qualquer outra coisa é ignorada.
+  if (idioma && ehIdioma(idioma) && idioma !== IDIOMA_PADRAO) {
+    params.set("idioma", idioma);
+  }
   // A atribuição completa só entra quando o link a trouxe. Ela SUBSTITUI os
   // utm_source/utm_campaign montados acima pelos do contrato (que incluem
   // utm_medium), sem duplicar chave — `URLSearchParams.set` sobrescreve.
@@ -149,7 +157,7 @@ serve(async (req) => {
     }
     : null;
 
-  const target = destUrl(d, campaign, atribuicao);
+  const target = destUrl(d, campaign, atribuicao, url.searchParams.get("l"));
 
   // registra o clique só com assinatura válida — mas SEMPRE redireciona
   try {

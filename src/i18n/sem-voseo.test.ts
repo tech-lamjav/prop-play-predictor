@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { carregarArea } from './carregar';
 import { AREAS } from './idiomas';
 import { PADRAO_DA_MARCA, ROTAS_PUBLICAS } from '@/components/Seo';
@@ -75,6 +77,10 @@ const LEGITIMAS = new Set([
   // pessoa em espanhol. A frase voltou; o conserto certo é esta lista.
   'leí', 'registré', 'pensé', 'vi', 'encontré',
   'usé', // "Ya usé la prueba antes", FAQ da LP (#599)
+  'entendí', // "No entendí el monto", pergunta de valor do Betinho (#625)
+  'cerré', 'equivoqué', // "Cerré tu apuesta… ¿Me equivoqué?", liquidação (#626)
+  // Substantivo terminado em -í: o esporte, não um imperativo.
+  'esquí',
   // ⚠️ OS FUTUROS IRREGULARES NÃO MORAM AQUI, e sim em `FUTURO` abaixo, com
   // os regulares: é a mesma pergunta ("isto é futuro?") e estava respondida
   // em dois lugares.
@@ -133,6 +139,8 @@ const FUTURO = new Set([
   'recibirá', 'recibirás', 'hablará', 'hablarás', 'vivirá', 'vivirás',
   'apostará', 'apostarás', 'podrás', 'ganará', 'ganarás',
   'registrará', 'registrarás', 'empezará', 'empezarás',
+  // Do catálogo do Betinho (#624): "La preferencia [...] se mantendrá".
+  'mantendrá', 'mantendrás',
 ]);
 
 /**
@@ -211,6 +219,25 @@ function semInterpolacao(texto: string): string {
   return texto.replace(/\{\{[^}]*\}\}/g, ' ');
 }
 
+/**
+ * O conteúdo das strings de um arquivo-fonte TypeScript: aspas duplas,
+ * simples e templates, com o `${...}` dos templates trocado por espaço.
+ *
+ * Leitura de texto, e não de AST, porque o catálogo é deliberadamente simples:
+ * objetos com strings e funções que devolvem strings. Um template aninhado
+ * dentro de `${...}` some junto com a interpolação — e não faz falta, porque o
+ * que mora ali é código ("`, ${p.nome}`"), e não frase.
+ */
+function literaisDeTexto(fonte: string): string[] {
+  const achados: string[] = [];
+  const padrao = /"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g;
+  for (const m of fonte.matchAll(padrao)) {
+    const texto = m[1] ?? m[2] ?? m[3] ?? '';
+    achados.push(texto.replace(/\$\{[^}]*\}/g, ' ').replace(/<[^>]+>/g, ' '));
+  }
+  return achados;
+}
+
 function textos(obj: unknown, prefixo = ''): Array<[string, string]> {
   if (typeof obj === 'string') return [[prefixo, obj]];
   if (obj === null || typeof obj !== 'object') return [];
@@ -271,6 +298,38 @@ describe('o espanhol do produto é pan-hispânico', () => {
         .map((p) => `${onde}: "${p}"`),
     );
     expect(achados, `possível voseo no <head> em espanhol:\n${achados.join('\n')}`).toEqual([]);
+  });
+
+  // ⚠️ O BETINHO FALA O MESMO ESPANHOL (#621). O catálogo dele não é JSON do
+  // site: é código tipado em `supabase/functions/shared/mensagens/es`, porque
+  // as mensagens têm interpolação e marcação do Telegram. Por isso a leitura é
+  // do TEXTO-FONTE — o conteúdo de cada string e de cada template, sem o que
+  // está dentro de `${...}`, que é código e não copy (a mesma razão de
+  // `semInterpolacao`).
+  it('sem voseo no catálogo do Betinho', () => {
+    const pasta = join(process.cwd(), 'supabase/functions/shared/mensagens/es');
+    const arquivos = readdirSync(pasta).filter((f) => f.endsWith('.ts'));
+    expect(arquivos.length, 'o catálogo em espanhol do Betinho sumiu?').toBeGreaterThan(0);
+
+    const achados: string[] = [];
+    for (const arquivo of arquivos) {
+      const fonte = readFileSync(join(pasta, arquivo), 'utf8')
+        // Comentários são para quem programa, e falam português.
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/^\s*\/\/.*$/gm, ' ');
+      for (const texto of literaisDeTexto(fonte)) {
+        for (const palavra of texto.match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+/g) ?? []) {
+          if (ehVoseo(palavra)) achados.push(`${arquivo}: "${palavra}" em — ${texto.slice(0, 80)}`);
+        }
+      }
+    }
+
+    expect(
+      achados,
+      `possível voseo no Betinho:\n${achados.join('\n')}\n\n` +
+        'Se a forma estiver certa, acrescente a palavra a LEGITIMAS neste arquivo. ' +
+        'NÃO torça a copy para calar o teste, e NÃO afrouxe o padrão.',
+    ).toEqual([]);
   });
 
   it('reconhece as formas que já escaparam uma vez', () => {

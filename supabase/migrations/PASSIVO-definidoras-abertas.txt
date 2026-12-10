@@ -73,7 +73,6 @@ get_team_by_id
 get_team_players
 get_teammate_impact_360
 get_teams
-get_telegram_link_token
 get_user_bolao_ids
 get_user_boloes
 get_user_referrals

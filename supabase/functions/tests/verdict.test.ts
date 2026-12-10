@@ -136,3 +136,100 @@ Deno.test("ML ambíguo (dois times citados) → null", () => {
 Deno.test("sem placar de 90' → null", () => {
   assertEquals(computeVerdict(bet("Vitória do Palmeiras", "Money Line"), fx("Palmeiras", "Vasco da Gama", null, null)), null);
 });
+
+// ── veredito em ESPANHOL (#622) ──
+// A mesma regra de cálculo, com o vocabulário de quem aposta em espanhol: o do
+// glossário (CONTEXT.md) e o das casas. Cada caso tem o par em português acima.
+Deno.test("es · ML: 'Gana Real Madrid' 2-1 → won", () => {
+  assertEquals(computeVerdict(bet("Gana Real Madrid", "Money Line"), fx("Real Madrid", "Barcelona", 2, 1)), "won");
+});
+Deno.test("es · ML: 'Ganador del partido: Barcelona' 2-1 → lost", () => {
+  assertEquals(computeVerdict(bet("Ganador del partido: Barcelona", null), fx("Real Madrid", "Barcelona", 2, 1)), "lost");
+});
+Deno.test("es · ML pelo rótulo da casa: mercado '1X2' vale como Money Line", () => {
+  assertEquals(computeVerdict(bet("Millonarios", "1X2"), fx("Millonarios", "Atletico Nacional", 1, 0)), "won");
+});
+Deno.test("es · ML: 'Empate' com mercado 'Resultado final' em 1-1 → won", () => {
+  assertEquals(computeVerdict(bet("Empate", "Resultado final"), fx("Real Madrid", "Barcelona", 1, 1)), "won");
+});
+Deno.test("es · O/U: 'Más de 2.5 goles' com total 3 → won", () => {
+  assertEquals(computeVerdict(bet("Más de 2.5 goles", "Over/Under"), fx("A FC", "B FC", 2, 1)), "won");
+});
+Deno.test("es · O/U do jeito da casa, sem o 'de': 'Más 2.5 goles' com total 2 → lost", () => {
+  assertEquals(computeVerdict(bet("Más 2.5 goles", null), fx("A FC", "B FC", 1, 1)), "lost");
+});
+Deno.test("es · O/U: 'Menos 2,5 goles' com vírgula e total 2 → won", () => {
+  assertEquals(computeVerdict(bet("Menos 2,5 goles", "Total de goles"), fx("A FC", "B FC", 2, 0)), "won");
+});
+Deno.test("es · O/U: linha exata 'Más de 2.0 goles' com total 2 → null (push)", () => {
+  assertEquals(computeVerdict(bet("Más de 2.0 goles", null), fx("A FC", "B FC", 1, 1)), null);
+});
+Deno.test("armadilha: 'al menos 2 goles' / 'pelo menos 2 gols' NÃO é under", () => {
+  // Ao menos dois é o contrário de menos de dois. Antes de conhecer o "menos"
+  // sem "de", o veredito ficava nulo aqui; com ele, sem a guarda, afirmaria o
+  // resultado invertido.
+  assertEquals(computeVerdict(bet("Al menos 2 goles", null), fx("A FC", "B FC", 2, 1)), null);
+  assertEquals(computeVerdict(bet("Pelo menos 2 gols", null), fx("A FC", "B FC", 2, 1)), null);
+});
+Deno.test("es · BTTS: 'Ambos equipos marcan' com 1-1 → won", () => {
+  assertEquals(computeVerdict(bet("Ambos equipos marcan", null), fx("A FC", "B FC", 1, 1)), "won");
+});
+Deno.test("es · BTTS: 'Ambos equipos marcan: No' com 1-0 → won", () => {
+  assertEquals(computeVerdict(bet("Ambos equipos marcan: No", null), fx("A FC", "B FC", 1, 0)), "won");
+});
+Deno.test("es · BTTS: 'Ambos marcan - Sí' com 1-0 → lost", () => {
+  assertEquals(computeVerdict(bet("Ambos marcan - Sí", null), fx("A FC", "B FC", 1, 0)), "lost");
+});
+Deno.test("es · BTTS: negação no meio da frase — 'Ambos equipos no marcan' com 2-0 → won", () => {
+  assertEquals(computeVerdict(bet("Ambos equipos no marcan", null), fx("A FC", "B FC", 2, 0)), "won");
+});
+Deno.test("es · BTTS do México: 'Ambos anotan' com 2-2 → won", () => {
+  assertEquals(computeVerdict(bet("Ambos anotan", null), fx("A FC", "B FC", 2, 2)), "won");
+});
+Deno.test("es · BTTS pelo rótulo do mercado em espanhol", () => {
+  assertEquals(computeVerdict(bet("Sí", "Ambos equipos marcan"), fx("A FC", "B FC", 1, 1)), "won");
+});
+Deno.test("es · handicap: 'Hándicap asiático Real Madrid -1.5' vence por 2 → won", () => {
+  assertEquals(computeVerdict(bet("Hándicap asiático Real Madrid -1.5", "Handicap"), fx("Real Madrid", "Barcelona", 3, 1)), "won");
+});
+Deno.test("es · handicap quarter: 'Barcelona +0.25' empate → half_won", () => {
+  assertEquals(computeVerdict(bet("Barcelona +0.25", null), fx("Real Madrid", "Barcelona", 1, 1)), "half_won");
+});
+Deno.test("es · handicap com empate na descrição (europeu) → null, como em português", () => {
+  assertEquals(computeVerdict(bet("Empate (-1)", "Handicap"), fx("Real Madrid", "Barcelona", 2, 1)), null);
+});
+Deno.test("es · dupla chance não é computável, nas duas línguas → null", () => {
+  assertEquals(computeVerdict(bet("Real Madrid o empate", "Doble oportunidad"), fx("Real Madrid", "Barcelona", 1, 1)), null);
+  assertEquals(computeVerdict(bet("Real Madrid ou empate", "Dupla chance"), fx("Real Madrid", "Barcelona", 1, 1)), null);
+});
+
+// ── conservadorismo em espanhol: nunca chutar ──
+Deno.test("es · córners com mercado Over/Under → null (não é gol)", () => {
+  assertEquals(computeVerdict(bet("Más de 9.5 córners", "Over/Under"), fx("A FC", "B FC", 1, 1)), null);
+});
+Deno.test("es · primer tiempo → null", () => {
+  assertEquals(computeVerdict(bet("Más de 0.5 goles en el primer tiempo", "Over/Under"), fx("A FC", "B FC", 2, 0)), null);
+});
+Deno.test("es · tarjetas, jugador e goleador → null", () => {
+  for (const d of ["Más de 4.5 tarjetas", "Jugador: Vinícius más de 1.5 remates", "Goleador en cualquier momento: Lewandowski"]) {
+    assertEquals(computeVerdict(bet(d, "Over/Under"), fx("A FC", "B FC", 2, 1)), null, d);
+  }
+});
+Deno.test("es · ML ambíguo (dois times citados) → null", () => {
+  assertEquals(computeVerdict(bet("Real Madrid vs Barcelona ganador", "Money Line"), fx("Real Madrid", "Barcelona", 2, 1)), null);
+});
+
+// ── seleções em espanhol ──
+Deno.test("Copa: seleção escrita em espanhol casa o nome PT", () => {
+  const names = teamNames("Alemanha", "GER");
+  assert(hasTeam(norm("Gana Alemania"), names), "Alemania");
+  assert(hasTeam(norm("Países Bajos"), teamNames("Holanda", "NED")), "Países Bajos");
+});
+Deno.test("coletor: seleção da API em inglês casa o espanhol e o português", () => {
+  assert(matches("España vs Francia", "Gana España", fx("Spain", "France", 2, 0)), "espanhol");
+  assert(matches("Espanha x França", "Espanha vence", fx("Spain", "France", 2, 0)), "português");
+  assertEquals(computeVerdict(bet("Gana España", null), fx("Spain", "France", 2, 0)), "won");
+});
+Deno.test("o verbo 'gana' num jogo de Gana fica ambíguo → null, nunca afirma", () => {
+  assertEquals(computeVerdict(bet("Gana Panamá", null), fx("Ghana", "Panama", 0, 1)), null);
+});

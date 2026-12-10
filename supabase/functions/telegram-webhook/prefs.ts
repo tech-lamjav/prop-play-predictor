@@ -5,6 +5,13 @@
 // "o que eu recebo do Betinho?" e controla cada recorrente num lugar só.
 // O mute continuava existindo espalhado (🔕 na liquidação, botão no resumo);
 // aqui é a visão consolidada. Testado no CI: tests/prefs.test.ts
+//
+// O texto vem do catálogo do bot (shared/mensagens/*/preferencias.ts), no
+// idioma da pessoa (#624). O idioma é opcional e o padrão é o português, que é
+// o que este centro sempre mostrou.
+import type { Idioma } from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+
 export interface MessagePrefs {
   settlementMuted: boolean;
   weeklyMuted: boolean;
@@ -12,37 +19,39 @@ export interface MessagePrefs {
   publicationAvailable: boolean;
 }
 
-export function prefsText(p: MessagePrefs): string {
-  const liq = p.settlementMuted ? "silenciada 🔕" : "ativada";
-  const res = p.weeklyMuted ? "silenciado 🔕" : "ativado";
+export function prefsText(p: MessagePrefs, idioma: Idioma = "pt"): string {
+  const m = mensagens(idioma).preferencias;
+  const liq = p.settlementMuted ? m.liquidacao.silenciada : m.liquidacao.ativada;
+  const res = p.weeklyMuted ? m.resumo.silenciado : m.resumo.ativado;
   const publication = p.publicationAvailable
-    ? (p.publicationEnabled ? "ativados" : "pausados 🔕")
-    : "indisponíveis";
+    ? (p.publicationEnabled ? m.alertas.ativados : m.alertas.pausados)
+    : m.alertas.indisponiveis;
   const publicationExplanation = p.publicationAvailable
-    ? "Quando uma oportunidade entra no painel antes do jogo."
-    : `Seu acesso ao Futebol está inativo. A preferência está ${p.publicationEnabled ? "ativada" : "pausada"} e será mantida quando você voltar.`;
+    ? m.alertas.explicacao
+    : m.alertas.semAcesso({ preferenciaAtivada: p.publicationEnabled });
   return [
-    `📬 <b>O que eu te mando</b>`,
+    m.titulo,
     "",
-    `🔔 Liquidação de apostas — <b>${liq}</b>`,
-    `<i>Quando um jogo seu termina: fecho a aposta sozinho quando dá, ou te pergunto o resultado.</i>`,
+    `${m.liquidacao.nome} — <b>${liq}</b>`,
+    `<i>${m.liquidacao.explicacao}</i>`,
     "",
-    `📊 Resumo semanal — <b>${res}</b>`,
-    `<i>Segunda de manhã: como fecharam seus últimos 7 dias.</i>`,
+    `${m.resumo.nome} — <b>${res}</b>`,
+    `<i>${m.resumo.explicacao}</i>`,
     "",
-    `⚽ Oportunidades do dia — <b>automático</b>`,
-    `<i>Só em dia com pick bom. Se você não clica, ele para sozinho.</i>`,
+    `${m.diario.nome} — <b>${m.diario.estado}</b>`,
+    `<i>${m.diario.explicacao}</i>`,
     "",
-    `⚽ Alertas de oportunidades — <b>${publication}</b>`,
+    `${m.alertas.nome} — <b>${publication}</b>`,
     `<i>${publicationExplanation}</i>`,
   ].join("\n");
 }
 
 // Rótulo do botão reflete a AÇÃO (o que acontece ao tocar), não o estado.
-export function prefsKeyboard(p: MessagePrefs): unknown[][] {
+export function prefsKeyboard(p: MessagePrefs, idioma: Idioma = "pt"): unknown[][] {
+  const b = mensagens(idioma).preferencias.botoes;
   return [
-    [{ text: p.settlementMuted ? "Reativar liquidação" : "Silenciar liquidação", callback_data: "prefliq" }],
-    [{ text: p.weeklyMuted ? "Reativar resumo semanal" : "Silenciar resumo semanal", callback_data: "prefres" }],
-    [{ text: p.publicationEnabled ? "Pausar alertas de oportunidades" : "Retomar alertas de oportunidades", callback_data: "prefpub" }],
+    [{ text: p.settlementMuted ? b.reativarLiquidacao : b.silenciarLiquidacao, callback_data: "prefliq" }],
+    [{ text: p.weeklyMuted ? b.reativarResumo : b.silenciarResumo, callback_data: "prefres" }],
+    [{ text: p.publicationEnabled ? b.pausarAlertas : b.retomarAlertas, callback_data: "prefpub" }],
   ];
 }

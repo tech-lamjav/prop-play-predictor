@@ -22,9 +22,14 @@
 //     desbloquear amanhã. Não há risco de repetição: a marca de bloqueado passa
 //     a pular essa pessoa nas próximas rodadas.
 //
-// A janela de silêncio é a mesma do resto do bot: 09h–22h59 de Brasília. O
-// teste dura 48 horas e pode vencer de madrugada; sem esta guarda, a oferta
-// sairia às 3.
+// A janela de silêncio é a mesma do resto do bot: 09h–22h59, e desde a #630
+// no relógio DE CADA PESSOA (./mensagem.ts). O teste dura 48 horas e pode
+// vencer de madrugada; sem esta guarda, a oferta sairia às 3. Quem está fora
+// da janela nesta rodada fica para a próxima, sem gastar a reserva.
+//
+// #630: o texto sai no idioma da pessoa e o link abre a página de assinatura
+// nesse idioma. A oferta não cita preço em nenhum dos dois: o preço é o da
+// página, na moeda em que a pessoa é cobrada.
 //
 // O botão passa pelo redirecionador `go`, como todas as DMs: é ele que registra
 // o clique e fecha o funil enviado → clicou, que o mapa exige. O destino é
@@ -40,8 +45,13 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateTraceId, trackEvent } from "../shared/posthog.ts";
 import { trackedUrl } from "../shared/links.ts";
-import { esc } from "../shared/format.ts";
 import { carregarBloqueados, enviarDm } from "../shared/telegram.ts";
+import {
+  CONTEXTO_PADRAO,
+  type ContextoDaPessoa,
+  carregarContextos,
+} from "../shared/contexto-da-pessoa.ts";
+import { dentroDaJanela, textoDaOferta } from "./mensagem.ts";
 
 // O token do bot passou a ser lido dentro de `shared/telegram.ts`, que é quem
 // fala com a API agora. A variável de ambiente continua a mesma.
@@ -49,10 +59,6 @@ const TABELA = "futebol_oferta_pos_teste_notifications";
 
 /** A campanha, para separar este clique do daily no `notification_clicks`. */
 const CAMPANHA = "oferta_pos_teste";
-
-/** Genéricas só entre 09:00 e 22:59 BRT, igual ao notify-settlement. */
-const QUIET_START = 9;
-const QUIET_END = 23;
 
 /** Teto por rodada: um disparo grande demais é sintoma, não sucesso. */
 const MAX_POR_RODADA = 200;
@@ -64,52 +70,13 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-/**
- * A hora de Brasília, pelo fuso nomeado.
- *
- * Mesma forma do notify-settlement. Contar `getUTCHours() - 3` na mão dá o
- * mesmo número hoje e passa a mentir no dia em que o país voltar a ter horário
- * de verão — e esse erro aparece como mensagem de madrugada, não como falha.
- */
-function horaBrt(): number {
-  return Number(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Sao_Paulo",
-      hour: "numeric",
-      hour12: false,
-    }).format(new Date()),
-  ) % 24;
-}
-
-/**
- * O texto, aprovado pelo dono do produto em 17/09/2026.
- *
- * Tom sóbrio, pela régua de voz do mapa: o Betinho fala em primeira pessoa
- * quando AGE sobre uma aposta da pessoa, e aqui ele não age, ele oferece. Duas
- * exceções deliberadas: "a gente" na frase do produto, e "eu paro" no opt-out —
- * essa última é ação de verdade, e é a frase que precisa soar como promessa.
- *
- * Sem urgência e sem convite a apostar (LC 224/2025), e o caminho para parar de
- * receber vem no corpo: quem quer sair tem de conseguir sair lendo uma vez.
- */
-function mensagem(nome: string | null): string {
-  return [
-    `⚽ <b>${esc(nome || "E aí")}, seu teste do futebol terminou.</b>`,
-    "",
-    "Enquanto ele estava de pé, você viu as oportunidades do dia com a nota de cada uma e o motivo por trás dela — a mesma leitura que a gente usa por dentro.",
-    "",
-    "O acesso está pausado. Para voltar a ver, é só assinar.",
-    "",
-    "Não quer mensagem sobre planos? Manda /ofertas que eu paro.",
-  ].join("\n");
-}
-
 async function enviar(
   supabase: any,
   userId: string,
   chatId: string,
   texto: string,
   url: string,
+  rotulo: string,
 ): Promise<{ desfecho: "enviada" | "bloqueada"; erro?: string }> {
   const r = await enviarDm(supabase, userId, {
     chat_id: chatId,
@@ -117,7 +84,7 @@ async function enviar(
     parse_mode: "HTML",
     disable_web_page_preview: true,
     reply_markup: {
-      inline_keyboard: [[{ text: "Ver os planos do futebol", url }]],
+      inline_keyboard: [[{ text: rotulo, url }]],
     },
   });
   if (r.desfecho === "falhou") throw new Error(r.erro);
@@ -170,18 +137,30 @@ serve(async (req) => {
   if (error) return json({ error: error.message }, 500);
 
   const alvos = (data || []) as Alvo[];
-  const hora = horaBrt();
-  const naJanela = hora >= QUIET_START && hora < QUIET_END;
+  // O relógio e o idioma de cada um (#630), numa consulta só.
+  const agora = new Date();
+  const contextos = await carregarContextos(supabase, alvos.map((a) => a.user_id));
+  const contextoDe = (userId: string): ContextoDaPessoa => contextos.get(userId) ?? CONTEXTO_PADRAO;
+  const naJanela = alvos.filter((a) => dentroDaJanela(agora, contextoDe(a.user_id).fuso));
+  const foraDaJanela = alvos.length - naJanela.length;
+  const porGrupo: Record<string, number> = {};
+  for (const a of naJanela) {
+    const c = contextoDe(a.user_id);
+    const g = `${c.idioma}|${c.fuso}`;
+    porGrupo[g] = (porGrupo[g] ?? 0) + 1;
+  }
 
   if (mode === "report") {
     // Sem nome e sem chat id: para conferir a régua bastam quantos e quais ids.
     return json({
       mode,
       elegiveis: alvos.length,
-      nesta_rodada: Math.min(alvos.length, MAX_POR_RODADA),
-      ficariam_para_a_proxima: Math.max(0, alvos.length - MAX_POR_RODADA),
-      dentro_da_janela: naJanela,
-      hora_brt: hora,
+      // Só quem está dentro da janela do PRÓPRIO relógio entra nesta rodada.
+      dentro_da_janela: naJanela.length,
+      fora_da_janela: foraDaJanela,
+      nesta_rodada: Math.min(naJanela.length, MAX_POR_RODADA),
+      ficariam_para_a_proxima: Math.max(0, naJanela.length - MAX_POR_RODADA) + foraDaJanela,
+      por_grupo: porGrupo,
       amostra: alvos.slice(0, 10).map((a) => ({
         user_id: a.user_id,
         trial_ends_at: a.trial_ends_at,
@@ -191,12 +170,12 @@ serve(async (req) => {
 
   if (mode !== "send") return json({ error: `modo desconhecido: ${mode}` }, 400);
 
-  if (!naJanela) {
+  if (naJanela.length === 0) {
     return json({
       mode,
       enviados: 0,
-      motivo: "fora da janela de silêncio",
-      hora_brt: hora,
+      motivo: alvos.length === 0 ? "ninguém elegível" : "todos fora da janela de silêncio do próprio relógio",
+      fora_da_janela: foraDaJanela,
     });
   }
 
@@ -212,8 +191,8 @@ serve(async (req) => {
   // laço, quem bloqueou consumia vaga do teto da rodada e ainda inflava
   // `elegiveis` e `ficaram_para_a_proxima` — número sujo numa mudança que existe
   // para limpar número.
-  const alcancaveis = alvos.filter((a) => !bloqueadosSet.has(a.user_id));
-  const bloqueados = alvos.length - alcancaveis.length;
+  const alcancaveis = naJanela.filter((a) => !bloqueadosSet.has(a.user_id));
+  const bloqueados = naJanela.length - alcancaveis.length;
 
   let enviados = 0;
   let pulados = 0;
@@ -231,14 +210,17 @@ serve(async (req) => {
       continue;
     }
 
+    const contexto = contextoDe(alvo.user_id);
     try {
-      const botao = await trackedUrl(alvo.user_id, "assinar", CAMPANHA);
+      const botao = await trackedUrl(alvo.user_id, "assinar", CAMPANHA, undefined, contexto.idioma);
+      const { texto, botao: rotulo } = textoDaOferta(alvo.user_name, contexto);
       const r = await enviar(
         supabase,
         alvo.user_id,
         alvo.chat_id,
-        mensagem(alvo.user_name),
+        texto,
         botao,
+        rotulo,
       );
       // Bloqueou entre a lista e o envio: a RESERVA VOLTA, e só neste caso.
       //
@@ -278,7 +260,12 @@ serve(async (req) => {
       enviados++;
       await trackEvent(
         "futebol_oferta_pos_teste_enviada",
-        { channel: "telegram", trial_ends_at: alvo.trial_ends_at },
+        {
+          channel: "telegram",
+          trial_ends_at: alvo.trial_ends_at,
+          idioma: contexto.idioma,
+          fuso: contexto.fuso,
+        },
         alvo.user_id,
         traceId,
       ).catch(() => {});
@@ -302,7 +289,8 @@ serve(async (req) => {
     falhas,
     bloqueados,
     bloqueados_no_envio: bloqueadosNoEnvio,
-    ficaram_para_a_proxima: Math.max(0, alcancaveis.length - MAX_POR_RODADA),
-    hora_brt: hora,
+    ficaram_para_a_proxima: Math.max(0, alcancaveis.length - MAX_POR_RODADA) + foraDaJanela,
+    fora_da_janela: foraDaJanela,
+    na_janela_por_grupo: porGrupo,
   });
 });

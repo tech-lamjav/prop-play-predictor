@@ -7,6 +7,10 @@
 // para não notificar o que já estava publicado antes do lançamento.
 //
 // ?mode=report não grava nem envia; serve para validar o próximo lote.
+//
+// #627: cada assinante recebe no idioma e no relógio dele. Os destinatários são
+// agrupados por idioma + fuso, e o texto é montado uma vez por grupo
+// (`moldeDoAlerta`); por pessoa entram só os links rastreados.
 // Proteção: header x-cron-secret == CRON_SECRET.
 // ============================================================
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
@@ -24,10 +28,18 @@ import { carregarLimiaresDeValor, filtrarCorteDeValor } from "../shared/corte-de
 import { carregarBloqueados, enviarDm } from "../shared/telegram.ts";
 import { planPublicationBatch, type PublicationBoardRow } from "./planner.ts";
 import {
+  botoesDeRegistrar,
+  moldeDoAlerta,
   type PublishedMessageOpportunity,
-  publishedMessageText,
   publishedPickLabel,
 } from "./message.ts";
+import {
+  CONTEXTO_PADRAO,
+  type ContextoDaPessoa,
+  carregarContextos,
+} from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+import { mercadoDoPainel } from "../shared/rotulo-do-palpite.ts";
 
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
@@ -81,19 +93,17 @@ function kickoffDate(value: string): Date {
   return new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
 }
 
-function marketPt(market: string): string {
-  if (market === "match_winner") return "Money Line";
-  if (market === "goals_over_under") return "Over/Under";
-  if (market === "asian_handicap") return "Handicap";
-  if (market === "btts") return "Ambas marcam";
-  if (market === "double_chance") return "Dupla chance";
-  return market;
+/** O grupo de quem recebe: o texto é o mesmo dentro dele. */
+function grupoDe(contexto: ContextoDaPessoa): string {
+  return `${contexto.idioma}|${contexto.fuso}`;
 }
 
 async function buildMessage(
+  molde: (urls: ReadonlyMap<string, string>) => string,
   opportunities: DeliveryOpportunity[],
   userId: string,
   atribuicao: { deliveryId: string; batchId: string; sentAt: string },
+  contexto: ContextoDaPessoa,
 ): Promise<string> {
   const urls = new Map<string, string>();
   for (const opportunity of opportunities) {
@@ -108,10 +118,10 @@ async function buildMessage(
         batchId: atribuicao.batchId,
         linkId: await chaveDoLink(atribuicao.deliveryId, destino),
         sentAt: atribuicao.sentAt,
-      }),
+      }, contexto.idioma),
     );
   }
-  return publishedMessageText(opportunities, urls);
+  return molde(urls);
 }
 
 function opportunityDestination(opportunity: DeliveryOpportunity): string {
@@ -121,26 +131,6 @@ function opportunityDestination(opportunity: DeliveryOpportunity): string {
     opportunity.outcome,
     opportunity.line_value == null ? "" : String(opportunity.line_value),
   ].join("|");
-}
-
-function registerButtons(
-  opportunities: DeliveryOpportunity[],
-  pickByAlertId: Map<string, string>,
-): unknown[][] {
-  return [...opportunities]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .flatMap((opportunity) => {
-      const pickId = pickByAlertId.get(opportunity.alert_id);
-      if (!pickId) return [];
-      const label = publishedPickLabel(opportunity);
-      return [[{
-        text: `📋 Registrar: ${
-          label.length > 34 ? `${label.slice(0, 33)}…` : label
-        }`,
-        callback_data: `regpub:${pickId}`,
-      }]];
-    });
 }
 
 async function sendTelegram(
@@ -211,7 +201,7 @@ async function persistRegistrationPicks(
       fixture_id: row.fixture_id,
       sport: "Futebol",
       league: row.competition,
-      betting_market: marketPt(row.market),
+      betting_market: mercadoDoPainel(row.market),
       match_description: `${row.home_team_name} × ${row.away_team_name}`,
       bet_description: publishedPickLabel(asDelivery),
       odds: row.best_odd,
@@ -272,13 +262,28 @@ async function deliverPending(
   agoraMs: number,
   bloqueadosSet: ReadonlySet<string>,
 ): Promise<
-  { sent: number; errors: string[]; escondidas: number; bloqueados: number }
+  {
+    sent: number;
+    errors: string[];
+    escondidas: number;
+    bloqueados: number;
+    porGrupo: Record<string, number>;
+  }
 > {
   const { data, error } = await supabase.rpc(
     "claim_futebol_publication_alert_deliveries",
   );
   if (error) throw error;
   const deliveries = (data ?? []) as Delivery[];
+  // Idioma, fuso e moeda de cada destinatário, numa consulta só (#627).
+  const contextos = await carregarContextos(
+    supabase,
+    deliveries.map((d) => d.user_id),
+  );
+  // O texto de cada grupo + lote é montado uma vez e reaproveitado.
+  const moldes = new Map<string, (urls: ReadonlyMap<string, string>) => string>();
+  const porGrupo: Record<string, number> = {};
+  const agora = new Date(agoraMs);
   let sent = 0;
   let escondidas = 0;
   let bloqueados = 0;
@@ -322,6 +327,8 @@ async function deliverPending(
       continue;
     }
     let telegramAccepted = false;
+    const contexto = contextos.get(delivery.user_id) ?? CONTEXTO_PADRAO;
+    const grupo = grupoDe(contexto);
     try {
       const alertIds = publicaveis.map((opportunity) => opportunity.alert_id);
       const { data: picks, error: picksError } = await supabase
@@ -344,24 +351,31 @@ async function deliverPending(
         delivery.user_id,
       );
       const sentAt = new Date().toISOString();
-      const text = await buildMessage(publicaveis, delivery.user_id, {
+      const chaveDoMolde = `${grupo}|${
+        publicaveis.map((o) => o.alert_id).join(",")
+      }`;
+      let molde = moldes.get(chaveDoMolde);
+      if (!molde) {
+        molde = moldeDoAlerta(publicaveis, agora, contexto);
+        moldes.set(chaveDoMolde, molde);
+      }
+      const text = await buildMessage(molde, publicaveis, delivery.user_id, {
         deliveryId,
         batchId,
         sentAt,
-      });
+      }, contexto);
+      const textos = mensagens(contexto.idioma).alerta;
       const destinoDoCta = publicaveis.length === 1
         ? opportunityDestination(publicaveis[0])
         : "board";
       const cta = {
-        label: publicaveis.length === 1
-          ? "Ver o porquê dessa pick →"
-          : "Ver oportunidades no painel →",
+        label: publicaveis.length === 1 ? textos.ctaUma : textos.ctaVarias,
         url: await trackedUrl(delivery.user_id, destinoDoCta, CAMPAIGN, {
           deliveryId,
           batchId,
           linkId: await chaveDoLink(deliveryId, destinoDoCta),
           sentAt,
-        }),
+        }, contexto.idioma),
       };
       const { desfecho, messageId } = await sendTelegram(
         supabase,
@@ -369,7 +383,7 @@ async function deliverPending(
         delivery.chat_id,
         text,
         cta,
-        registerButtons(publicaveis, pickByAlertId),
+        botoesDeRegistrar(publicaveis, pickByAlertId, contexto.idioma),
       );
       // Bloqueou entre a reserva e o envio: mesmo destino do caso acima —
       // `expired`, sem erro e sem devolver a entrega para a fila.
@@ -399,6 +413,7 @@ async function deliverPending(
         .eq("status", "processing");
       if (updateError) throw updateError;
       sent++;
+      porGrupo[grupo] = (porGrupo[grupo] ?? 0) + 1;
       await trackEvent(
         "published_opportunities_sent",
         {
@@ -428,6 +443,8 @@ async function deliverPending(
           // como audiência.
           sent_status: "success",
           telegram_message_id: messageId,
+          idioma: contexto.idioma,
+          fuso: contexto.fuso,
         },
         delivery.user_id,
         // O mesmo `delivery_id` como trace, para o clique e a chegada caírem
@@ -456,7 +473,7 @@ async function deliverPending(
         .eq("status", "processing");
     }
   }
-  return { sent, errors, escondidas, bloqueados };
+  return { sent, errors, escondidas, bloqueados, porGrupo };
 }
 
 serve(async (req) => {
@@ -508,6 +525,17 @@ serve(async (req) => {
     );
     if (recipientsError) throw recipientsError;
     if (mode === "report") {
+      // Quantos destinatários caem em cada grupo de idioma + fuso: é o número
+      // de textos diferentes que o próximo lote vai montar.
+      const contextosDoRelatorio = await carregarContextos(
+        supabase,
+        ((recipients ?? []) as Recipient[]).map((r) => r.user_id),
+      );
+      const grupos: Record<string, number> = {};
+      for (const contexto of contextosDoRelatorio.values()) {
+        const g = grupoDe(contexto);
+        grupos[g] = (grupos[g] ?? 0) + 1;
+      }
       return json({
         ok: true,
         mode,
@@ -521,6 +549,7 @@ serve(async (req) => {
         })),
         detailed_count: plan.detailedOpportunities.length,
         recipients: (recipients ?? []).length,
+        grupos,
       });
     }
 
@@ -617,6 +646,8 @@ serve(async (req) => {
       escondidas_pela_vitrine: result.escondidas,
       // Quantas entregas foram encerradas porque a pessoa bloqueou o bot.
       bloqueados: result.bloqueados,
+      // Envios por grupo de idioma + fuso (#627).
+      enviados_por_grupo: result.porGrupo,
       errors: result.errors,
     });
   } catch (cause) {

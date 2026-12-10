@@ -13,6 +13,5 @@
   "src/components/bolao/SpecialPredictionsSection.tsx": 1,
   "src/hooks/use-injury-insights.ts": 1,
   "src/pages/BolaoDetail.tsx": 1,
-  "src/pages/Dashboard.tsx": 1,
-  "src/pages/Onboarding.tsx": 1
+  "src/pages/Dashboard.tsx": 1
 }
