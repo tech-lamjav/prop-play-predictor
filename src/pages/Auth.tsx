@@ -83,7 +83,13 @@ const Auth = () => {
   const fromBolaoInvite = (
     location.state as { from?: { pathname?: string } } | null
   )?.from?.pathname?.startsWith('/bolao/entrar/') ?? false;
-  const [aba, setAba] = useState(fromBolaoInvite ? "signup" : "signin");
+  // Quem chega de um CTA de teste grátis (LP de anúncio, "/" ou
+  // /futebol/comecar) volta para o checkout do teste e, quase sempre, ainda não
+  // tem conta: abrir em "Entrar" obrigava a achar a outra aba (#602).
+  const fromTesteGratis = (
+    location.state as { from?: { pathname?: string } } | null
+  )?.from?.pathname === "/futebol/assinar";
+  const [aba, setAba] = useState(fromBolaoInvite || fromTesteGratis ? "signup" : "signin");
 
   // Branding do Auth: default = nível empresa (Smart Betting cobre análise + gestão + comunidade).
   // Quem chega por convite de bolão (fromBolaoInvite) mantém a copy contextual do Bolão.
