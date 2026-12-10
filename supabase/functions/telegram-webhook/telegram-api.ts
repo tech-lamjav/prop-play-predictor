@@ -2,9 +2,9 @@
 // telegram-api.ts — chamadas e mensagens padrão do bot
 // ============================================================
 // Extraído de index.ts na Onda 6b da revisão (split mecânico, move-only).
-import { TELEGRAM_BOT_TOKEN, TELEGRAM_API_BASE, DAILY_BET_LIMIT, BETS_DASHBOARD_URL } from "./config.ts"
+import { TELEGRAM_BOT_TOKEN, TELEGRAM_API_BASE, DAILY_BET_LIMIT } from "./config.ts"
 import { confirmationKeyboard } from "./keyboards.ts"
-import { type ApostaDoRecibo, textoDoRecibo } from "./recibo.ts"
+import { type ApostaDoRecibo, textoDaLiquidacao, textoDoRecibo } from "./recibo.ts"
 import type { TelegramFile } from "./types.ts"
 import { CONTEXTO_PADRAO, type ContextoDaPessoa, type Idioma } from "../shared/contexto-da-pessoa.ts"
 import { valorDeExemplo } from "../shared/formato-da-pessoa.ts"
@@ -127,8 +127,6 @@ function escHtml(s: unknown): string {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
 
-const formatBRL = (v: number) => `R$ ${Number(v ?? 0).toFixed(2).replace(".", ",")}`
-
 async function answerCallbackQuery(callbackQueryId: string, text?: string): Promise<void> {
   await telegramCall("answerCallbackQuery", { callback_query_id: callbackQueryId, text })
 }
@@ -144,22 +142,14 @@ async function editSettledMessage(chatId: string | number, messageId: number, ht
   })
 }
 
-function settledHtml(bet: any, status: string): string {
-  const jogo = bet.match_description ? `\n${escHtml(bet.match_description)}` : ""
-  const base = `<b>${escHtml(bet.bet_description)}</b>${jogo}`
-  if (status === "won") {
-    const lucro = (bet.potential_return ?? 0) - (bet.stake_amount ?? 0)
-    return `✅ <b>Green registrado!</b>\n\n${base}\nLucro: +${formatBRL(lucro)}\n\nBanca atualizada 📊 ${BETS_DASHBOARD_URL}`
-  }
-  if (status === "lost") {
-    return `❌ <b>Red registrado.</b>\n\n${base}\nPrejuízo: −${formatBRL(bet.stake_amount)}\n\nFaz parte. Banca atualizada 📊 ${BETS_DASHBOARD_URL}`
-  }
-  return `Registrada como <b>${escHtml(status)}</b>.\n\n${base}`
+// #626: o texto mora em recibo.ts (puro, testado), no idioma e na moeda da pessoa.
+function settledHtml(bet: any, status: string, contexto: ContextoDaPessoa = CONTEXTO_PADRAO): string {
+  return textoDaLiquidacao(bet, status, contexto)
 }
 
 export {
   telegramCall, sendTelegramMessage, sendTelegramPhoto, getTelegramFileUrl,
   sendContactRequest, sendWelcomeMessageTelegram, sendHelpMessageTelegram,
   sendPaywallMessageTelegram, sendConfirmationMessageTelegram,
-  escHtml, formatBRL, answerCallbackQuery, editSettledMessage, settledHtml,
+  escHtml, answerCallbackQuery, editSettledMessage, settledHtml,
 }

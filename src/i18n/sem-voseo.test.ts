@@ -78,6 +78,7 @@ const LEGITIMAS = new Set([
   'leí', 'registré', 'pensé', 'vi', 'encontré',
   'usé', // "Ya usé la prueba antes", FAQ da LP (#599)
   'entendí', // "No entendí el monto", pergunta de valor do Betinho (#625)
+  'cerré', 'equivoqué', // "Cerré tu apuesta… ¿Me equivoqué?", liquidação (#626)
   // Substantivo terminado em -í: o esporte, não um imperativo.
   'esquí',
   // ⚠️ OS FUTUROS IRREGULARES NÃO MORAM AQUI, e sim em `FUTURO` abaixo, com

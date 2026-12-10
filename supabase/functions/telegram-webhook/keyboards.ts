@@ -37,4 +37,22 @@ function confirmationKeyboard(
   }
 }
 
-export { BETS_DASHBOARD_URL, confirmationKeyboard }
+// Green/Red + "Outras opções": o que sobra do lembrete depois do Parar
+// lembretes e do Corrigir (#626: no idioma da pessoa).
+function tecladoSoDeLiquidar(
+  betId: string,
+  idioma: Idioma = IDIOMA_PADRAO,
+): { inline_keyboard: Array<Array<Record<string, string>>> } {
+  const b = mensagens(idioma).liquidacao.botoes
+  return {
+    inline_keyboard: [
+      [
+        { text: b.green, callback_data: `settle:${betId}:won` },
+        { text: b.red, callback_data: `settle:${betId}:lost` }
+      ],
+      [{ text: b.outrasOpcoes, url: noIdioma(BETS_DASHBOARD_URL, idioma) }]
+    ]
+  }
+}
+
+export { BETS_DASHBOARD_URL, confirmationKeyboard, tecladoSoDeLiquidar }

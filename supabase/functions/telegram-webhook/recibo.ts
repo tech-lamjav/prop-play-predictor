@@ -84,3 +84,33 @@ function tetoDoValor(contexto: ContextoDaPessoa = CONTEXTO_PADRAO): number {
 
 export { escHtml, numeroDeExemplo, tetoDoValor, textoDoRecibo, textoDoReciboDaOportunidade }
 export type { ApostaDoRecibo }
+
+/**
+ * O recibo da liquidação pelo botão (Green/Red do lembrete), que reescreve a
+ * mensagem. #626: no idioma e na moeda da pessoa.
+ */
+function textoDaLiquidacao(
+  bet: { bet_description?: string | null; match_description?: string | null; stake_amount?: number | null; potential_return?: number | null },
+  status: string,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): string {
+  const l = mensagens(contexto.idioma).liquidacao
+  const url = noIdioma(BETS_DASHBOARD_URL, contexto.idioma)
+  const jogo = bet.match_description ? `\n${escHtml(bet.match_description)}` : ""
+  const base = `<b>${escHtml(bet.bet_description)}</b>${jogo}`
+  if (status === "won") {
+    const lucro = (bet.potential_return ?? 0) - (bet.stake_amount ?? 0)
+    return l.registradaGanha({ base, valor: dinheiro(centavos(lucro), contexto), url })
+  }
+  if (status === "lost") {
+    return l.registradaPerdida({ base, valor: dinheiro(centavos(bet.stake_amount ?? 0), contexto), url })
+  }
+  return l.registradaComo({ base, status: escHtml(l.nomeDoStatus(status)) })
+}
+
+/** A base (aposta + jogo, escapados) da mensagem reescrita pelo Corrigir. */
+function baseDaAposta(bet: { bet_description?: string | null; match_description?: string | null }): string {
+  return `<b>${escHtml(bet.bet_description)}</b>${bet.match_description ? `\n${escHtml(bet.match_description)}` : ""}`
+}
+
+export { baseDaAposta, textoDaLiquidacao }

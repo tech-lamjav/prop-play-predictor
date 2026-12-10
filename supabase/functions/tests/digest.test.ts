@@ -8,6 +8,11 @@ import {
   profitForVerdict,
 } from "../notify-settlement/digest.ts";
 import type { Candidate } from "../notify-settlement/verdict.ts";
+import type { ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
+
+// O Intl põe espaço inseparável entre o símbolo e o número.
+const plano = (s: string) => s.replace(/[  ]/g, " ");
+const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
 
 function bet(desc: string, stake: number, ret: number, id = "b1"): Candidate {
   return {
@@ -44,7 +49,7 @@ Deno.test("mensagem: cabeçalho, linhas, saldo assinado, rodapé Corrigir", () =
     item("Mais de 1.5 gols", 20, 40, "won", "b2"),        // +20
     item("Flamengo ML", 30, 60, "lost", "b3"),            // -30
   ];
-  const t = buildDigestMessage(items);
+  const t = plano(buildDigestMessage(items));
   assert(t.includes("Fechei 3 apostas: 2 green · 1 red"), "cabeçalho");
   assert(t.includes("✅ <b>Vitória do Palmeiras</b> · +R$ 50,00"), "linha won");
   assert(t.includes("❌ <b>Flamengo ML</b> · −R$ 30,00"), "linha lost");
@@ -53,7 +58,7 @@ Deno.test("mensagem: cabeçalho, linhas, saldo assinado, rodapé Corrigir", () =
 });
 Deno.test("mensagem: void mostra 'devolvida', saldo negativo com −", () => {
   const items = [item("A", 50, 100, "void", "b1"), item("B", 30, 60, "lost", "b2"), item("C", 10, 15, "lost", "b3")];
-  const t = buildDigestMessage(items);
+  const t = plano(buildDigestMessage(items));
   assert(t.includes("↔️ <b>A</b> · devolvida"), "void devolvida");
   assert(t.includes("Saldo: <b>−R$ 40,00</b>"), "saldo negativo");
 });
@@ -82,4 +87,31 @@ Deno.test("teclado: descrição longa é truncada no botão", () => {
   const rows = digestButtonRows([item(longa, 10, 20, "won"), item("B", 10, 20, "won"), item("C", 10, 20, "won")], "u") as any[];
   assert(rows[0][0].text.length <= 32, "truncado");
   assert(rows[0][0].text.includes("…"), "elipse");
+});
+
+// ── #626: o digest em espanhol, em peso ──
+Deno.test("digest es: ganadas/perdidas no plural, peso sem centavos, glossário", () => {
+  const items = [
+    item("Gana Millonarios", 20000, 40000, "won", "b1"),
+    item("Más de 2.5 goles", 10000, 18000, "won", "b2"),
+    item("Nacional gana", 30000, 60000, "lost", "b3"),
+    item("Hándicap -1", 10000, 20000, "void", "b4"),
+  ];
+  const t = plano(buildDigestMessage(items, CO));
+  assert(t.includes("Cerré 4 apuestas: 2 ganadas · 1 perdida · 1 anulada"), t);
+  assert(t.includes("✅ <b>Gana Millonarios</b> · +$ 20.000"), t);
+  assert(t.includes("❌ <b>Nacional gana</b> · −$ 30.000"), t);
+  assert(t.includes("↔️ <b>Hándicap -1</b> · devuelta"), t);
+  assert(t.includes("Balance: <b>−$ 2.000</b> · bankroll actualizado"), t);
+  assert(!/green|red|banca|R$/i.test(t.replace("bankroll", "")), "sem green/red/banca/real");
+});
+Deno.test("digest es: contagem singular e a medias", () => {
+  const items = [item("a", 10, 20, "half_won"), item("b", 10, 20, "half_lost"), item("c", 10, 20, "half_lost")];
+  assertEquals(digestCounts(items, CO), "1 ganada a medias · 2 perdidas a medias");
+});
+Deno.test("digest es: teclado em espanhol", () => {
+  const items = Array.from({ length: 9 }, (_, i) => item(`A${i}`, 10, 20, "won", `x${i}`));
+  const rows = digestButtonRows(items, "u", CO) as any[];
+  assertEquals(rows[0][0].text, "Corregir en el sitio");
+  assertEquals(rows[1][0].text, "Ver mi bankroll");
 });

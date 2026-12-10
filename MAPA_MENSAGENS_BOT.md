@@ -8,9 +8,9 @@ fraco = silêncio; usuário que ignora = para de receber.
 
 | # | Mensagem | Gatilho | Quando chega | Teto anti-spam | Opt-out |
 |---|---|---|---|---|---|
-| 1 | **"✅ Fechei sua aposta: green/red"** (auto-liquidação) | Jogo da aposta terminou + match perfeito (mercado direto, placar no banco) | **~5–20 min após o apito** (placar entra ~5 min; carteiro roda a cada 15 min). Qualquer hora — quem apostou no jogo está acordado vendo o jogo | Compartilha o teto de **3 msgs de liquidação por usuário por rodada de 15 min**. **≥3 auto-liquidações no mesmo run → viram 1 DM digest** ("Fechei N apostas: X green · Y red" + Corrigir por aposta); a liquidação em si não tem teto | 🔕 botão / `/silenciar` |
-| 2 | **"🏁 Placar X×Y — como foi?"** (jogo casado, mercado não-computável: múltipla, prop...) | Mesmo gatilho da #1, quando o bot não pode cravar | Mesmo momento da #1 | Mesmo teto da #1 + máx **2 lembretes por aposta** (gap 20h) | 🔕 |
-| 3 | **"⏱️ Seu jogo já deve ter terminado — como foi?"** (genérico, sem placar no banco) | `match_date` passou há 3h+, ou aposta com 24h+ sem data de jogo | Só entre **09h–23h BRT** | Mesmo teto da #1 + máx 2 por aposta (gap 20h) | 🔕 |
+| 1 | **"✅ Fechei sua aposta: green/red"** (auto-liquidação; em espanhol "Cerré tu apuesta: ¡ganada!/perdida", #626) | Jogo da aposta terminou + match perfeito (mercado direto, placar no banco) | **~5–20 min após o apito** (placar entra ~5 min; carteiro roda a cada 15 min). Qualquer hora — quem apostou no jogo está acordado vendo o jogo | Compartilha o teto de **3 msgs de liquidação por usuário por rodada de 15 min**. **≥3 auto-liquidações no mesmo run → viram 1 DM digest** ("Fechei N apostas: X green · Y red" + Corrigir por aposta); a liquidação em si não tem teto | 🔕 botão / `/silenciar` |
+| 2 | **"🏁 Placar X×Y — como foi?"** (jogo casado, mercado não-computável: múltipla, prop...; em espanhol o placar sai "2-1", #626) | Mesmo gatilho da #1, quando o bot não pode cravar | Mesmo momento da #1 | Mesmo teto da #1 + máx **2 lembretes por aposta** (gap 20h) | 🔕 |
+| 3 | **"⏱️ Seu jogo já deve ter terminado — como foi?"** (genérico, sem placar no banco) | `match_date` passou há 3h+, ou aposta com 24h+ sem data de jogo | Só entre **09h–23h no relógio da pessoa** (#626; BRT para quem não tem fuso) | Mesmo teto da #1 + máx 2 por aposta (gap 20h) | 🔕 |
 | 4 | **"⚽ As oportunidades de hoje"** (daily) | Cron diário | **10h BRT em ponto**, 1x/dia — e SÓ se houver pick acima do corte (Score ≥ 40). Sem pick = sem mensagem | Reativação (segmento B): **2 envios sem clique → para pra sempre** | 🔕 |
 | 4a | **Registrar aposta** (botão "📋 Registrar" no daily #4) | Usuário toca no botão de um pick | Reativa (resposta ao toque): pergunta o valor por botões [1 unidade][½ unidade][Outro valor]; "Outro valor" = force_reply amarrado. Registra a aposta pendente → entra no loop da auto-liquidação (#1) | Reativa — só responde ao toque | n/a |
 | 5 | **Confirmação de aposta registrada** | Usuário mandou print/texto | Imediato (resposta ao registro) | Reativa — só responde ao que o usuário fez | n/a |
@@ -90,6 +90,7 @@ fuso ou moeda por conta própria.
 | `/idioma` e menu de comandos | ✅ #623 | n/a |
 | Ajuda, limite do plano grátis, `/silenciar` `/lembretes` `/ofertas` `/resumo`, `/mensagens` e convite de conexão | ✅ #624 | n/a |
 | Registro de aposta: recibo, teclado, pergunta do valor, registrar oportunidade (botões de unidade e "Outro valor") | ✅ #625 | limite diário vira à meia-noite local |
+| Liquidação (#1, #2, #3): fechada, digest, "como foi?", genérica, Corrigir, Parar lembretes e o recibo do Green/Red | ✅ #626 | genérica só entre 09h e 23h locais |
 
 - **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
   espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O

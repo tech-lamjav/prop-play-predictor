@@ -22,7 +22,7 @@
 //     inteira) — sem confiança, não liquida: só pergunta.
 //   • GENÉRICA — sem placar no banco: jogo já deve ter acabado (match_date
 //     passou, ou aposta com 24h+), pergunta com os mesmos botões, sem veredito.
-//     Respeita janela de silêncio (09h–23h BRT); a do jogo casado sai na hora do
+//     Respeita janela de silêncio (09h–23h no relógio da pessoa, #626); a do jogo casado sai na hora do
 //     apito (quem apostou no jogo está acordado assistindo).
 //
 // Matching + veredito vivem em ./verdict.ts (código puro, testado no CI —
@@ -39,7 +39,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { generateTraceId, trackEvent } from "../shared/posthog.ts";
-import { esc } from "../shared/format.ts";
 import { logMessageRun } from "../shared/runs.ts";
 import { readWithRetry } from "../shared/retry.ts";
 import { carregarBloqueados, enviarDm } from "../shared/telegram.ts";
@@ -59,14 +58,25 @@ import {
   DIGEST_MIN,
   buildDigestMessage,
   digestButtonRows,
-  money,
 } from "./digest.ts";
+import {
+  BETS_URL,
+  buildAutoSettleMessage,
+  buildGenericMessage,
+  buildMatchMessage,
+  janelaDasGenericasAberta,
+  tecladoDaFechada,
+  tecladoDoLembrete,
+} from "./textos.ts";
+import {
+  CONTEXTO_PADRAO,
+  type ContextoDaPessoa,
+  carregarContextos,
+} from "../shared/contexto-da-pessoa.ts";
+import { noIdioma } from "../shared/link-no-idioma.ts";
 
 const TELEGRAM_BOT_TOKEN = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
-const BETS_URL = "https://www.smartbetting.app/bets";
 const MAX_PER_USER_PER_RUN = 3;
-const QUIET_START = 9; // genéricas só entre 09:00–22:59 BRT
-const QUIET_END = 23;
 
 // ── Telegram ─────────────────────────────────────────────────
 async function sendReminder(
@@ -75,24 +85,14 @@ async function sendReminder(
   chatId: string,
   text: string,
   betId: string,
+  contexto: ContextoDaPessoa,
 ): Promise<"enviada" | "bloqueada"> {
   const r = await enviarDm(supabase, userId, {
     chat_id: chatId,
     text,
     parse_mode: "HTML",
     disable_web_page_preview: true,
-    reply_markup: {
-      inline_keyboard: [
-        [
-          { text: "✅ Green", callback_data: `settle:${betId}:won` },
-          { text: "❌ Red", callback_data: `settle:${betId}:lost` },
-        ],
-        [
-          { text: "Outras opções ↗", url: BETS_URL },
-          { text: "🔕 Parar lembretes", callback_data: `mute:${betId}` },
-        ],
-      ],
-    },
+    reply_markup: tecladoDoLembrete(betId, contexto),
   });
   if (r.desfecho === "falhou") throw new Error(r.erro);
   return r.desfecho;
@@ -115,99 +115,23 @@ interface WcMatch {
 }
 
 // ── Mensagens ────────────────────────────────────────────────
-// money vive em ./digest.ts (Onda 5)
-
-function betLine(bet: Candidate): string {
-  return (
-    `Sua aposta: <b>${esc(bet.bet_description)}</b>\n` +
-    `${money(bet.stake_amount)} · odd ${bet.odds} · retorno ${money(bet.potential_return)}`
-  );
-}
-
-function buildMatchMessage(bet: Candidate, m: FinishedMatch, verdict: Verdict): string {
-  // placar final (com prorrogação se houve) como contexto; 90' decide o veredito
-  const wentExtra =
-    m.ft_home != null &&
-    (m.score_home !== m.ft_home || m.score_away !== m.ft_away);
-  const placar = `${esc(m.home_team)} <b>${m.score_home ?? "?"}×${m.score_away ?? "?"}</b> ${esc(m.away_team)}`;
-  const extra = wentExtra ? ` <i>(${m.ft_home}×${m.ft_away} no tempo normal)</i>` : "";
-
-  const ask =
-    verdict === "won"
-      ? "Pelo placar, essa <b>bateu</b> ✅ Confirma?"
-      : verdict === "lost"
-        ? "Pelo placar, essa <b>não bateu</b> ❌ Confirma?"
-        : "E aí, como foi?";
-
-  return `🏁 ${placar} — encerrado${extra}\n\n${betLine(bet)}\n\n${ask}`;
-}
-
-function buildGenericMessage(bet: Candidate): string {
-  const jogo = bet.match_description ? `<b>${esc(bet.match_description)}</b>\n` : "";
-  return `⏱️ Seu jogo já deve ter terminado:\n\n${jogo}${betLine(bet)}\n\nComo foi?`;
-}
-
-// ── Auto-liquidação (match perfeito → fecha sozinho + Corrigir) ──
-function placarLine(m: FinishedMatch): string {
-  const wentExtra =
-    m.ft_home != null &&
-    (m.score_home !== m.ft_home || m.score_away !== m.ft_away);
-  const extra = wentExtra ? ` <i>(${m.ft_home}×${m.ft_away} no tempo normal)</i>` : "";
-  return `🏁 ${esc(m.home_team)} <b>${m.score_home ?? "?"}×${m.score_away ?? "?"}</b> ${esc(m.away_team)} — encerrado${extra}`;
-}
+// Texto, placar e teclados vivem em ./textos.ts (puro, testado; #626).
 
 async function sendAutoSettleDm(
   supabase: any,
   bet: Candidate,
   m: FinishedMatch,
   verdict: SettleStatus,
+  contexto: ContextoDaPessoa,
 ): Promise<"enviada" | "bloqueada"> {
-  const profit = bet.potential_return - bet.stake_amount;
-  const COPY: Record<SettleStatus, { header: string; resultado: string }> = {
-    won: {
-      header: "✅ <b>Fechei sua aposta: green!</b>",
-      resultado: `Lucro: <b>+${money(profit)}</b> · banca atualizada 📊`,
-    },
-    lost: {
-      header: "❌ <b>Fechei sua aposta: red.</b>",
-      resultado: `Prejuízo: <b>−${money(bet.stake_amount)}</b> · faz parte. Banca atualizada 📊`,
-    },
-    void: {
-      header: "↔️ <b>Fechei sua aposta: anulada (push).</b>",
-      resultado: `A linha bateu em cheio — valor devolvido: <b>${money(bet.stake_amount)}</b>`,
-    },
-    half_won: {
-      header: "✅ <b>Fechei sua aposta: meio green!</b>",
-      resultado: `Metade ganhou, metade voltou. Lucro: <b>+${money(profit / 2)}</b> · banca atualizada 📊`,
-    },
-    half_lost: {
-      header: "❌ <b>Fechei sua aposta: meio red.</b>",
-      resultado: `Metade voltou, metade perdeu. Prejuízo: <b>−${money(bet.stake_amount / 2)}</b> · banca atualizada 📊`,
-    },
-  };
-  const header = COPY[verdict].header;
-  const resultado = COPY[verdict].resultado;
-  const text = [
-    header,
-    placarLine(m),
-    "",
-    `<b>${esc(bet.bet_description)}</b> · ${money(bet.stake_amount)} · odd ${bet.odds}`,
-    resultado,
-    "",
-    `<i>Liquidei pelo placar dos 90 minutos. Errei? Toca em Corrigir.</i>`,
-  ].join("\n");
+  const text = buildAutoSettleMessage(bet, m, verdict, contexto);
 
   const r = await enviarDm(supabase, bet.user_id, {
     chat_id: bet.chat_id,
     text,
     parse_mode: "HTML",
     disable_web_page_preview: true,
-    reply_markup: {
-      inline_keyboard: [[
-        { text: "↩️ Corrigir", callback_data: `fix:${bet.bet_id}` },
-        { text: "Ver minha banca", url: BETS_URL },
-      ]],
-    },
+    reply_markup: tecladoDaFechada(bet.bet_id, contexto),
   });
   if (r.desfecho === "falhou") throw new Error(r.erro);
   return r.desfecho;
@@ -249,6 +173,7 @@ async function autoSettle(
   m: FinishedMatch,
   verdict: SettleStatus,
   bloqueado: boolean,
+  contexto: ContextoDaPessoa,
 ): Promise<AutoDesfecho> {
   const ok = await settleBet(supabase, bet, m, verdict);
   if (!ok) return "nao-liquidou";
@@ -256,7 +181,7 @@ async function autoSettle(
   // receber, e bater na porta fechada é a chamada que esta mudança existe para
   // evitar. O histórico dela no site fica certo do mesmo jeito.
   if (bloqueado) return "bloqueado";
-  const desfecho = await sendAutoSettleDm(supabase, bet, m, verdict);
+  const desfecho = await sendAutoSettleDm(supabase, bet, m, verdict, contexto);
   return desfecho === "bloqueada" ? "bloqueado" : "avisado";
 }
 
@@ -267,13 +192,16 @@ async function sendDigestDm(
   userId: string,
   chatId: string,
   items: DigestItem[],
+  contexto: ContextoDaPessoa,
 ): Promise<"enviada" | "bloqueada"> {
   const r = await enviarDm(supabase, userId, {
     chat_id: chatId,
-    text: buildDigestMessage(items),
+    text: buildDigestMessage(items, contexto),
     parse_mode: "HTML",
     disable_web_page_preview: true,
-    reply_markup: { inline_keyboard: digestButtonRows(items, BETS_URL) },
+    reply_markup: {
+      inline_keyboard: digestButtonRows(items, noIdioma(BETS_URL, contexto.idioma), contexto),
+    },
   });
   if (r.desfecho === "falhou") throw new Error(r.erro);
   return r.desfecho;
@@ -282,16 +210,6 @@ async function sendDigestDm(
 // ── Utilidades de tempo ──────────────────────────────────────
 // BRT é UTC-3 fixo (sem horário de verão desde 2019)
 const kickoffUtc = (wc: WcMatch) => new Date(`${wc.match_date}T${wc.match_time_brasilia}-03:00`);
-
-function brtHour(): number {
-  return Number(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Sao_Paulo",
-      hour: "numeric",
-      hour12: false,
-    }).format(new Date())
-  ) % 24;
-}
 
 serve(async (req) => {
   const cronSecret = Deno.env.get("CRON_SECRET") || "";
@@ -337,6 +255,11 @@ serve(async (req) => {
     if (candidates.length === 0) {
       return json({ ok: true, candidates: 0, sent: 0, bloqueados: 0 });
     }
+
+    // 1c) Idioma, fuso e moeda de cada pessoa (#626), numa consulta só. Falhar
+    //     aqui não para a liquidação: todo mundo recebe o padrão de antes.
+    const contextos = await carregarContextos(supabase, candidates.map((c) => c.user_id));
+    const contextoDe = (userId: string): ContextoDaPessoa => contextos.get(userId) ?? CONTEXTO_PADRAO;
 
     // 2) Jogos encerrados nas últimas 60h (janela do "acabou de acabar"),
     //    de DUAS fontes: wc_matches (Copa) e public.fixtures (coletor multi-liga).
@@ -417,8 +340,9 @@ serve(async (req) => {
     //    genérica (jogo passou + janela de silêncio)
     type Due = { bet: Candidate; kind: "game" | "generic"; match?: FinishedMatch; verdict: Verdict };
     const due: Due[] = [];
-    const hour = brtHour();
-    const genericAllowed = hour >= QUIET_START && hour < QUIET_END;
+    const agora = new Date(now);
+    // A janela é de cada pessoa: 10h em São Paulo é 8h em Bogotá.
+    let genericasForaDaJanela = 0;
 
     for (const bet of candidates) {
       // múltipla/sistema tem pernas em vários jogos — o placar de UM jogo não a
@@ -440,7 +364,10 @@ serve(async (req) => {
         continue;
       }
 
-      if (!genericAllowed) continue;
+      if (!janelaDasGenericasAberta(agora, contextoDe(bet.user_id).fuso)) {
+        genericasForaDaJanela++;
+        continue;
+      }
       const matchOver = bet.match_date && new Date(bet.match_date).getTime() < now - 3 * 3600_000;
       const betStale = !bet.match_date && new Date(bet.bet_date).getTime() < now - 24 * 3600_000;
       if (matchOver || betStale) due.push({ bet, kind: "generic", verdict: null });
@@ -484,6 +411,8 @@ serve(async (req) => {
                 match_id: d.match?.id ?? null,
                 digest: true,
                 channel: "telegram",
+                idioma: contextoDe(d.bet.user_id).idioma,
+                fuso: contextoDe(d.bet.user_id).fuso,
               },
               d.bet.user_id,
               traceId
@@ -505,6 +434,7 @@ serve(async (req) => {
                 settledItems[0].bet.user_id,
                 settledItems[0].bet.chat_id,
                 settledItems,
+                contextoDe(settledItems[0].bet.user_id),
               );
             // Bloqueou entre a lista e o envio: as apostas ficam liquidadas (já
             // gravadas acima) e só o aviso não sai. Não é erro.
@@ -529,6 +459,7 @@ serve(async (req) => {
               d.match!,
               d.verdict,
               bloqueadosSet.has(d.bet.user_id),
+              contextoDe(d.bet.user_id),
             );
             if (resultado !== "nao-liquidou") {
               // Liquidou nos dois casos; o que muda é se o aviso chegou. O
@@ -547,6 +478,8 @@ serve(async (req) => {
                   match_id: d.match?.id ?? null,
                   digest: false,
                   channel: "telegram",
+                  idioma: contextoDe(d.bet.user_id).idioma,
+                  fuso: contextoDe(d.bet.user_id).fuso,
                 },
                 d.bet.user_id,
                 traceId
@@ -564,8 +497,11 @@ serve(async (req) => {
             continue;
           }
 
-          const text = d.kind === "game" ? buildMatchMessage(d.bet, d.match!, d.verdict) : buildGenericMessage(d.bet);
-          const desfecho = await sendReminder(supabase, d.bet.user_id, d.bet.chat_id, text, d.bet.bet_id);
+          const contexto = contextoDe(d.bet.user_id);
+          const text = d.kind === "game"
+            ? buildMatchMessage(d.bet, d.match!, d.verdict, contexto)
+            : buildGenericMessage(d.bet, contexto);
+          const desfecho = await sendReminder(supabase, d.bet.user_id, d.bet.chat_id, text, d.bet.bet_id, contexto);
           // Bloqueou agora → pula sem mexer na cadência: contar um lembrete que
           // ninguém recebeu gastaria a régua de reenvio no vazio.
           if (desfecho === "bloqueada") {
@@ -597,6 +533,8 @@ serve(async (req) => {
               match_source: d.match?.source ?? null,
               match_id: d.match?.id ?? null,
               channel: "telegram",
+              idioma: contexto.idioma,
+              fuso: contexto.fuso,
             },
             d.bet.user_id,
             traceId
@@ -620,7 +558,7 @@ serve(async (req) => {
       due: due.length,
       sent,
       bloqueados: bloqueadosVistos.size,
-      generic_window_open: genericAllowed,
+      generic_outside_window: genericasForaDaJanela,
       errors,
     });
   } catch (e) {
