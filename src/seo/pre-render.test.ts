@@ -184,7 +184,13 @@ describe("sessao-guardada", () => {
 describe("pre-render: o fallback da SPA fica limpo", () => {
   it("o vercel.json manda as rotas sem arquivo para o spa.html, não para a landing", () => {
     const vercel = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"));
-    expect(vercel.rewrites).toEqual([{ source: "/(.*)", destination: `/${ARQUIVO_DO_FALLBACK}` }]);
+    // SEM o ".html": com `cleanUrls: true` a Vercel serve o arquivo em /spa, e
+    // um rewrite para /spa.html não resolve. Foi assim que TODA rota fora do
+    // pre-render (/lp/*, /futebol/assinar...) passou a dar 404 no staging.
+    expect(vercel.cleanUrls).toBe(true);
+    expect(vercel.rewrites).toEqual([
+      { source: "/(.*)", destination: `/${ARQUIVO_DO_FALLBACK.replace(/.html$/, "")}` },
+    ]);
   });
 
   // Depois do build (o CI roda os testes depois dele): o que foi gravado.
