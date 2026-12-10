@@ -118,6 +118,12 @@ interface AnalyticsNavProps {
    * anúncio pra uma oferta só, e cada link desses tira ele dela.
    */
   semSecoes?: boolean;
+  /**
+   * Esconde o "Assinar" de quem está deslogado. Nas landing pages de anúncio
+   * (#596) ele levava ao /planos, com outros planos e preços, no meio de uma
+   * oferta que já tem o próprio botão e o próprio preço.
+   */
+  semAssinar?: boolean;
 }
 
 export default function AnalyticsNav({
@@ -127,6 +133,7 @@ export default function AnalyticsNav({
   title,
   semTabBar,
   semSecoes,
+  semAssinar,
 }: AnalyticsNavProps) {
   const location = useLocation();
   const { t: tComum } = useTranslation('comum');
@@ -314,14 +321,16 @@ export default function AnalyticsNav({
               // sem disputar com as duas ações que o negócio quer em destaque.
               <div className="flex items-center gap-2">
                 <SeletorDeIdiomaCompacto />
-                <Button
-                  size="sm"
-                  onClick={() => navigate('/planos')}
-                  className="h-9 px-3 rounded-[10px] bg-amber-400 hover:bg-amber-300 text-ink text-xs font-bold"
-                >
-                  <Zap className="w-3 h-3 mr-1 fill-current" strokeWidth={0} />
-                  {tComum('acoes.assinar')}
-                </Button>
+                {!semAssinar && (
+                  <Button
+                    size="sm"
+                    onClick={() => navigate('/planos')}
+                    className="h-9 px-3 rounded-[10px] bg-amber-400 hover:bg-amber-300 text-ink text-xs font-bold"
+                  >
+                    <Zap className="w-3 h-3 mr-1 fill-current" strokeWidth={0} />
+                    {tComum('acoes.assinar')}
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
