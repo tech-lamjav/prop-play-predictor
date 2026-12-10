@@ -27,9 +27,9 @@ export const PADRAO_DA_MARCA: Record<Idioma, CopyDoHead> = {
       "Análise de prop bets NBA, gestão de banca e ferramentas para apostadores que querem decidir com dados. Controle suas apostas e acompanhe seus resultados.",
   },
   es: {
-    title: "Smart Betting — Análisis, Gestión y Herramientas para Apostadores",
+    title: "Smart Betting: Pronósticos y Análisis para Apostadores",
     description:
-      "Análisis de prop bets NBA, gestión de bankroll y herramientas para apostadores que quieren decidir con datos. Controla tus apuestas y sigue tus resultados.",
+      "Pronósticos de fútbol y NBA con datos, cuotas con valor y control de bankroll en Telegram. Herramienta de análisis, sin promesas de ganancia.",
   },
 };
 
