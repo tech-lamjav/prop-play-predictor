@@ -1,27 +1,13 @@
 // ============================================================
-// Provas da LP, todas com dado real do mart de futebol (schema `futebol` no
-// Postgres de produção, espelho do BigQuery). Nada estimado, nada inventado.
-// Os textos ao redor estão no catálogo `lp`; aqui só ficam os números.
+// Provas da LP com dado real do mart de futebol. Os textos ao redor estão no
+// catálogo `lp`; aqui fica só o bilhete.
 //
-// Consultado em 28/07/2026:
-//   select count(*) from futebol.fact_fixtures                  -> 5949
-//   select count(*) from futebol.dim_leagues                    -> 22
-//   select count(*) from futebol.fact_value_opportunities_hist  -> 1347
-//
-// ⚠️ A spec #595 (#600) pede a reconsulta em produção antes de a LP ir ao ar.
-// Ao atualizar, mude os números E a data: a página mostra "consultados em",
-// e número velho em página de venda é passivo, não detalhe.
+// Os números da faixa (jogos, campeonatos, oportunidades) NÃO moram mais
+// aqui: vêm do mart na hora, pela get_lp_numeros (migration 176, #600).
 // ============================================================
 
-/** Quando os números foram consultados (AAAA-MM-DD). Aparece na página. */
-export const NUMEROS_CONSULTADOS_EM = "2026-07-28";
-
-export const NUMEROS_DA_PLATAFORMA = {
-  jogos: 5949,
-  campeonatos: 22,
-  oportunidades: 1347,
-  filtros: 10,
-} as const;
+/** Quantos filtros a análise aplica por jogo. É do produto, não do mart. */
+export const FILTROS_POR_JOGO = 10;
 
 /**
  * Oportunidade real que a plataforma publicou e que já foi liquidada. Os campos
