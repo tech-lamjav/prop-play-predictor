@@ -11,7 +11,7 @@ fraco = silêncio; usuário que ignora = para de receber.
 | 1 | **"✅ Fechei sua aposta: green/red"** (auto-liquidação; em espanhol "Cerré tu apuesta: ¡ganada!/perdida", #626) | Jogo da aposta terminou + match perfeito (mercado direto, placar no banco) | **~5–20 min após o apito** (placar entra ~5 min; carteiro roda a cada 15 min). Qualquer hora — quem apostou no jogo está acordado vendo o jogo | Compartilha o teto de **3 msgs de liquidação por usuário por rodada de 15 min**. **≥3 auto-liquidações no mesmo run → viram 1 DM digest** ("Fechei N apostas: X green · Y red" + Corrigir por aposta); a liquidação em si não tem teto | 🔕 botão / `/silenciar` |
 | 2 | **"🏁 Placar X×Y — como foi?"** (jogo casado, mercado não-computável: múltipla, prop...; em espanhol o placar sai "2-1", #626) | Mesmo gatilho da #1, quando o bot não pode cravar | Mesmo momento da #1 | Mesmo teto da #1 + máx **2 lembretes por aposta** (gap 20h) | 🔕 |
 | 3 | **"⏱️ Seu jogo já deve ter terminado — como foi?"** (genérico, sem placar no banco) | `match_date` passou há 3h+, ou aposta com 24h+ sem data de jogo | Só entre **09h–23h no relógio da pessoa** (#626; BRT para quem não tem fuso) | Mesmo teto da #1 + máx 2 por aposta (gap 20h) | 🔕 |
-| 4 | **"⚽ As oportunidades de hoje"** (daily) | Cron diário | **10h BRT em ponto**, 1x/dia — e SÓ se houver pick acima do corte (Score ≥ 40). Sem pick = sem mensagem | Reativação (segmento B): **2 envios sem clique → para pra sempre** | 🔕 |
+| 4 | **"⚽ As oportunidades de hoje"** (daily) | Cron **de hora em hora** (#628; agendamento da migration 180 aplicado à mão) | **10h do relógio de cada pessoa** (rodada atrasada entrega até 13h59 locais), no máximo 1x por dia local — e SÓ se houver pick acima do corte (Score ≥ 40). Sem pick = sem mensagem | Reativação (segmento B): **2 envios sem clique → para pra sempre** | 🔕 |
 | 4a | **Registrar aposta** (botão "📋 Registrar" no daily #4) | Usuário toca no botão de um pick | Reativa (resposta ao toque): pergunta o valor por botões [1 unidade][½ unidade][Outro valor]; "Outro valor" = force_reply amarrado. Registra a aposta pendente → entra no loop da auto-liquidação (#1) | Reativa — só responde ao toque | n/a |
 | 5 | **Confirmação de aposta registrada** | Usuário mandou print/texto | Imediato (resposta ao registro) | Reativa — só responde ao que o usuário fez | n/a |
 | 6 | **Aviso de kickoff do bolão** (só pro DONO do bolão) | Jogo da Copa começando | No minuto do kickoff (:00/:30) | 1 por jogo por bolão | opt-in explícito do dono |
@@ -92,6 +92,7 @@ fuso ou moeda por conta própria.
 | Registro de aposta: recibo, teclado, pergunta do valor, registrar oportunidade (botões de unidade e "Outro valor") | ✅ #625 | limite diário vira à meia-noite local |
 | Liquidação (#1, #2, #3): fechada, digest, "como foi?", genérica, Corrigir, Parar lembretes e o recibo do Green/Red | ✅ #626 | genérica só entre 09h e 23h locais |
 | Alerta de oportunidade publicada ("⚽ Nova oportunidade") e o Registrar dele | ✅ #627 | hora do jogo, "hoje" e "amanhã" no fuso da pessoa |
+| Diário de oportunidades (#4) | ✅ #628 | 10h locais, jogos do dia local, trava de 1 envio por dia local |
 
 - **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
   espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O
@@ -112,6 +113,13 @@ fuso ou moeda por conta própria.
   a aposta de quem registra em espanhol leva o rótulo refeito em espanhol
   (`descricaoDoPick`) e o mercado canônico de sempre. Os dois rótulos
   liquidam — `tests/rotulo-do-palpite.test.ts` prova com o veredito.
+- **Diário às 10h locais (#628):** o `notify-opportunities` roda de hora em hora
+  e o planejador (`shared/planejador-local.ts`) libera quem passou das 10h do
+  próprio relógio e ainda não recebeu no dia local. A trava é condicional no
+  `last_sent_at` (duas rodadas sobrepostas não mandam duas vezes) e é devolvida
+  se o envio não sai. ⚠️ O cron de hora em hora (migration 180, comentado) tem
+  que ser aplicado JUNTO com o deploy: com o cron antigo (13:00 UTC), quem está
+  a oeste de Brasília está antes das 10h locais e não recebe.
 - **Relógio:** `shared/relogio.ts` é a régua única de dia e hora local, sempre
   pelo fuso nomeado (Chile e México trocam de horário; somar horas erra).
 
