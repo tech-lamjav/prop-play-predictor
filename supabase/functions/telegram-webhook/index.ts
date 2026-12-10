@@ -28,6 +28,7 @@ import {
   sendWelcomeMessageTelegram,
 } from "./telegram-api.ts";
 import { pickReceiptHtml, type PickSource, registerPickBet } from "./picks.ts";
+import { numeroDeExemplo, tetoDoValor } from "./recibo.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
 import { handleCallbackQuery } from "./callbacks.ts";
 import { processImage, processMessage, transcribeAudio } from "./extraction.ts";
@@ -638,11 +639,13 @@ serve(async (req) => {
         const fresh =
           Date.now() - new Date(prompt.created_at).getTime() < 30 * 60_000;
         if (isReply || (bareNumber && fresh)) {
-          const stake = parseStake(text);
+          const stake = parseStake(text, tetoDoValor(contexto));
           if (stake == null) {
             await sendTelegramMessage(
               chatId,
-              "Não entendi o valor 🤔 Manda só o número, ex: 50",
+              mensagens(contexto.idioma).registro.valorNaoEntendido({
+                valor: numeroDeExemplo(contexto),
+              }),
             );
             return new Response(
               JSON.stringify({ success: true, message: "stake reply invalid" }),
@@ -673,13 +676,13 @@ serve(async (req) => {
             if (error || !bet) {
               await sendTelegramMessage(
                 chatId,
-                "Deu ruim ao registrar — tenta de novo.",
+                mensagens(contexto.idioma).registro.falhaAoRegistrar,
               );
             } else {
               const streakLine = await receiptStreakLineFor(supabase, user.id); // item 18 (flag-gated)
               await sendTelegramMessage(
                 chatId,
-                pickReceiptHtml(pick, stake, streakLine),
+                pickReceiptHtml(pick, stake, streakLine, contexto),
                 { parse_mode: "HTML", disable_web_page_preview: true },
               );
               await trackEvent(
@@ -813,7 +816,12 @@ serve(async (req) => {
     }
 
     if (messageType === "audio" && mediaUrl) {
-      const transcription = await transcribeAudio(mediaUrl, user.id, traceId);
+      const transcription = await transcribeAudio(
+        mediaUrl,
+        user.id,
+        traceId,
+        contexto.idioma,
+      );
       if (actualContent && actualContent.trim()) {
         actualContent =
           `Transcrição do áudio: ${transcription}\n\nTexto adicional: ${actualContent}`;
@@ -822,7 +830,12 @@ serve(async (req) => {
       }
       messageType = "text";
     } else if (messageType === "image" && mediaUrl) {
-      const imageAnalysis = await processImage(mediaUrl, user.id, traceId);
+      const imageAnalysis = await processImage(
+        mediaUrl,
+        user.id,
+        traceId,
+        contexto.idioma,
+      );
       if (actualContent && actualContent.trim()) {
         actualContent =
           `Análise da imagem: ${imageAnalysis}\n\nTexto adicional do usuário: ${actualContent}`;

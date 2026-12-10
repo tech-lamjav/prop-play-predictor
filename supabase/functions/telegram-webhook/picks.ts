@@ -2,8 +2,10 @@
 // picks.ts — registro de aposta a partir do daily (item 15)
 // ============================================================
 // Extraído de index.ts na Onda 6b da revisão (split mecânico, move-only).
-import { BETS_DASHBOARD_URL } from "./config.ts";
-import { escHtml, formatBRL, telegramCall } from "./telegram-api.ts";
+import { telegramCall } from "./telegram-api.ts";
+import { numeroDeExemplo, textoDoReciboDaOportunidade } from "./recibo.ts";
+import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
 
 // ============================================================
 // Registrar aposta da "oportunidade do dia" (item 15) — botões de stake
@@ -68,24 +70,14 @@ async function registerPickBet(
     .maybeSingle();
 }
 
+// O recibo sai de recibo.ts (puro, testado), no idioma e na moeda da pessoa.
 function pickReceiptHtml(
   pick: any,
   stake: number,
   streakLine?: string | null,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
 ): string {
-  const odds = Number(pick.odds);
-  return [
-    `✅ <b>Registrado no Betinho!</b>`,
-    "",
-    `<b>${escHtml(pick.bet_description)}</b>`,
-    `${escHtml(pick.match_description)}`,
-    `${formatBRL(stake)} · odd ${odds} · retorno ${
-      formatBRL(Math.round(stake * odds * 100) / 100)
-    }`,
-    ...(streakLine ? ["", streakLine] : []), // item 18: milestone da sequência (flag-gated)
-    "",
-    `Tá pendente — quando o jogo acabar, eu fecho pra você. 📊 ${BETS_DASHBOARD_URL}`,
-  ].join("\n");
+  return textoDoReciboDaOportunidade(pick, stake, contexto, streakLine);
 }
 
 // pergunta o valor por force_reply e guarda o prompt (o interceptador lê depois)
@@ -96,14 +88,18 @@ async function sendStakePrompt(
   pickId: string,
   text: string,
   source: PickSource = "daily_opportunities",
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
 ): Promise<void> {
+  const placeholder = mensagens(contexto.idioma).registro.exemploDeValor({
+    valor: numeroDeExemplo(contexto),
+  });
   const sent = await telegramCall<{ result?: { message_id: number } }>(
     "sendMessage",
     {
       chat_id: chatId,
       text,
       parse_mode: "HTML",
-      reply_markup: { force_reply: true, input_field_placeholder: "Ex: 50" },
+      reply_markup: { force_reply: true, input_field_placeholder: placeholder },
     },
   );
   const promptId = sent?.result?.message_id;

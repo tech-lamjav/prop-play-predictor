@@ -5,6 +5,9 @@
 // telegram-api.ts puxa config.ts, que lê Deno.env no topo do módulo (o
 // `deno test` do CI roda sem permissões). Mesmo motivo do digest.ts ser
 // auto-contido. Testado no CI: supabase/functions/tests/confirmation.test.ts
+import { IDIOMA_PADRAO, type Idioma } from "../shared/contexto-da-pessoa.ts"
+import { mensagens } from "../shared/mensagens/index.ts"
+import { noIdioma } from "../shared/link-no-idioma.ts"
 
 // Espelha config.ts BETS_DASHBOARD_URL (constante pura; manter em sincronia).
 const BETS_DASHBOARD_URL = "https://www.smartbetting.app/bets"
@@ -13,20 +16,25 @@ const BETS_DASHBOARD_URL = "https://www.smartbetting.app/bets"
 // com link. [✅ Green][❌ Red] reusam o handler settle:<id>:<won|lost> (o mesmo
 // do lembrete/auto-liquidação — status='pending' guarda contra toque duplo).
 // [✏️ Editar] abre o site JÁ no modal de edição desta aposta (?edit=<id>);
-// [📊 Ver banca] abre o dashboard.
-function confirmationKeyboard(betId: string): { inline_keyboard: Array<Array<Record<string, string>>> } {
+// [📊 Ver banca] abre o dashboard. Em espanhol os rótulos vêm sem emoji
+// (decisão da #624) e os links abrem o site em espanhol.
+function confirmationKeyboard(
+  betId: string,
+  idioma: Idioma = IDIOMA_PADRAO,
+): { inline_keyboard: Array<Array<Record<string, string>>> } {
+  const b = mensagens(idioma).registro.botoes
   return {
     inline_keyboard: [
       [
-        { text: "✅ Green", callback_data: `settle:${betId}:won` },
-        { text: "❌ Red", callback_data: `settle:${betId}:lost` }
+        { text: b.green, callback_data: `settle:${betId}:won` },
+        { text: b.red, callback_data: `settle:${betId}:lost` }
       ],
       [
-        { text: "✏️ Editar", url: `${BETS_DASHBOARD_URL}?edit=${betId}` },
-        { text: "📊 Ver banca", url: BETS_DASHBOARD_URL }
+        { text: b.editar, url: noIdioma(`${BETS_DASHBOARD_URL}?edit=${betId}`, idioma) },
+        { text: b.verBanca, url: noIdioma(BETS_DASHBOARD_URL, idioma) }
       ]
     ]
   }
 }
 
-export { confirmationKeyboard }
+export { BETS_DASHBOARD_URL, confirmationKeyboard }

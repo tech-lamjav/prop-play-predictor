@@ -4,11 +4,13 @@
 import { conversa } from "./conversa.ts";
 import { idioma } from "./idioma.ts";
 import { preferencias } from "./preferencias.ts";
+import { registro } from "./registro.ts";
 import { vinculo } from "./vinculo.ts";
 
 export const pt = {
   conversa,
   idioma,
   preferencias,
+  registro,
   vinculo,
 };

@@ -89,6 +89,19 @@ fuso ou moeda por conta própria.
 | Boas-vindas e erros de vínculo | ✅ #621 | n/a |
 | `/idioma` e menu de comandos | ✅ #623 | n/a |
 | Ajuda, limite do plano grátis, `/silenciar` `/lembretes` `/ofertas` `/resumo`, `/mensagens` e convite de conexão | ✅ #624 | n/a |
+| Registro de aposta: recibo, teclado, pergunta do valor, registrar oportunidade (botões de unidade e "Outro valor") | ✅ #625 | limite diário vira à meia-noite local |
+
+- **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
+  espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O
+  que é GRAVADO não muda: `sport`, `league` e `betting_market` seguem as listas
+  padronizadas em português (a liquidação e o site dependem delas), e a descrição
+  da aposta fica no idioma em que a pessoa registrou. O recibo traduz só a
+  leitura do esporte (`shared/esportes.ts`).
+- **Valor em peso:** `parseStake` lê "20.000" como vinte mil (grupo de 3 dígitos =
+  milhar), "20 mil", "20k" e "1.234,56". O teto acompanha a moeda
+  (`tetoDoValor`): 1 milhão em real, proporcional ao valor de exemplo nas outras.
+- **Relógio:** `shared/relogio.ts` é a régua única de dia e hora local, sempre
+  pelo fuso nomeado (Chile e México trocam de horário; somar horas erra).
 
 - **Links:** o link de uma mensagem em espanhol leva `?idioma=es`, e o site abre
   nele onde o aparelho não tem escolha (`shared/link-no-idioma.ts`). Os links em

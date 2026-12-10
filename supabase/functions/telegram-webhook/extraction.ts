@@ -2,14 +2,21 @@
 // extraction.ts — pipeline print/texto/áudio → aposta (LLM) + limites
 // ============================================================
 // Extraído de index.ts na Onda 6b da revisão (split mecânico, move-only).
-import { OPENAI_API_KEY, OPENAI_API_URL, DAILY_BET_LIMIT, TIMEZONE_GMT3 } from "./config.ts"
+import { OPENAI_API_KEY, OPENAI_API_URL, DAILY_BET_LIMIT } from "./config.ts"
 import type { ProcessedBet } from "./types.ts"
 import {
   sendHelpMessageTelegram, sendPaywallMessageTelegram, sendConfirmationMessageTelegram,
 } from "./telegram-api.ts"
 import { trackEvent, trackLLMGeneration } from "../shared/posthog.ts"
 import { receiptStreakLineFor } from "../shared/streak.ts"
-import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts"
+import {
+  CONTEXTO_PADRAO, type ContextoDaPessoa, IDIOMA_PADRAO, type Idioma,
+} from "../shared/contexto-da-pessoa.ts"
+import { FUSO_PADRAO } from "../shared/paises.ts"
+import { diaLocal, janelaDoDiaLocal } from "../shared/relogio.ts"
+
+// O idioma em que o modelo de visão escreve o que leu no print.
+const NOME_DO_IDIOMA_NO_PROMPT: Record<Idioma, string> = { pt: "português", es: "espanhol" }
 
 // JSON Schema for structured outputs (parity with WhatsApp)
 const BETTING_INFO_SCHEMA = {
@@ -68,34 +75,33 @@ async function calculateMultipleOdds(odds: number[]): Promise<number> {
   }, 1)
   return Math.round(result * 100) / 100
 }
-async function getDailyBetCount(supabase: any, userId: string, traceId?: string): Promise<number> {
+// O dia do limite é o dia CIVIL de quem registra (#625): vira à meia-noite do
+// relógio da pessoa, não à de Brasília. A régua é shared/relogio.ts (tests/relogio.test.ts).
+function janelaDoLimite(agora: Date, fuso: string): { inicio: Date; fim: Date; dia: string } {
+  const { inicio, fim } = janelaDoDiaLocal(agora, fuso)
+  return { inicio, fim, dia: diaLocal(agora, fuso) }
+}
+
+async function getDailyBetCount(
+  supabase: any,
+  userId: string,
+  traceId?: string,
+  fuso: string = FUSO_PADRAO,
+): Promise<number> {
   try {
     const nowUTC = new Date()
-    const gmt3Offset = -3 * 60 * 60 * 1000
-    const nowGMT3 = new Date(nowUTC.getTime() + gmt3Offset)
-
-    const year = nowGMT3.getUTCFullYear()
-    const month = String(nowGMT3.getUTCMonth() + 1).padStart(2, "0")
-    const day = String(nowGMT3.getUTCDate()).padStart(2, "0")
-    const gmt3DateString = `${year}-${month}-${day}`
-
-    const startOfDayUTC = new Date(`${gmt3DateString}T03:00:00.000Z`)
-
-    const tomorrowGMT3 = new Date(nowGMT3.getTime() + 24 * 60 * 60 * 1000)
-    const tomorrowYear = tomorrowGMT3.getUTCFullYear()
-    const tomorrowMonth = String(tomorrowGMT3.getUTCMonth() + 1).padStart(2, "0")
-    const tomorrowDay = String(tomorrowGMT3.getUTCDate()).padStart(2, "0")
-    const gmt3TomorrowDateString = `${tomorrowYear}-${tomorrowMonth}-${tomorrowDay}`
-    const startOfTomorrowUTC = new Date(`${gmt3TomorrowDateString}T03:00:00.000Z`)
+    const janela = janelaDoLimite(nowUTC, fuso)
+    const startOfDayUTC = janela.inicio
+    const startOfTomorrowUTC = janela.fim
 
     console.log("daily_limit_window_calculation", {
       user_id: userId,
       trace_id: traceId,
       now_utc: nowUTC.toISOString(),
-      now_gmt3: nowGMT3.toISOString(),
+      fuso,
+      local_date: janela.dia,
       start_of_day_utc: startOfDayUTC.toISOString(),
       start_of_tomorrow_utc: startOfTomorrowUTC.toISOString(),
-      gmt3_date_string: gmt3DateString
     })
 
     if (traceId) {
@@ -104,10 +110,10 @@ async function getDailyBetCount(supabase: any, userId: string, traceId?: string)
         {
           user_id: userId,
           now_utc: nowUTC.toISOString(),
-          now_gmt3: nowGMT3.toISOString(),
+          fuso,
+          local_date: janela.dia,
           start_of_day_utc: startOfDayUTC.toISOString(),
           start_of_tomorrow_utc: startOfTomorrowUTC.toISOString(),
-          gmt3_date_string: gmt3DateString,
           channel: "telegram"
         },
         userId,
@@ -183,7 +189,12 @@ async function getDailyBetCount(supabase: any, userId: string, traceId?: string)
   }
 }
 
-async function hasReachedDailyLimit(supabase: any, userId: string, traceId?: string): Promise<boolean> {
+async function hasReachedDailyLimit(
+  supabase: any,
+  userId: string,
+  traceId?: string,
+  fuso: string = FUSO_PADRAO,
+): Promise<boolean> {
   try {
     console.log("daily_limit_check_start", {
       user_id: userId,
@@ -263,7 +274,7 @@ async function hasReachedDailyLimit(supabase: any, userId: string, traceId?: str
       return false
     }
 
-    const betCount = await getDailyBetCount(supabase, userId, traceId)
+    const betCount = await getDailyBetCount(supabase, userId, traceId, fuso)
     const limitReached = betCount >= DAILY_BET_LIMIT
 
     console.log("daily_limit_evaluation", {
@@ -315,7 +326,14 @@ async function hasReachedDailyLimit(supabase: any, userId: string, traceId?: str
   }
 }
 
-async function transcribeAudio(audioUrl: string, userId: string, traceId: string): Promise<string> {
+// O Whisper recebe o idioma da pessoa (#625): com "pt" fixo, um áudio em
+// espanhol saía "traduzido" pelo ouvido — "cuota" virava "quota".
+async function transcribeAudio(
+  audioUrl: string,
+  userId: string,
+  traceId: string,
+  idioma: Idioma = IDIOMA_PADRAO,
+): Promise<string> {
   const startTime = Date.now()
 
   try {
@@ -328,7 +346,7 @@ async function transcribeAudio(audioUrl: string, userId: string, traceId: string
       body: JSON.stringify({
         file: audioUrl,
         model: "whisper-1",
-        language: "pt"
+        language: idioma
       })
     })
 
@@ -371,7 +389,12 @@ async function transcribeAudio(audioUrl: string, userId: string, traceId: string
   }
 }
 
-async function processImage(imageUrl: string, userId: string, traceId: string): Promise<string> {
+async function processImage(
+  imageUrl: string,
+  userId: string,
+  traceId: string,
+  idioma: Idioma = IDIOMA_PADRAO,
+): Promise<string> {
   const startTime = Date.now()
 
   try {
@@ -380,7 +403,9 @@ async function processImage(imageUrl: string, userId: string, traceId: string): 
       content: [
         {
           type: "text",
-          text: `Analise esta imagem de aposta esportiva e extraia TODAS as informações possíveis em português.
+          text: `Analise esta imagem de aposta esportiva e extraia TODAS as informações possíveis em ${NOME_DO_IDIOMA_NO_PROMPT[idioma]}.
+
+A casa de apostas pode ser de qualquer país e o print pode estar em português, espanhol ou inglês. Mantenha nomes de times, jogadores e a descrição da aposta como aparecem. Em pesos e outras moedas latinas o PONTO costuma separar milhar ("$ 20.000" = vinte mil); transcreva o valor apostado exatamente como está na imagem.
 
 CRÍTICO - Reconhecer Múltiplas Seções de Apostas Múltiplas:
 - Se a imagem mostrar VÁRIAS seções de "CRIAR APOSTA" ou múltiplas apostas COM SUAS PRÓPRIAS ODDS COMBINADAS (ex: uma seção mostra "1.86" e outra mostra "4.60"), cada seção é uma MÚLTIPLA APOSTA separada com sua odd já combinada
@@ -458,7 +483,12 @@ Retorne apenas o texto estruturado, sem explicações adicionais.`
   }
 }
 
-async function extractBettingInfo(content: string, userId: string, traceId: string): Promise<ProcessedBet | null> {
+async function extractBettingInfo(
+  content: string,
+  userId: string,
+  traceId: string,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): Promise<ProcessedBet | null> {
   try {
     console.log("extract_betting_request", { content_preview: content.slice(0, 200) })
     const prompt = `Analise a seguinte mensagem e determine se é uma aposta esportiva válida. Se NÃO for uma aposta, retorne null imediatamente.
@@ -466,11 +496,17 @@ async function extractBettingInfo(content: string, userId: string, traceId: stri
 MENSAGEM: "${content}"
 
 IMPORTANTE - VALIDAÇÃO PRÉVIA:
-- Se a mensagem for apenas um cumprimento (ex: "oi", "olá", "tudo bem"), retorne null
+- Se a mensagem for apenas um cumprimento (ex: "oi", "olá", "tudo bem", "hola", "buenas"), retorne null
 - Se a mensagem não mencionar nenhum time/jogador/esporte, retorne null
 - Se a mensagem não mencionar odds ou valores relacionados a apostas, retorne null
 - Se a mensagem for muito curta e não contiver informações de aposta, retorne null
 - APENAS extraia informações se for claramente uma aposta esportiva com odds, times/jogadores e tipo de aposta
+
+IDIOMA E MOEDA:
+- A mensagem pode estar em português ou espanhol e vir de casas de apostas de qualquer país. "Cuota" é odd, "monto"/"apostado" é o valor, "partido" é o jogo.
+- Escreva "description" e "bet_description" NO IDIOMA DA MENSAGEM, sem traduzir.
+- "sport", "league" e "betting_market" seguem SEMPRE as listas padronizadas abaixo, exatamente como escritas, qualquer que seja o idioma da mensagem.
+- A moeda de quem enviou é ${contexto.moeda}. Em pesos o PONTO separa milhar: "$ 20.000" = 20000, "20 mil" = 20000, "20k" = 20000. "stake_amount" é um número sem separadores.
 
 INSTRUÇÕES (APENAS SE FOR UMA APOSTA VÁLIDA):
 1. Identifique se é uma aposta simples, múltipla ou sistema
@@ -665,12 +701,12 @@ CLASSIFICAÇÃO DE LIGAS:
 CLASSIFICAÇÃO DE MERCADO DA APOSTA:
 - Identifique o mercado da aposta com base na descrição (tipo de aposta, odds, termos usados).
 - Valores permitidos (use exatamente um):
-  * "Múltipla" = múltiplas seleções combinadas (acumulada)
-  * "Money Line" = aposta no vencedor do jogo/evento (1x2 em futebol, winner)
-  * "Handicap" = linha de handicap (asiático ou europeu)
-  * "Over/Under" = totais (over/under gols, pontos)
-  * "Dupla Chance" = duas opções (ex: 1X, X2, 12)
-  * "Ambas Marcam" = sim/não (ambas marcam, BTTS)
+  * "Múltipla" = múltiplas seleções combinadas (acumulada; em espanhol "combinada", "parlay", "múltiple")
+  * "Money Line" = aposta no vencedor do jogo/evento (1x2 em futebol, winner; em espanhol "ganador", "resultado final", "1X2")
+  * "Handicap" = linha de handicap (asiático ou europeu; em espanhol "hándicap")
+  * "Over/Under" = totais (over/under gols, pontos; em espanhol "más de", "menos de", "total de goles")
+  * "Dupla Chance" = duas opções (ex: 1X, X2, 12; em espanhol "doble oportunidad")
+  * "Ambas Marcam" = sim/não (ambas marcam, BTTS; em espanhol "ambos equipos marcan", "ambos anotan")
 - Retorne string vazia "" se não for possível identificar o mercado.
 
 SCHEMA:
@@ -877,10 +913,18 @@ async function processMessage(
     await supabase.from("message_queue").update({ status: "processing" }).eq("id", messageId)
 
     const normalizedContent = content.toLowerCase().trim()
-    const simpleGreetings = ["oi", "olá", "ola", "hello", "hi", "hey", "eae", "e aí", "eai", "tudo bem", "tudo bom", "ok", "okay", "beleza", "blz"]
+    const simpleGreetings = [
+      "oi", "olá", "ola", "hello", "hi", "hey", "eae", "e aí", "eai", "tudo bem", "tudo bom", "ok", "okay", "beleza", "blz",
+      // espanhol (#625)
+      "hola", "buenas", "buenos días", "buenos dias", "buenas tardes", "buenas noches", "qué tal", "que tal", "dale", "listo", "vale",
+    ]
     const isSimpleGreeting = simpleGreetings.some(greeting => normalizedContent === greeting)
     const isTooShort = normalizedContent.length < 10 && !normalizedContent.match(/\d/)
-    const bettingKeywords = ["odd", "odds", "aposta", "apost", "jogo", "time", "times", "vs", "pontos", "gols", "assist", "rebote", "stake", "valor", "reais", "r$", "bet", "betting"]
+    const bettingKeywords = [
+      "odd", "odds", "aposta", "apost", "jogo", "time", "times", "vs", "pontos", "gols", "assist", "rebote", "stake", "valor", "reais", "r$", "bet", "betting",
+      // espanhol (#625): "apuesta" e "aposta" não compartilham prefixo
+      "apuest", "cuota", "partido", "goles", "puntos", "monto", "pesos", "gana", "empate",
+    ]
     const hasBettingKeywords = bettingKeywords.some(keyword => normalizedContent.includes(keyword))
 
     console.log("process_message_start", {
@@ -912,7 +956,7 @@ async function processMessage(
       traceId
     ).catch(() => {})
 
-    let bettingInfo = await extractBettingInfo(content, userId, traceId)
+    let bettingInfo = await extractBettingInfo(content, userId, traceId, contexto)
     console.log("bet_extraction_result", {
       message_id: messageId,
       has_betting_info: !!bettingInfo,
@@ -950,7 +994,7 @@ async function processMessage(
         return
       }
 
-      const limitReached = await hasReachedDailyLimit(supabase, userId, traceId)
+      const limitReached = await hasReachedDailyLimit(supabase, userId, traceId, contexto.fuso)
 
       console.log("daily_limit_check_result", {
         user_id: userId,
@@ -1099,7 +1143,7 @@ async function processMessage(
       if (streakLine) {
         await trackEvent("streak_milestone", { line: streakLine, channel: "telegram" }, userId, traceId).catch(() => {})
       }
-      await sendConfirmationMessageTelegram(chatId, bet, streakLine)
+      await sendConfirmationMessageTelegram(chatId, bet, streakLine, contexto)
       console.log("bet_confirmation_sent", { message_id: messageId, bet_id: bet.id })
     } else {
       await trackEvent(
@@ -1124,4 +1168,4 @@ async function processMessage(
   }
 }
 
-export { getDailyBetCount, hasReachedDailyLimit, transcribeAudio, processImage, extractBettingInfo, processMessage }
+export { janelaDoLimite, getDailyBetCount, hasReachedDailyLimit, transcribeAudio, processImage, extractBettingInfo, processMessage }

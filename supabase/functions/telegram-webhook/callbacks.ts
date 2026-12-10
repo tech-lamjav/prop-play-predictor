@@ -10,7 +10,6 @@ import {
   answerCallbackQuery,
   editSettledMessage,
   escHtml,
-  formatBRL,
   settledHtml,
   telegramCall,
 } from "./telegram-api.ts";
@@ -27,6 +26,7 @@ import { trackEvent } from "../shared/posthog.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
 import { carregarContexto, resolverContexto } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
+import { dinheiro } from "../shared/formato-da-pessoa.ts";
 import { idiomaDoBotao } from "./idioma.ts";
 
 async function handleCallbackQuery(
@@ -67,6 +67,7 @@ async function handleCallbackQuery(
 
   // Idioma, fuso e moeda de quem tocou (#620), carregado uma vez por toque.
   const contexto = await carregarContexto(supabase, user.id);
+  const registro = mensagens(contexto.idioma).registro;
 
   // A porta de volta mais usada de quem tinha bloqueado o bot (#466). Neste bot
   // quase toda interação é BOTÃO — Green, Red, Corrigir, Silenciar, registrar —
@@ -256,7 +257,7 @@ async function handleCallbackQuery(
         pickId,
       ).maybeSingle();
     if (!pick) {
-      await answerCallbackQuery(cq.id, "Essa oportunidade expirou 🕑");
+      await answerCallbackQuery(cq.id, registro.oportunidadeExpirada);
       return ok("regbet: pick not found");
     }
     const unit = await effectiveUnit(supabase, user.id);
@@ -264,28 +265,31 @@ async function handleCallbackQuery(
       // COM unidade: atalhos de valor + "Outro valor" (que aí faz sentido)
       await telegramCall("sendMessage", {
         chat_id: chatId,
-        text: `📋 Registrar <b>${escHtml(pick.bet_description)}</b> (odd ${
-          Number(pick.odds)
-        })\nQuanto você vai colocar?`,
+        text: registro.quantoVaiColocar({
+          aposta: escHtml(pick.bet_description),
+          odd: Number(pick.odds),
+        }),
         parse_mode: "HTML",
         reply_markup: {
           inline_keyboard: [
             [
               {
-                text: `1 unidade · ${formatBRL(unit)}`,
+                text: registro.botaoUmaUnidade({ valor: dinheiro(unit, contexto) }),
                 callback_data: `${
                   source === "published_opportunities" ? "stkpub" : "stk"
                 }:${pickId}:u1`,
               },
               {
-                text: `½ unidade · ${formatBRL(unit / 2)}`,
+                text: registro.botaoMeiaUnidade({
+                  valor: dinheiro(Math.round((unit / 2) * 100) / 100, contexto),
+                }),
                 callback_data: `${
                   source === "published_opportunities" ? "stkpub" : "stk"
                 }:${pickId}:uh`,
               },
             ],
             [{
-              text: "Outro valor",
+              text: registro.botaoOutroValor,
               callback_data: `${
                 source === "published_opportunities" ? "stkpub" : "stk"
               }:${pickId}:ot`,
@@ -300,10 +304,12 @@ async function handleCallbackQuery(
         chatId,
         user.id,
         pickId,
-        `📋 Registrar <b>${escHtml(pick.bet_description)}</b> (odd ${
-          Number(pick.odds)
-        })\nQuanto você colocou? Responde com o valor aqui 👇`,
+        registro.quantoColocou({
+          aposta: escHtml(pick.bet_description),
+          odd: Number(pick.odds),
+        }),
         source,
+        contexto,
       );
     }
     await answerCallbackQuery(cq.id);
@@ -320,7 +326,7 @@ async function handleCallbackQuery(
       .from("daily_opportunity_picks").select("*").eq("id", pickId)
       .maybeSingle();
     if (!pick) {
-      await answerCallbackQuery(cq.id, "Essa oportunidade expirou 🕑");
+      await answerCallbackQuery(cq.id, registro.oportunidadeExpirada);
       return ok("stk: pick not found");
     }
 
@@ -332,8 +338,9 @@ async function handleCallbackQuery(
         chatId,
         user.id,
         pickId,
-        `Qual valor? Responde com o número aqui 👇`,
+        registro.qualValor,
         source,
+        contexto,
       );
       await answerCallbackQuery(cq.id);
       return ok("stk: force reply");
@@ -343,7 +350,7 @@ async function handleCallbackQuery(
     if (!unit) {
       await answerCallbackQuery(
         cq.id,
-        "Configure sua unidade no site ou toque em Outro valor.",
+        registro.semUnidade,
       );
       return ok("stk: no unit");
     }
@@ -358,7 +365,7 @@ async function handleCallbackQuery(
     if (error || !bet) {
       await answerCallbackQuery(
         cq.id,
-        "Deu ruim ao registrar — tenta de novo.",
+        registro.falhaAoRegistrar,
       );
       return ok("stk: insert failed");
     }
@@ -366,9 +373,9 @@ async function handleCallbackQuery(
     await editSettledMessage(
       chatId,
       messageId,
-      pickReceiptHtml(pick, stake, streakLine),
+      pickReceiptHtml(pick, stake, streakLine, contexto),
     );
-    await answerCallbackQuery(cq.id, "✅ Registrado!");
+    await answerCallbackQuery(cq.id, registro.registrado);
     await trackEvent(
       source === "published_opportunities"
         ? "published_opportunity_bet_registered"
