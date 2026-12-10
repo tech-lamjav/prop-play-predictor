@@ -7,6 +7,7 @@ import { usePostHog } from "@posthog/react";
 import { destinoDoCheckoutDoSite, hrefDoCheckoutDoSite } from "@/lib/checkout-da-lp";
 import { Seo } from "@/components/Seo";
 import { faqPageSchema, webSiteSchema, type FaqItem } from "@/lib/structured-data";
+import { idiomaAtivo } from "@/i18n/init";
 import { getPlayerPhotoUrl, getTeamLogoUrl } from "@/utils/team-logos";
 import { getFutebolTeamLogoUrl } from "@/utils/futebol-logos";
 import { SHOW_BOLAO_ENTRY_POINTS } from "@/config/bolao";
@@ -466,7 +467,7 @@ const LandingEcossistema = () => {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas text-ink overflow-x-hidden">
-      <Seo route="/" jsonLd={[webSiteSchema(), faqPageSchema(FAQ)]} />
+      <Seo route="/" jsonLd={[webSiteSchema(idiomaAtivo()), faqPageSchema(FAQ)]} />
 
       {/* Navigation */}
       <nav className="sticky top-0 z-50 bg-canvas/85 backdrop-blur-lg border-b border-line">

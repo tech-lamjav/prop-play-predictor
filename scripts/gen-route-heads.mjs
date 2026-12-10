@@ -24,6 +24,7 @@ import {
   DECLARACAO,
   IDIOMAS_SERVIDOS,
   exigirTraducoes,
+  aplicarJsonLdNoHtml,
   rotaNoIdioma,
   toAbsolute,
 } from "./seo-por-idioma.mjs";
@@ -129,7 +130,7 @@ let written = 0;
 
 for (const { route, idioma } of shells) {
   const html = replaceHeadBlock(
-    aplicarIdiomaNoHtml(indexHtml, idioma),
+    aplicarJsonLdNoHtml(aplicarIdiomaNoHtml(indexHtml, idioma), idioma),
     buildHeadBlock(route, idioma),
   );
   // A raiz "/" em português é o próprio dist/index.html: regravamos no lugar,

@@ -24,7 +24,9 @@ function lerPreco(bruto: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-const PRECO_EM_PESO: Record<PlanoVendidoEmPeso, number | null> = {
+/** O preço mensal em peso de cada plano, como está configurado (nulo sem a
+ *  variável). Também alimenta o JSON-LD de /es/planos (#635). */
+export const PRECO_EM_PESO: Record<PlanoVendidoEmPeso, number | null> = {
   entrada: lerPreco(import.meta.env.VITE_PRECO_COP_ENTRADA),
   essencial: lerPreco(import.meta.env.VITE_PRECO_COP_ESSENCIAL),
 };

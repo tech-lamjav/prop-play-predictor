@@ -230,8 +230,21 @@ describe("HTML servido nos dois idiomas", () => {
     }
   });
 
+  it("com imagem em espanhol, o card de /es usa ela; o português segue com a dele", () => {
+    expect(buildHeadBlock(futebol, "es")).toContain(
+      `<meta property="og:image" content="${SITE}/og/og-futebol-es.jpg" />`,
+    );
+    expect(buildHeadBlock(futebol, "pt")).toContain(
+      `<meta property="og:image" content="${SITE}/og/og-futebol.jpg" />`,
+    );
+  });
+
   it("sem imagem em espanhol, o card cai na imagem do português", () => {
-    expect(buildHeadBlock(futebol, "es")).toContain(`${SITE}/og/og-futebol.jpg`);
+    const semImagemEs = {
+      ...futebol,
+      traducoes: { es: { title: futebol.traducoes.es.title, description: futebol.traducoes.es.description } },
+    };
+    expect(buildHeadBlock(semImagemEs, "es")).toContain(`${SITE}/og/og-futebol.jpg`);
   });
 
   it("rota pública sem traducoes.es faz o build falhar", () => {
