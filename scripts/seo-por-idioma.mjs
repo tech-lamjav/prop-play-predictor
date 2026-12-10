@@ -84,6 +84,87 @@ export function rotaNoIdioma(route, idioma) {
   };
 }
 
+/** O `inLanguage` do JSON-LD em cada idioma (o mesmo de src/lib/structured-data.ts). */
+export const IN_LANGUAGE = { pt: "pt-BR", es: "es" };
+
+/**
+ * O JSON-LD do site (organização e aplicação) que vai em TODO HTML servido,
+ * entre os marcadores `seo:jsonld` do index.html (#635). O português é a cópia
+ * do que está escrito no index.html (o teste confere); o espanhol declara
+ * `inLanguage: es` e a oferta grátis em peso, nunca em real.
+ */
+export function jsonLdDoSite(idioma) {
+  const es = idioma === "es";
+  const organizacao = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "Smart Betting",
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo-sem-texto.png`,
+    description: es
+      ? "Plataforma de análisis, gestión y herramientas para apostadores deportivos."
+      : "Plataforma de análises, gestão e ferramentas para apostadores esportivos.",
+    sameAs: ["https://www.instagram.com/smartbetting.app/"],
+    ...(es ? { inLanguage: IN_LANGUAGE.es } : {}),
+  };
+  const aplicacao = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Smart Betting",
+    url: es ? toAbsolute(caminhoNoIdioma("/", idioma)) : SITE_URL,
+    applicationCategory: "SportsApplication",
+    operatingSystem: "Web",
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: es ? "COP" : "BRL",
+      description: es ? "Plan gratuito disponible" : "Plano gratuito disponível",
+    },
+    description: es
+      ? "Pronósticos de fútbol y NBA con datos, control de bankroll en Telegram y herramientas para apostadores que deciden con datos."
+      : "Análise de prop bets NBA, gestão de banca via Telegram e ferramentas para apostadores que querem decidir com dados.",
+    inLanguage: IN_LANGUAGE[idioma],
+  };
+  return [organizacao, aplicacao];
+}
+
+const JSONLD_START = "<!-- seo:jsonld:start -->";
+const JSONLD_END = "<!-- seo:jsonld:end -->";
+
+/** O bloco de JSON-LD do site num idioma: um <script> por schema. */
+export function buildJsonLdBlock(idioma) {
+  return jsonLdDoSite(idioma)
+    .map(
+      (schema) =>
+        // `<` vira \u003c para nenhum texto fechar o <script> antes da hora.
+        `    <script type="application/ld+json">${JSON.stringify(schema).replace(/</g, "\\u003c")}</script>`,
+    )
+    .join("\n");
+}
+
+/** Troca o JSON-LD entre os marcadores `seo:jsonld` (#635). O português fica
+ *  como está escrito no index.html; os outros idiomas ganham o seu bloco.
+ *  Lança se os marcadores sumirem, pra não publicar /es com JSON-LD em
+ *  português. */
+export function aplicarJsonLdNoHtml(html, idioma) {
+  const startIdx = html.indexOf(JSONLD_START);
+  const endIdx = html.indexOf(JSONLD_END);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    throw new Error(
+      `[seo] marcadores ${JSONLD_START} / ${JSONLD_END} não encontrados no index.html. ` +
+        `Sem eles não é possível gerar o JSON-LD em "${idioma}".`,
+    );
+  }
+  if (idioma === IDIOMAS_SERVIDOS[0]) return html;
+  return (
+    html.slice(0, startIdx + JSONLD_START.length) +
+    "\n" +
+    buildJsonLdBlock(idioma) +
+    "\n    " +
+    html.slice(endIdx)
+  );
+}
+
 /** Confere a tabela inteira: lança na primeira rota sem tradução. */
 export function exigirTraducoes(routes) {
   for (const route of routes) {

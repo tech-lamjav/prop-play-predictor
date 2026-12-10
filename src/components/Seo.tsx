@@ -8,6 +8,7 @@ import {
   ehCaminhoPublico,
   separarIdiomaDoCaminho,
 } from "@/i18n/caminho-por-idioma";
+import { jsonLdNoIdioma } from "@/lib/structured-data";
 
 /**
  * Origem canônica do site em produção. Todo canonical/og:url é montado a partir
@@ -61,8 +62,22 @@ export type RotaPublica = {
    * Cada página pública tem uma URL por idioma (`/futebol` e `/es/futebol`,
    * #633), e é este bloco que a versão em espanhol usa no <head>.
    */
-  traducoes?: Partial<Record<Idioma, CopyDoHead>>;
+  traducoes?: Partial<Record<Idioma, CopyDoHead & { image?: string }>>;
 };
+
+/**
+ * A imagem do card de uma rota num idioma (#635). Precedência: prop explícita
+ * > imagem da rota no idioma (`traducoes.es.image`) > imagem da rota em
+ * português > card da marca. É a mesma queda do HTML servido
+ * (`rotaNoIdioma` em scripts/seo-por-idioma.mjs).
+ */
+export function imagemDaRota(
+  rota: RotaPublica | undefined,
+  idioma: Idioma,
+  imagemExplicita?: string,
+): string {
+  return imagemExplicita ?? rota?.traducoes?.[idioma]?.image ?? rota?.image ?? DEFAULT_IMAGE;
+}
 
 /**
  * Tabela de title/description/imagem por rota pública. É a MESMA fonte que o
@@ -175,7 +190,7 @@ export function Seo({
     traduzido?.description ??
     meta?.description ??
     PADRAO_DA_MARCA[idioma].description;
-  const finalImage = image ?? meta?.image ?? DEFAULT_IMAGE;
+  const finalImage = imagemDaRota(meta, idioma, image);
   // `canonical` da tabela existe pra rotas que apontam pra outra URL
   // (ex.: /termos canonicaliza em /privacidade, evitando conteúdo duplicado).
   const canonicalNoPadrao = path ?? meta?.canonical ?? route;
@@ -189,11 +204,10 @@ export function Seo({
   const alternativas =
     canonicalNoPadrao && !noindex ? alternativasDeIdioma(canonicalNoPadrao) : [];
   const imageAbs = toAbsolute(finalImage);
-  const jsonLdArray = jsonLd
-    ? Array.isArray(jsonLd)
-      ? jsonLd
-      : [jsonLd]
-    : [];
+  // Na versão em espanhol, todo schema declara `inLanguage: es` (#635).
+  const jsonLdArray = (jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []).map(
+    (schema) => jsonLdNoIdioma(schema, idioma),
+  );
 
   return (
     <Helmet>

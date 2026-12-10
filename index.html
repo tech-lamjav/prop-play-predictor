@@ -68,6 +68,10 @@
     <meta name="twitter:site" content="@smartbetting" />
 
     <!-- Structured Data -->
+    <!-- seo:jsonld:start -->
+    <!-- ATENÇÃO: no HTML servido, este bloco é regravado por idioma a partir de
+         jsonLdDoSite() em scripts/seo-por-idioma.mjs (#635). O teste em
+         src/seo/jsonld-por-idioma.test.ts confere que os dois batem. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -97,6 +101,7 @@
       "inLanguage": "pt-BR"
     }
     </script>
+    <!-- seo:jsonld:end -->
   </head>
 
   <body>

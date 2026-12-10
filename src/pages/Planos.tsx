@@ -4,8 +4,11 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Flame, X } from 'lucide-react';
 import AnalyticsNav from '@/components/AnalyticsNav';
 import { useAuth } from '@/hooks/use-auth';
-import { precoEmPeso } from '@/config/precos-em-peso';
+import { PRECO_EM_PESO, precoEmPeso } from '@/config/precos-em-peso';
 import { Seo, SITE_URL } from '@/components/Seo';
+import { idiomaAtivo } from '@/i18n/init';
+import { caminhoNoIdioma } from '@/i18n/caminho-por-idioma';
+import { planosJsonLd, type PrecoEmReal } from '@/seo/planos-jsonld';
 
 type Billing = 'monthly' | 'annual';
 type PaidTier = 'entrada' | 'essencial' | 'completo';
@@ -34,15 +37,6 @@ const PRICES = {
   },
 } as const;
 
-/* Nomes dos planos para o JSON-LD, que é montado FORA do componente e por isso
-   não tem `t`. Indexação em buscador está fora do escopo do #540; o nome que a
-   tela mostra vem do catálogo (`planos.cartoes.<tier>.nome`). */
-const PLAN_NAMES: Record<PaidTier, string> = {
-  entrada: 'Entrada',
-  essencial: 'Essencial',
-  completo: 'Completo',
-};
-
 const EYEBROW = 'text-[11px] font-bold uppercase tracking-[0.16em] text-forest-2';
 
 /* Corpo do número do preço. Menor no lg porque lá são 4 colunas: com 40px o
@@ -62,46 +56,16 @@ const TH: Record<PaidTier, Record<Billing, string>> = {
 // derivando não tem drift quando os valores (hoje placeholders) mudarem.
 const brl = (s: string) => s.replace(/R\$\s*/, '').replace(/\./g, '').replace(',', '.');
 const annualTotal = (anual: string) => (anual ? brl(anual) : null);
-const PLAN_JSONLD_DESC: Record<PaidTier, string> = {
-  entrada: 'Betinho ilimitado no Telegram: registra e liquida suas apostas e manda o resumo semanal da banca. Sem as análises de futebol e NBA.',
-  essencial: 'Futebol completo (Brasileirão e Copa) + Betinho ilimitado. Teste grátis de 3 dias.',
-  completo: 'Tudo do Essencial + análise NBA completa (prop bets e Análise 360). Teste grátis de 3 dias.',
-};
-
-const PLANS_JSONLD = {
-  '@context': 'https://schema.org',
-  '@type': 'ItemList',
-  itemListElement: [
-    {
-      '@type': 'Product',
-      name: 'Smart Betting Grátis',
-      description: 'Porta de entrada do ecossistema: registre apostas com o Betinho e acompanhe o futebol com limites do plano grátis.',
-      brand: { '@type': 'Brand', name: 'Smart Betting' },
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', url: `${SITE_URL}/planos` },
-    },
-    ...(['entrada', 'essencial', 'completo'] as const).map((tier) => ({
-      '@type': 'Product',
-      name: `Smart Betting ${PLAN_NAMES[tier]}`,
-      description: PLAN_JSONLD_DESC[tier],
-      brand: { '@type': 'Brand', name: 'Smart Betting' },
-      offers: [
-        {
-          '@type': 'Offer',
-          name: 'Mensal',
-          price: brl(PRICES[tier].monthly.amount),
-          priceCurrency: 'BRL',
-          url: `${SITE_URL}/planos`,
-        },
-        {
-          '@type': 'Offer',
-          name: 'Anual',
-          price: annualTotal(PRICES[tier].annual.anual) ?? brl(PRICES[tier].annual.amount),
-          priceCurrency: 'BRL',
-          url: `${SITE_URL}/planos`,
-        },
-      ],
-    })),
-  ],
+// O JSON-LD em si (nos dois idiomas, com o espanhol em peso) é montado em
+// src/seo/planos-jsonld.ts; daqui sai só o preço em real que a tela mostra.
+const precoEmReal = (tier: PaidTier): PrecoEmReal => ({
+  mensal: brl(PRICES[tier].monthly.amount),
+  anual: annualTotal(PRICES[tier].annual.anual) ?? brl(PRICES[tier].annual.amount),
+});
+const PRECOS_EM_REAL: Record<PaidTier, PrecoEmReal> = {
+  entrada: precoEmReal('entrada'),
+  essencial: precoEmReal('essencial'),
+  completo: precoEmReal('completo'),
 };
 
 function PriceBlock({
@@ -182,6 +146,16 @@ export default function Planos() {
   const precoDoCabecalho = (tier: PaidTier, emPeso: string | null) =>
     emPeso && billing === 'monthly' ? `COP ${emPeso}` : TH[tier][billing];
   const [billing, setBilling] = useState<Billing>('monthly');
+  /* Em /es/planos o JSON-LD declara o preço em peso (#635); sem preço em peso
+     configurado, a oferta paga sai em vez de declarar real. `useTranslation`
+     acima já repinta quando o idioma troca. */
+  const idioma = idiomaAtivo();
+  const jsonLd = planosJsonLd({
+    idioma,
+    url: `${SITE_URL}${caminhoNoIdioma('/planos', idioma)}`,
+    precosEmReal: PRECOS_EM_REAL,
+    precosEmPeso: PRECO_EM_PESO,
+  });
 
   /* O destaque em negrito dentro de um item de lista. `Trans` e não
      concatenação: o pedaço em negrito cai no meio da frase, e em outro idioma
@@ -235,7 +209,7 @@ export default function Planos() {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas flex flex-col">
-      <Seo route="/planos" jsonLd={PLANS_JSONLD} />
+      <Seo route="/planos" jsonLd={jsonLd} />
       <AnalyticsNav variant="rebrand" />
 
       {/* Promo de lançamento */}

@@ -40,6 +40,8 @@ const TELAS = [
   'src/pages/FutebolLP.tsx',
   'src/pages/FutebolAssinar.tsx',
   'src/pages/Planos.tsx',
+  // Os dados estruturados de /planos mudaram para cá na #635.
+  'src/seo/planos-jsonld.ts',
   'src/pages/lp/LpVariant.tsx',
   'src/pages/lp/variants.ts',
   // A landing de anúncio passou a falar pelo catálogo `lp` (#596), nas duas
@@ -95,7 +97,8 @@ describe('a promessa do teste grátis', () => {
     // cobrado, porque uma tradução que esquece a duração é a mesma tela
     // silenciosa em espanhol.
     const vendem: [string, RegExp][] = [
-      ['src/pages/Planos.tsx', /3\s+dias/i],
+      ['src/seo/planos-jsonld.ts', /3\s+dias/i],
+      ['src/seo/planos-jsonld.ts', /3\s+días/i],
       ['src/i18n/locales/pt/lp.json', /3\s+dias/i],
       ['src/i18n/locales/es/lp.json', /3\s+días/i],
       ['src/seo/public-routes.json', /3\s+dias/i],
