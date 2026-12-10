@@ -48,3 +48,13 @@ export function datasDoPlano(sub: SubscriptionDetails | null | undefined): Produ
   const produtos = ordem[planoDaConta(sub)].map((p) => sub[p]).filter((p) => p?.status === 'premium');
   return produtos.find((p) => p.periodEnd || p.cancelAt) ?? produtos[0] ?? null;
 }
+
+/**
+ * Se há o que cancelar no Stripe: assinatura ativa ou em teste, sem
+ * cancelamento já marcado (#597). Acesso dado à mão não tem situação no Stripe.
+ */
+export function podeCancelarAssinatura(sub: SubscriptionDetails | null | undefined): boolean {
+  if (sub?.situacaoNoStripe !== 'active' && sub?.situacaoNoStripe !== 'trialing') return false;
+  const datas = datasDoPlano(sub);
+  return !datas?.cancelAt && !datas?.cancelAtPeriodEnd;
+}
