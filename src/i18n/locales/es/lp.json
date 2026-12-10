@@ -52,5 +52,102 @@
   },
   "sticky": {
     "microcopy": "Luego {{preco}}/mes · cancela cuando quieras"
+  },
+  "teste": {
+    "eyebrow": "Cómo funciona la prueba",
+    "titulo": "Tus 3 días gratis, <0>sin sorpresas</0>",
+    "lede": "Sabes lo que pasa cada día antes de poner la tarjeta.",
+    "passos": {
+      "hoje": {
+        "quando": "Hoy",
+        "texto": "Registras la tarjeta. <0>No cobramos nada.</0> El acceso es completo desde ya."
+      },
+      "dias": {
+        "quando": "Días 1 a 3",
+        "texto": "Usa todo: oportunidades, Score, el porqué de cada una y las alertas en Telegram."
+      },
+      "aviso": {
+        "quando": "Día 2",
+        "texto": "Te avisamos por Telegram: <0>el cobro es mañana.</0>"
+      },
+      "cobranca": {
+        "quando": "Día 3",
+        "texto": "¿Sigues? {{preco}}/mes. ¿Cancelaste antes? <0>No pagas nada.</0>"
+      },
+      "cobrancaSemPreco": {
+        "quando": "Día 3",
+        "texto": "¿Sigues? Empieza la suscripción mensual. ¿Cancelaste antes? <0>No pagas nada.</0>"
+      }
+    },
+    "porque": {
+      "titulo": "¿Por qué pedimos la tarjeta?",
+      "texto": "Para que el acceso no se corte en medio de un análisis cuando termine la prueba. Si no quieres seguir, cancelar toma 2 clics."
+    },
+    "citacao": "Analizas a tu ritmo. La decisión sigue siendo tuya.",
+    "fotoAlt": "Persona analizando un partido en el celular, con el juego en la TV de fondo"
+  },
+  "preco": {
+    "eyebrow": "Precio",
+    "titulo": "Empieza gratis. <0>Decide después.</0>",
+    "selo": "3 días gratis",
+    "plano": "Plan Esencial",
+    "porMes": "/mes después de la prueba",
+    "inclui": {
+      "pickDeValor": "El pick de valor de cada oportunidad, con el porqué al lado",
+      "score": "Score de Fiabilidad de 0 a 100 en todos los partidos",
+      "competicoes": "Brasil, Sudamérica y Europa: las principales competencias",
+      "alertas": "Alertas en Telegram cuando salen las oportunidades del día",
+      "betinho": "Betinho ilimitado para registrar tus apuestas"
+    },
+    "bonus": {
+      "rotulo": "Bono",
+      "titulo": "Guía práctica de los 10 filtros",
+      "texto": "Qué analiza cada filtro, cómo leer el resultado y qué señal mirar antes de decidir."
+    },
+    "legal": "Al empezar, autorizas el cobro de {{preco}} al mes desde el final de la prueba, hasta que canceles. Te avisamos por Telegram 1 día antes. Cancela en 2 clics.",
+    "legalSemPreco": "Al empezar, autorizas el cobro mensual del Plan Esencial desde el final de la prueba, hasta que canceles. Te avisamos por Telegram 1 día antes. Cancela en 2 clics."
+  },
+  "faq": {
+    "eyebrow": "Preguntas",
+    "titulo": "Antes de poner la tarjeta",
+    "itens": {
+      "quando": {
+        "p": "¿Cuándo me cobran?",
+        "r": "Al final del 3.er día, y solo si no cancelas. La fecha del primer cobro aparece en la pantalla de pago, antes de que confirmes."
+      },
+      "aviso": {
+        "p": "¿Me avisan antes?",
+        "r": "Sí. Un día antes del cobro te avisamos por Telegram. Por eso, justo después del registro, te pedimos conectar Telegram."
+      },
+      "cancelar": {
+        "p": "¿Cómo cancelo?",
+        "r": "En Configuración → Suscripción: haz clic en \"Cancelar suscripción\" y confirma. Son 2 clics, sin llamadas ni formularios."
+      },
+      "cancelarNoTeste": {
+        "p": "Si cancelo durante la prueba, ¿pago algo?",
+        "r": "No. Sigues con acceso hasta el final de los 3 días y no se te cobra."
+      },
+      "jaUsei": {
+        "p": "Ya usé la prueba antes. ¿Puedo usarla de nuevo?",
+        "r": "No. La prueba es una por persona. Si ya la usaste, la suscripción empieza de inmediato, sin los 3 días."
+      },
+      "tipster": {
+        "p": "¿Son tipsters? ¿Garantizan resultados?",
+        "r": "No. Mostramos el dato y el porqué de cada oportunidad, y la decisión es tuya. Nadie garantiza resultados en apuestas, y nosotros no lo prometemos."
+      },
+      "estatistica": {
+        "p": "¿Necesito saber de estadística?",
+        "r": "No. Cada oportunidad viene con el porqué en lenguaje simple: cuántos filtros apuntan al mismo lado y qué significa."
+      },
+      "iva": {
+        "p": "¿El precio incluye IVA?",
+        "r": "Sí. El valor de {{preco}} al mes ya incluye el IVA."
+      }
+    }
+  },
+  "fechamento": {
+    "titulo": "Entra al próximo partido <0>con el dato en la mano</0>",
+    "fotoAlt": "Balón en el césped con los reflectores del estadio al fondo",
+    "marca": "Smart Betting"
   }
 }

@@ -30,7 +30,7 @@ export function LpHero({
   const { t } = useTranslation("lp");
 
   return (
-    <header className="relative overflow-hidden pt-10 sm:pt-14">
+    <header className="relative overflow-hidden pt-10 sm:pt-14 lg:pb-20">
       {/* Grade sutil e um brilho verde no canto: dão profundidade ao creme sem
           competir com a foto. Somem para baixo. */}
       <div
