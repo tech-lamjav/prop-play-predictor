@@ -3,6 +3,12 @@ import { useTranslation } from "react-i18next";
 import publicRoutes from "@/seo/public-routes.json";
 import type { Idioma } from "@/i18n/idiomas";
 import { idiomaAtivo } from "@/i18n/init";
+import {
+  caminhoNoIdioma,
+  ehCaminhoPublico,
+  separarIdiomaDoCaminho,
+} from "@/i18n/caminho-por-idioma";
+import { jsonLdNoIdioma } from "@/lib/structured-data";
 
 /**
  * Origem canônica do site em produção. Todo canonical/og:url é montado a partir
@@ -27,9 +33,9 @@ export const PADRAO_DA_MARCA: Record<Idioma, CopyDoHead> = {
       "Análise de prop bets NBA, gestão de banca e ferramentas para apostadores que querem decidir com dados. Controle suas apostas e acompanhe seus resultados.",
   },
   es: {
-    title: "Smart Betting — Análisis, Gestión y Herramientas para Apostadores",
+    title: "Smart Betting: Pronósticos y Análisis para Apostadores",
     description:
-      "Análisis de prop bets NBA, gestión de bankroll y herramientas para apostadores que quieren decidir con datos. Controla tus apuestas y sigue tus resultados.",
+      "Pronósticos de fútbol y NBA con datos, cuotas con valor y control de bankroll en Telegram. Herramienta de análisis, sin promesas de ganancia.",
   },
 };
 
@@ -53,15 +59,25 @@ export type RotaPublica = {
   /**
    * A MESMA copy nos outros idiomas, e só o que a pessoa LÊ: título e descrição.
    *
-   * ⚠️ Idioma aqui NÃO é rota. O produto não tem prefixo de caminho por idioma e
-   * não passa a ter por isto — a #532 deixou prefixo, hreflang e redirecionamento
-   * por idioma declarados fora de escopo. A URL continua sendo uma só; o que muda
-   * é o texto do <head> que o idioma ativo pede. O <head> SERVIDO no HTML
-   * (`scripts/gen-route-heads.mjs`) segue saindo no idioma de referência, porque
-   * o servidor não sabe o idioma de quem chega e não existe para onde redirecionar.
+   * Cada página pública tem uma URL por idioma (`/futebol` e `/es/futebol`,
+   * #633), e é este bloco que a versão em espanhol usa no <head>.
    */
-  traducoes?: Partial<Record<Idioma, CopyDoHead>>;
+  traducoes?: Partial<Record<Idioma, CopyDoHead & { image?: string }>>;
 };
+
+/**
+ * A imagem do card de uma rota num idioma (#635). Precedência: prop explícita
+ * > imagem da rota no idioma (`traducoes.es.image`) > imagem da rota em
+ * português > card da marca. É a mesma queda do HTML servido
+ * (`rotaNoIdioma` em scripts/seo-por-idioma.mjs).
+ */
+export function imagemDaRota(
+  rota: RotaPublica | undefined,
+  idioma: Idioma,
+  imagemExplicita?: string,
+): string {
+  return imagemExplicita ?? rota?.traducoes?.[idioma]?.image ?? rota?.image ?? DEFAULT_IMAGE;
+}
 
 /**
  * Tabela de title/description/imagem por rota pública. É a MESMA fonte que o
@@ -79,6 +95,31 @@ function toAbsolute(pathOrUrl: string): string {
   if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
   const clean = pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`;
   return `${SITE_URL}${clean}`;
+}
+
+/** O `og:locale` de cada idioma: o mesmo que o gen-route-heads põe no HTML
+ *  servido (scripts/seo-por-idioma.mjs). */
+export const OG_LOCALE: Record<Idioma, string> = { pt: "pt_BR", es: "es_LA" };
+
+/** O código de hreflang de cada idioma. `es` sem região: o espanhol do site é
+ *  pan-hispânico e vale para qualquer país. */
+export const HREFLANG: Record<Idioma, string> = { pt: "pt-BR", es: "es" };
+
+/**
+ * As alternativas de idioma de uma página pública: uma por idioma e o
+ * `x-default` no português. Recebe o caminho canônico NO PADRÃO (sem /es);
+ * caminho que não é página pública não tem versão em espanhol e volta vazio.
+ */
+export function alternativasDeIdioma(
+  caminhoCanonico: string,
+): { hreflang: string; href: string }[] {
+  if (!caminhoCanonico.startsWith("/") || !ehCaminhoPublico(caminhoCanonico)) return [];
+  const base = separarIdiomaDoCaminho(caminhoCanonico).caminho;
+  const porIdioma = (Object.keys(HREFLANG) as Idioma[]).map((idioma) => ({
+    hreflang: HREFLANG[idioma],
+    href: toAbsolute(caminhoNoIdioma(base, idioma)),
+  }));
+  return [...porIdioma, { hreflang: "x-default", href: toAbsolute(caminhoNoIdioma(base, "pt")) }];
 }
 
 export type SeoProps = {
@@ -149,18 +190,24 @@ export function Seo({
     traduzido?.description ??
     meta?.description ??
     PADRAO_DA_MARCA[idioma].description;
-  const finalImage = image ?? meta?.image ?? DEFAULT_IMAGE;
+  const finalImage = imagemDaRota(meta, idioma, image);
   // `canonical` da tabela existe pra rotas que apontam pra outra URL
   // (ex.: /termos canonicaliza em /privacidade, evitando conteúdo duplicado).
-  const canonicalPath = path ?? meta?.canonical ?? route;
+  const canonicalNoPadrao = path ?? meta?.canonical ?? route;
+  // Cada versão canonicaliza para SI mesma, nunca para a outra língua (#633):
+  // `/es/futebol` aponta para `/es/futebol`, e `/es/termos` para `/es/privacidade`.
+  const canonicalPath = canonicalNoPadrao ? caminhoNoIdioma(canonicalNoPadrao, idioma) : undefined;
 
   const canonical = canonicalPath ? toAbsolute(canonicalPath) : undefined;
+  // As duas versões da página, ligadas por hreflang (#634). Só página pública
+  // indexável tem versão em espanhol; tela interna fica sem.
+  const alternativas =
+    canonicalNoPadrao && !noindex ? alternativasDeIdioma(canonicalNoPadrao) : [];
   const imageAbs = toAbsolute(finalImage);
-  const jsonLdArray = jsonLd
-    ? Array.isArray(jsonLd)
-      ? jsonLd
-      : [jsonLd]
-    : [];
+  // Na versão em espanhol, todo schema declara `inLanguage: es` (#635).
+  const jsonLdArray = (jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []).map(
+    (schema) => jsonLdNoIdioma(schema, idioma),
+  );
 
   return (
     <Helmet>
@@ -171,6 +218,9 @@ export function Seo({
         content={noindex ? "noindex,nofollow" : "index,follow"}
       />
       {canonical && <link rel="canonical" href={canonical} />}
+      {alternativas.map((a) => (
+        <link key={a.hreflang} rel="alternate" hrefLang={a.hreflang} href={a.href} />
+      ))}
 
       {/* Open Graph */}
       <meta property="og:title" content={finalTitle} />
@@ -180,7 +230,7 @@ export function Seo({
       <meta property="og:image" content={imageAbs} />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:locale" content="pt_BR" />
+      <meta property="og:locale" content={OG_LOCALE[idioma]} />
       <meta property="og:site_name" content="Smart Betting" />
 
       {/* Twitter / X */}

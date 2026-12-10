@@ -20,6 +20,8 @@ import {
 } from '@/utils/futebol-tendencias';
 import { type SaidaPreferida } from '@/utils/futebol-leitura';
 import { useCopyDoFutebol } from '@/hooks/use-copy-do-futebol';
+import { Seo } from '@/components/Seo';
+import { headDoJogo } from '@/seo/head-do-futebol';
 import { settleFutebol, resultBadge, isHit, type BetResult } from '@/utils/futebol-settlement';
 import { escalacaoExibida, rotuloEscalacao } from '@/utils/futebol-escalacao';
 import { escalacaoDoTime, ultimoJogoDoTime } from '@/utils/futebol-escalacao-referencia';
@@ -365,6 +367,8 @@ function CaixaDoJogo({ home, away }: { home?: FutebolTeamStats; away?: FutebolTe
 
 export default function FutebolJogo() {
   const { t } = useTranslation('futebol');
+  // Nome da liga para o <head> da página (#639).
+  const copyDaPagina = useCopyDoFutebol();
   const { fixtureId } = useParams<{ fixtureId: string }>();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -717,6 +721,14 @@ export default function FutebolJogo() {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas flex flex-col">
+      <Seo {...headDoJogo(t, {
+        fixtureId: fixtureId ?? '',
+        // Do jogo REAL, nunca do exemplo do tour.
+        mandante: isDemo ? null : fixture?.home_team_name,
+        visitante: isDemo ? null : fixture?.away_team_name,
+        liga: copyDaPagina.competicao(fixture?.competition),
+        data: quandoJoga.data,
+      })} />
       <AnalyticsNav variant="rebrand" showBack />
       <OnboardingTour tourId={FUT_JOGO_TOUR_ID} steps={jogoSteps} run={jogoTour.run} onFinish={jogoTour.finish} />
       {/* 1480px pra bater com a agenda. Em max-w-6xl (1152) sobravam ~290px de ar

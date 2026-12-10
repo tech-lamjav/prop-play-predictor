@@ -2,6 +2,34 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
+import { existsSync } from "fs";
+import type { Plugin } from "vite";
+
+/**
+ * O `vite preview` com o mesmo fallback da Vercel (#638).
+ *
+ * Na Vercel, rota sem arquivo vai para o `spa.html` (rewrite do vercel.json),
+ * um shell vazio. O preview, sozinho, cai no `index.html`, que agora traz a
+ * landing pré-renderizada: /dashboard piscaria a landing no localhost e não em
+ * produção. Este plugin faz o preview responder como a Vercel.
+ */
+function fallbackDaVercelNoPreview(): Plugin {
+  return {
+    name: "fallback-da-vercel-no-preview",
+    configurePreviewServer(server) {
+      const dist = path.resolve(__dirname, server.config.build.outDir);
+      server.middlewares.use((req, _res, next) => {
+        const caminho = (req.url ?? "/").split("?")[0];
+        const semArquivo =
+          caminho !== "/" &&
+          !path.extname(caminho) &&
+          !existsSync(path.join(dist, `${caminho.replace(/\/$/, "")}.html`));
+        if (semArquivo && existsSync(path.join(dist, "spa.html"))) req.url = "/spa.html";
+        next();
+      });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -34,6 +62,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
+    fallbackDaVercelNoPreview(),
     mode === 'development' &&
     componentTagger(),
   ].filter(Boolean),

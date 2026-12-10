@@ -1,5 +1,7 @@
 import { Check, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
+import { ehCaminhoPublico } from '@/i18n/caminho-por-idioma';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +25,32 @@ import { IDIOMAS, NOME_DO_IDIOMA, type Idioma } from '@/i18n/idiomas';
  * dele na lista.
  */
 
+/**
+ * Numa página pública, a troca de idioma leva para a URL do outro idioma
+ * (#633): `/futebol` ↔ `/es/futebol`, com query string e âncora intactas. A
+ * página é a MESMA para o roteador; é o histórico do site que põe ou tira o
+ * prefixo. Substitui em vez de empilhar: voltar não deve desfazer a escolha.
+ *
+ * Fora de um roteador (teste de componente solto), não há URL para trocar.
+ */
+function useTrocarUrlDeIdioma(): () => void {
+  const dentroDoRoteador = useInRouterContext();
+  // Os ganchos abaixo só existem dentro do roteador; a condição é estável
+  // durante a vida do componente, então a ordem dos ganchos não muda.
+  if (!dentroDoRoteador) return () => {};
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const navegar = useNavigate();
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const local = useLocation();
+  return () => {
+    if (!ehCaminhoPublico(local.pathname)) return;
+    navegar(
+      { pathname: local.pathname, search: local.search, hash: local.hash },
+      { replace: true, state: local.state },
+    );
+  };
+}
+
 /** Uma linha por idioma, para listas que já têm moldura — menu ou tela cheia. */
 export function SeletorDeIdioma({
   className,
@@ -36,9 +64,14 @@ export function SeletorDeIdioma({
   // parada no idioma antigo — a troca aconteceria e a tela não contaria.
   useTranslation();
   const atual = idiomaAtivo();
+  const trocarUrl = useTrocarUrlDeIdioma();
 
   const escolher = (idioma: Idioma) => {
-    void trocarIdioma(idioma).then(() => aposTrocar?.());
+    const troca = trocarIdioma(idioma);
+    // Na mesma volta, e não depois do catálogo chegar: o histórico monta a URL
+    // pelo idioma PEDIDO, que já está valendo aqui.
+    trocarUrl();
+    void troca.then(() => aposTrocar?.());
   };
 
   return (

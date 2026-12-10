@@ -17,10 +17,9 @@ import { ehIdioma, IDIOMA_PADRAO, type Idioma } from './idiomas';
  * vale onde o aparelho não tem escolha — o celular novo, a janela anônima —, e
  * é isso que faz o `/idioma` do bot chegar ao site.
  *
- * ⚠️ O que esta função decide é só a PRIMEIRA PINTURA. Ela não redireciona, e
- * isso é deliberado: o Google desaconselha mandar a pessoa para outro endereço
- * por idioma presumido, e além disso não há para onde — o produto não tem
- * prefixo de caminho por idioma.
+ * ⚠️ O que esta função decide é só a PRIMEIRA PINTURA das telas internas. Nas
+ * páginas públicas, quem manda é a URL (`/es`, #633): a decisão de ficar ou ir
+ * para a versão em espanhol mora em `caminho-por-idioma.ts`.
  *
  * @param guardado  O que a pessoa escolheu da última vez, se escolheu.
  * @param doNavegador  A lista ORDENADA de preferência do navegador

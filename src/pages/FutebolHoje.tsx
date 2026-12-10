@@ -782,8 +782,12 @@ export default function FutebolHoje() {
         {/* Briefing */}
         <div className="grid md:grid-cols-12 gap-5">
           <div className="md:col-span-5">
-            <div className={`${LABEL} flex items-center gap-2`}>{isToday ? t('hoje.sobretituloHoje') : t('hoje.sobretituloDia')}{isDemo && <DemoBadge />}</div>
-            <h1 data-tour="futebol-hero" className="font-display text-3xl md:text-[40px] font-extrabold tracking-tight leading-none text-ink mt-1">{fmtTodayHeader(selectedDate)}</h1>
+            {/* O <h1> é o nome da página ("Futebol hoje"), e não a data (#639):
+                é o que a busca lê como título principal. Ele mora no sobretítulo,
+                com a mesma letra pequena de antes, e a data segue grande logo
+                abaixo como texto secundário. O desenho da tela não muda. */}
+            <div className={`${LABEL} flex items-center gap-2`}><h1>{t('hoje.titulo')}</h1>{isDemo && <DemoBadge />}</div>
+            <p data-tour="futebol-hero" className="font-display text-3xl md:text-[40px] font-extrabold tracking-tight leading-none text-ink mt-1">{fmtTodayHeader(selectedDate)}</p>
             {/* Duas linhas reservadas no celular. A frase começa em "Sem jogos
                 nesse dia" (uma linha) e vira "6 jogos · 4 oportunidades · 2 de
                 faixa Alta" (duas), e a diferença descia o raio-x e tudo o que

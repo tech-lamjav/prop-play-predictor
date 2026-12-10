@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import { definirLocaleAtivo } from '@/utils/idioma-ativo';
 import { carregarArea } from './carregar';
 import { idiomaInicial } from './idioma-inicial';
+import { decidirPelaUrl } from './caminho-por-idioma';
 import {
   IDIOMAS,
   IDIOMA_DE_REFERENCIA,
@@ -105,12 +106,23 @@ function aplicarIdiomaNoDocumento(idioma: Idioma): void {
 }
 
 /**
+ * O idioma pedido por último, gravado na HORA do pedido.
+ *
+ * Existe porque o i18next só troca `resolvedLanguage` depois de baixar o
+ * catálogo, e o histórico do roteador precisa saber o idioma JÁ: o seletor
+ * troca o idioma e, na mesma volta, troca a URL (#633). Ler o i18next ali
+ * montaria a URL no idioma antigo.
+ */
+let idiomaCorrente: Idioma | null = null;
+
+/**
  * O que o idioma ativo arrasta junto, além do texto.
  *
  * A formatação de número passa a seguir o idioma. O DINHEIRO não entra aqui, e
  * é decisão e não esquecimento: ver `definirLocaleAtivo` em `formato.ts`.
  */
 function aplicarEfeitos(idioma: Idioma): void {
+  idiomaCorrente = idioma;
   aplicarIdiomaNoDocumento(idioma);
   definirLocaleAtivo(LOCALE_DO_IDIOMA[idioma]);
 }
@@ -142,7 +154,7 @@ const carregadorDeTexto = {
 export function idiomaDeAbertura(): Idioma {
   return idiomaInicial(
     idiomaGuardado(),
-    typeof navigator === 'undefined' ? undefined : navigator.languages,
+    navegadorDoVisitante(),
     idiomaDaContaLembrado(),
     idiomaDoLink(),
   );
@@ -195,13 +207,51 @@ export function configuracaoDoIdioma(idioma: Idioma) {
   };
 }
 
+function navegadorDoVisitante(): readonly string[] | undefined {
+  return typeof navigator === 'undefined' ? undefined : navigator.languages;
+}
+
+/**
+ * O que a URL atual impõe (#633). Numa página pública, a URL manda no idioma;
+ * numa tela interna, devolve `idioma: null` e o idioma segue decidido como antes.
+ */
+export function decisaoDaUrlAtual(endereco: string) {
+  return decidirPelaUrl(endereco, idiomaGuardado(), navegadorDoVisitante());
+}
+
+/**
+ * Aplica o idioma que a URL de uma página pública impõe.
+ *
+ * Em `/es/...` a escolha é GRAVADA, do mesmo jeito que o seletor grava. A
+ * página pública sem prefixo abre em português sem gravar nada: quem não
+ * escolheu continua sem ter escolhido.
+ */
+export function aplicarIdiomaDaUrl(idioma: Idioma): void {
+  if (idioma === 'es') guardarIdioma('es');
+  if (idiomaDasRotas() === idioma && i18next.language === idioma) return;
+  aplicarEfeitos(idioma);
+  void i18next.changeLanguage(idioma);
+}
+
 let iniciado = false;
 
 export function iniciarIdioma(): typeof i18next {
   if (iniciado) return i18next;
   iniciado = true;
 
-  const idioma = idiomaDeAbertura();
+  // Numa página pública, a URL decide antes da primeira pintura. Quem resolve
+  // para espanhol numa URL sem prefixo vai para `/es` com substituição no
+  // histórico — sem recarregar, e antes de o roteador ler o endereço.
+  let idioma = idiomaDeAbertura();
+  if (typeof window !== 'undefined') {
+    const { pathname, search, hash } = window.location;
+    const decisao = decisaoDaUrlAtual(pathname + search + hash);
+    if (decisao.destino) window.history.replaceState(window.history.state, '', decisao.destino);
+    if (decisao.idioma) {
+      idioma = decisao.idioma;
+      if (idioma === 'es') guardarIdioma('es');
+    }
+  }
   aplicarEfeitos(idioma);
 
   void i18next
@@ -245,4 +295,14 @@ export async function abrirNoIdioma(idioma: Idioma): Promise<void> {
 export function idiomaAtivo(): Idioma {
   const atual = i18next.resolvedLanguage ?? i18next.language;
   return ehIdioma(atual) ? atual : IDIOMA_DE_REFERENCIA;
+}
+
+/**
+ * O idioma em que as URLs públicas são montadas agora.
+ *
+ * É o último pedido (seletor, URL ou abertura), mesmo que o catálogo dele
+ * ainda esteja a caminho. Ver `idiomaCorrente`.
+ */
+export function idiomaDasRotas(): Idioma {
+  return idiomaCorrente ?? idiomaAtivo();
 }
