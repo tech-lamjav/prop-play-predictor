@@ -23,7 +23,7 @@ fraco = silêncio; usuário que ignora = para de receber.
 |---|---|---|---|
 | 7 | **"📋 Atualizamos seu histórico — seu ROI real"** (winback R1) | Uma única vez, após o backfill do histórico (3 curls do runbook) | Dev, manualmente |
 | 8 | **"🏆 A Copa acabou — e com ela o bolão!"** (handoff da final) | Dia 19/07, após a final encerrar (guarda técnica impede antes) | Dev, manualmente (2 curls) |
-| 12 | **"⚽ Seu teste do futebol terminou"** (oferta pós-teste) | **No ar desde 17/09/2026**, cron diário `notify-futebol-oferta` (`0 14 * * *` = 11h BRT). Sai 24h após o fim do teste, só entre 09h–23h BRT, e só para quem começou o teste de 09/09/2026 em diante. Uma por pessoa, para sempre (`futebol_oferta_pos_teste_notifications`) | Opt-out: `/ofertas`, **e o `/silenciar` geral também cala**. Desligar o disparo: `select cron.unschedule('notify-futebol-oferta')`. ⚠️ O bloco do cron segue **comentado** na migration 150: ele foi rodado à mão em produção, de propósito, para o merge nunca ligar venda sozinho |
+| 12 | **"⚽ Seu teste do futebol terminou"** (oferta pós-teste) | **No ar desde 17/09/2026**, cron diário `notify-futebol-oferta` (`0 14 * * *` = 11h BRT). Sai 24h após o fim do teste, só entre 09h–23h **do relógio da pessoa** (#630; quem está fora fica para a próxima rodada sem gastar a reserva), no idioma dela e sem preço no texto, e só para quem começou o teste de 09/09/2026 em diante. Uma por pessoa, para sempre (`futebol_oferta_pos_teste_notifications`) | Opt-out: `/ofertas`, **e o `/silenciar` geral também cala**. Desligar o disparo: `select cron.unschedule('notify-futebol-oferta')`. ⚠️ O bloco do cron segue **comentado** na migration 150: ele foi rodado à mão em produção, de propósito, para o merge nunca ligar venda sozinho |
 
 ## Interno (não vai pra usuário)
 
@@ -94,6 +94,7 @@ fuso ou moeda por conta própria.
 | Alerta de oportunidade publicada ("⚽ Nova oportunidade") e o Registrar dele | ✅ #627 | hora do jogo, "hoje" e "amanhã" no fuso da pessoa |
 | Diário de oportunidades (#4) | ✅ #628 | 10h locais, jogos do dia local, trava de 1 envio por dia local |
 | Resumo semanal (#10) e a linha da sequência (recibo e resumo) | ✅ #629 | segunda 9h30 locais; o dia da sequência é o local |
+| Oferta pós-teste (#12) | ✅ #630 | janela 09h–22h59 locais; cron de hora em hora opcional (migration 182) |
 
 - **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
   espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O

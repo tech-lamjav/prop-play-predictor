@@ -1,0 +1,43 @@
+-- ============================================================================
+-- 182 — a oferta pós-teste dentro da janela do relógio de cada pessoa
+-- ============================================================================
+-- Spec na issue #620, ticket #630.
+--
+-- O `notify-futebol-oferta` roda uma vez por dia, às 14:00 UTC (11h de
+-- Brasília; agendado à mão pelo bloco comentado da migration 150). Desde a
+-- #630 a janela de silêncio (09h–22h59) é a do relógio de cada pessoa, e quem
+-- está fora dela fica para a próxima rodada sem gastar a reserva.
+--
+-- Com o cron de hoje NADA QUEBRA: 14:00 UTC é 11h em Brasília e 9h em Bogotá,
+-- dentro da janela das duas. O cron de hora em hora abaixo só faz a oferta sair
+-- mais perto do fim do teste e alcança fusos mais a oeste (México: 8h às 14:00
+-- UTC). Por isso ele é opcional, e fica COMENTADO para aplicar à mão, como todo
+-- agendamento que liga venda.
+--
+-- A regra de UMA oferta por pessoa, para sempre, continua sendo a reserva
+-- (`claim_futebol_oferta_pos_teste`), e o `/ofertas` continua calando.
+-- ============================================================================
+
+comment on table public.futebol_oferta_pos_teste_notifications is
+  'Uma oferta pós-teste por pessoa, para sempre. Desde a #630 sai no idioma da pessoa e dentro da janela 09h–22h59 do relógio dela.';
+
+-- ── OPCIONAL, À MÃO EM PRODUÇÃO: a oferta de hora em hora ──
+--
+-- do $$
+-- begin
+--   if exists (select 1 from cron.job where jobname = 'notify-futebol-oferta') then
+--     perform cron.unschedule('notify-futebol-oferta');
+--   end if;
+-- end $$;
+--
+-- select cron.schedule('notify-futebol-oferta', '0 * * * *', $job$
+--   select net.http_post(
+--     url := (select decrypted_secret from vault.decrypted_secrets where name = 'notify_futebol_oferta_url') || '?mode=send',
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_futebol_oferta_cron_secret')
+--     ),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 60000
+--   );
+-- $job$);
