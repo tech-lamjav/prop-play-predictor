@@ -16,7 +16,7 @@ const pago = (extra: Partial<ProductSubscription> = {}): ProductSubscription => 
 });
 
 function conta(extra: Partial<SubscriptionDetails> = {}): SubscriptionDetails {
-  return { futebol: livre, betinho: livre, analytics: livre, hasStripeCustomer: false, emTeste: false, ...extra };
+  return { futebol: livre, betinho: livre, analytics: livre, hasStripeCustomer: false, emTeste: false, situacaoNoStripe: null, ...extra };
 }
 
 describe('planoDaConta', () => {
