@@ -46,6 +46,7 @@ jobs:
           supabase functions deploy stripe-verify-session --no-verify-jwt
           supabase functions deploy stripe-webhook --no-verify-jwt
           supabase functions deploy telegram-webhook --no-verify-jwt
+          supabase functions deploy registrar-comandos-do-bot --no-verify-jwt
           supabase functions deploy whatsapp-webhook --no-verify-jwt
           supabase functions deploy share-create --no-verify-jwt
           supabase functions deploy share-resolve --no-verify-jwt
