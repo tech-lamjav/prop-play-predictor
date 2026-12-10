@@ -1,4 +1,5 @@
 import type { Catalogo } from "../index.ts";
+import { alerta } from "./alerta.ts";
 import { conversa } from "./conversa.ts";
 import { idioma } from "./idioma.ts";
 import { liquidacao } from "./liquidacao.ts";
@@ -7,6 +8,7 @@ import { registro } from "./registro.ts";
 import { vinculo } from "./vinculo.ts";
 
 export const es: Catalogo = {
+  alerta,
   conversa,
   idioma,
   liquidacao,

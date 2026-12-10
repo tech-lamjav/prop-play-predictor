@@ -91,6 +91,7 @@ fuso ou moeda por conta própria.
 | Ajuda, limite do plano grátis, `/silenciar` `/lembretes` `/ofertas` `/resumo`, `/mensagens` e convite de conexão | ✅ #624 | n/a |
 | Registro de aposta: recibo, teclado, pergunta do valor, registrar oportunidade (botões de unidade e "Outro valor") | ✅ #625 | limite diário vira à meia-noite local |
 | Liquidação (#1, #2, #3): fechada, digest, "como foi?", genérica, Corrigir, Parar lembretes e o recibo do Green/Red | ✅ #626 | genérica só entre 09h e 23h locais |
+| Alerta de oportunidade publicada ("⚽ Nova oportunidade") e o Registrar dele | ✅ #627 | hora do jogo, "hoje" e "amanhã" no fuso da pessoa |
 
 - **Registro em espanhol (#625):** o extrator aceita print, texto e áudio em
   espanhol e de casas de fora do Brasil. O Whisper recebe o idioma da pessoa. O
@@ -101,6 +102,16 @@ fuso ou moeda por conta própria.
 - **Valor em peso:** `parseStake` lê "20.000" como vinte mil (grupo de 3 dígitos =
   milhar), "20 mil", "20k" e "1.234,56". O teto acompanha a moeda
   (`tetoDoValor`): 1 milhão em real, proporcional ao valor de exemplo nas outras.
+- **Alerta de publicação (#627):** os destinatários são agrupados por idioma +
+  fuso e o texto é montado uma vez por grupo (`moldeDoAlerta`); por pessoa
+  entram só os links. Em espanhol a linha de evidência (que vem do banco em
+  português) sai da mensagem, e a faixa do Score passa por dicionário. O
+  `?mode=report` mostra `grupos`. O link rastreado leva `l=es` fora da
+  assinatura, e o `go` o repassa ao site como `?idioma=es`.
+- **Registrar pelo botão em espanhol:** o pick é gravado uma vez, em português;
+  a aposta de quem registra em espanhol leva o rótulo refeito em espanhol
+  (`descricaoDoPick`) e o mercado canônico de sempre. Os dois rótulos
+  liquidam — `tests/rotulo-do-palpite.test.ts` prova com o veredito.
 - **Relógio:** `shared/relogio.ts` é a régua única de dia e hora local, sempre
   pelo fuso nomeado (Chile e México trocam de horário; somar horas erra).
 

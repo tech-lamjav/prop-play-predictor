@@ -6,6 +6,7 @@ import { telegramCall } from "./telegram-api.ts";
 import { numeroDeExemplo, textoDoReciboDaOportunidade } from "./recibo.ts";
 import { CONTEXTO_PADRAO, type ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
+import { descricaoDoPick } from "../shared/rotulo-do-palpite.ts";
 
 // ============================================================
 // Registrar aposta da "oportunidade do dia" (item 15) — botões de stake
@@ -42,8 +43,12 @@ async function registerPickBet(
   pick: any,
   stake: number,
   source: PickSource = "daily_opportunities",
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
 ) {
   const odds = Number(pick.odds);
+  // #627: a descrição sai no idioma de quem registrou (o veredito entende os
+  // dois); o mercado segue o canônico do pick, que é o que a liquidação lê.
+  const descricao = descricaoDoPick(pick, contexto.idioma);
   return await supabase
     .from("bets")
     .insert({
@@ -53,7 +58,7 @@ async function registerPickBet(
       league: pick.league || null,
       betting_market: pick.betting_market || null,
       match_description: pick.match_description,
-      bet_description: pick.bet_description,
+      bet_description: descricao,
       odds,
       stake_amount: stake,
       potential_return: Math.round(stake * odds * 100) / 100,
@@ -77,7 +82,12 @@ function pickReceiptHtml(
   streakLine?: string | null,
   contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
 ): string {
-  return textoDoReciboDaOportunidade(pick, stake, contexto, streakLine);
+  return textoDoReciboDaOportunidade(
+    { ...pick, bet_description: descricaoDoPick(pick, contexto.idioma) },
+    stake,
+    contexto,
+    streakLine,
+  );
 }
 
 // pergunta o valor por force_reply e guarda o prompt (o interceptador lê depois)

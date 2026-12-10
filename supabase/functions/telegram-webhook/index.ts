@@ -672,6 +672,7 @@ serve(async (req) => {
               pick,
               stake,
               source,
+              contexto,
             );
             if (error || !bet) {
               await sendTelegramMessage(

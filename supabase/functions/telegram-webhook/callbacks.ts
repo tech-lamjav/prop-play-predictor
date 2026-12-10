@@ -27,6 +27,7 @@ import { receiptStreakLineFor } from "../shared/streak.ts";
 import { carregarContexto, resolverContexto } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
 import { dinheiro } from "../shared/formato-da-pessoa.ts";
+import { descricaoDoPick } from "../shared/rotulo-do-palpite.ts";
 import { baseDaAposta } from "./recibo.ts";
 import { tecladoSoDeLiquidar } from "./keyboards.ts";
 import { idiomaDoBotao } from "./idioma.ts";
@@ -244,7 +245,7 @@ async function handleCallbackQuery(
         : "regbet:".length,
     );
     const { data: pick } = await supabase
-      .from("daily_opportunity_picks").select("id, bet_description, odds").eq(
+      .from("daily_opportunity_picks").select("id, bet_description, match_description, odds, market, outcome, line_value").eq(
         "id",
         pickId,
       ).maybeSingle();
@@ -258,7 +259,7 @@ async function handleCallbackQuery(
       await telegramCall("sendMessage", {
         chat_id: chatId,
         text: registro.quantoVaiColocar({
-          aposta: escHtml(pick.bet_description),
+          aposta: escHtml(descricaoDoPick(pick, contexto.idioma)),
           odd: Number(pick.odds),
         }),
         parse_mode: "HTML",
@@ -297,7 +298,7 @@ async function handleCallbackQuery(
         user.id,
         pickId,
         registro.quantoColocou({
-          aposta: escHtml(pick.bet_description),
+          aposta: escHtml(descricaoDoPick(pick, contexto.idioma)),
           odd: Number(pick.odds),
         }),
         source,
@@ -353,6 +354,7 @@ async function handleCallbackQuery(
       pick,
       stake,
       source,
+      contexto,
     );
     if (error || !bet) {
       await answerCallbackQuery(
