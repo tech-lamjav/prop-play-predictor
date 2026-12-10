@@ -20,9 +20,15 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import {
+  DECLARACAO,
+  IDIOMAS_SERVIDOS,
+  exigirTraducoes,
+  rotaNoIdioma,
+  toAbsolute,
+} from "./seo-por-idioma.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const SITE_URL = "https://www.smartbetting.app";
 const DEFAULT_IMAGE = "/og/og-default.jpg";
 const START = "<!-- seo:head:start -->";
 const END = "<!-- seo:head:end -->";
@@ -37,23 +43,24 @@ export function escapeAttr(value) {
     .replace(/"/g, "&quot;");
 }
 
-function toAbsolute(pathOrUrl) {
-  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
-  return `${SITE_URL}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
-}
-
-/** Monta o bloco de <head> de uma rota. Função pura, testada em
- *  src/seo/gen-route-heads.test.ts. */
-export function buildHeadBlock(route) {
-  const title = escapeAttr(route.title);
-  const description = escapeAttr(route.description);
-  const canonical = escapeAttr(toAbsolute(route.canonical ?? route.path));
-  const image = escapeAttr(toAbsolute(route.image ?? DEFAULT_IMAGE));
+/** Monta o bloco de <head> de uma rota num idioma (padrão: português). Função
+ *  pura, testada em src/seo/gen-route-heads.test.ts. Em espanhol usa o bloco
+ *  `traducoes.es` e o caminho /es (lança se faltar a tradução); nos dois
+ *  idiomas declara o hreflang recíproco, com x-default no português (#634). */
+export function buildHeadBlock(route, idioma = "pt") {
+  const naLingua = rotaNoIdioma(route, idioma);
+  const title = escapeAttr(naLingua.title);
+  const description = escapeAttr(naLingua.description);
+  const canonical = escapeAttr(toAbsolute(naLingua.canonical));
+  const image = escapeAttr(toAbsolute(naLingua.image ?? DEFAULT_IMAGE));
 
   return [
     `<title>${title}</title>`,
     `<meta name="description" content="${description}" />`,
     `<link rel="canonical" href="${canonical}" />`,
+    ...naLingua.alternativas.map(
+      (a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${escapeAttr(a.href)}" />`,
+    ),
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${canonical}" />`,
@@ -64,6 +71,24 @@ export function buildHeadBlock(route) {
   ]
     .map((tag) => `    ${tag}`)
     .join("\n");
+}
+
+/** Troca o idioma do que fica FORA do bloco seo:head: o `<html lang>` e o
+ *  `og:locale`. Lança se as tags sumirem do index.html, pra não publicar /es
+ *  declarando português. */
+export function aplicarIdiomaNoHtml(html, idioma) {
+  const { htmlLang, ogLocale } = DECLARACAO[idioma];
+  const LANG = /<html lang="[^"]*"/;
+  const LOCALE = /<meta property="og:locale" content="[^"]*" \/>/;
+  if (!LANG.test(html) || !LOCALE.test(html)) {
+    throw new Error(
+      `[gen-route-heads] <html lang> ou og:locale não encontrados no index.html. ` +
+        `Sem eles não é possível gerar o HTML em "${idioma}".`,
+    );
+  }
+  return html
+    .replace(LANG, `<html lang="${htmlLang}"`)
+    .replace(LOCALE, `<meta property="og:locale" content="${ogLocale}" />`);
 }
 
 /** Troca o conteúdo entre os marcadores. Lança se os marcadores sumirem, pra
@@ -93,14 +118,27 @@ const routes = JSON.parse(
 const indexPath = join(ROOT, "dist", "index.html");
 const indexHtml = readFileSync(indexPath, "utf8");
 
-// A raiz "/" já é o próprio dist/index.html (gerado pelo vite com o head da
-// marca), então não precisa de shell separado.
-const shells = routes.filter((r) => r.path !== "/");
+// Rota pública sem traducoes.es derruba o build aqui, antes de gravar nada.
+exigirTraducoes(routes);
+
+// Cada rota sai uma vez por idioma: /futebol e /es/futebol (#634).
+const shells = routes.flatMap((route) =>
+  IDIOMAS_SERVIDOS.map((idioma) => ({ route, idioma })),
+);
 let written = 0;
 
-for (const route of shells) {
-  const html = replaceHeadBlock(indexHtml, buildHeadBlock(route));
-  const segments = route.path.split("/").filter(Boolean);
+for (const { route, idioma } of shells) {
+  const html = replaceHeadBlock(
+    aplicarIdiomaNoHtml(indexHtml, idioma),
+    buildHeadBlock(route, idioma),
+  );
+  // A raiz "/" em português é o próprio dist/index.html: regravamos no lugar,
+  // só para ganhar o hreflang. A raiz em espanhol vira dist/es(.html).
+  if (route.path === "/" && idioma === IDIOMAS_SERVIDOS[0]) {
+    writeFileSync(indexPath, html, "utf8");
+    continue;
+  }
+  const segments = rotaNoIdioma(route, idioma).path.split("/").filter(Boolean);
   const parentDir = join(ROOT, "dist", ...segments.slice(0, -1));
   const leaf = segments[segments.length - 1];
 
@@ -115,5 +153,5 @@ for (const route of shells) {
 }
 
 console.log(
-  `[gen-route-heads] ${written} rotas (<rota>.html) em dist/, + a raiz no index.html`,
+  `[gen-route-heads] ${written} shells (${IDIOMAS_SERVIDOS.join(" + ")}, <rota>.html) em dist/, + a raiz no index.html`,
 );

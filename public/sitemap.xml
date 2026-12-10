@@ -1,67 +1,199 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://www.smartbetting.app/</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/" />
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/" />
     <lastmod>2026-12-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/futebol</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/futebol" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/futebol" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/futebol" />
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/futebol</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/futebol" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/futebol" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/futebol" />
     <lastmod>2026-12-10</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/futebol/comecar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/futebol/comecar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/futebol/comecar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/futebol/comecar" />
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/futebol/comecar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/futebol/comecar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/futebol/comecar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/futebol/comecar" />
     <lastmod>2026-12-10</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/nba</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/nba" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/nba" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/nba" />
+    <lastmod>2026-10-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/nba</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/nba" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/nba" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/nba" />
     <lastmod>2026-10-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/betinho</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/betinho" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/betinho" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/betinho" />
+    <lastmod>2026-10-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/betinho</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/betinho" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/betinho" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/betinho" />
     <lastmod>2026-10-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/planos</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/planos" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/planos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/planos" />
+    <lastmod>2026-12-05</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/planos</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/planos" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/planos" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/planos" />
     <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/bolao</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/bolao" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/bolao" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/bolao" />
+    <lastmod>2026-10-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/bolao</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/bolao" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/bolao" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/bolao" />
     <lastmod>2026-10-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/bolao/comecar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/bolao/comecar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/bolao/comecar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/bolao/comecar" />
+    <lastmod>2026-10-07</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/bolao/comecar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/bolao/comecar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/bolao/comecar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/bolao/comecar" />
     <lastmod>2026-10-07</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/como-usar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/como-usar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/como-usar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/como-usar" />
+    <lastmod>2026-10-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/como-usar</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/como-usar" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/como-usar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/como-usar" />
     <lastmod>2026-10-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/privacidade</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/privacidade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/privacidade" />
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/privacidade</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/privacidade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/privacidade" />
     <lastmod>2026-12-10</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
   <url>
     <loc>https://www.smartbetting.app/termos</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/privacidade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/privacidade" />
+    <lastmod>2026-12-10</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://www.smartbetting.app/es/termos</loc>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://www.smartbetting.app/privacidade" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.smartbetting.app/es/privacidade" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.smartbetting.app/privacidade" />
     <lastmod>2026-12-10</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
