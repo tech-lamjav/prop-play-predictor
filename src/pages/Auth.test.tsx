@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Auth from './Auth';
 import { VERSAO_DOS_TERMOS } from '@/lib/aceite-dos-termos';
-import { OAUTH_TERMS_KEY } from '@/lib/oauth-state';
 
 /**
  * O que este arquivo protege (#604): que ninguém crie conta sem marcar a caixa
@@ -102,24 +101,34 @@ describe('Auth — aceite dos termos no cadastro', () => {
     expect(dados.country).toBeTruthy();
   });
 
-  it('o Google da aba Criar conta só libera com a caixa, e leva a marca do aceite', async () => {
-    sessionStorage.clear();
+  it('o Google da aba Criar conta funciona como o da aba Entrar: sem caixa antes', async () => {
+    // Conta nova pelo Google aceita os termos na volta, na tela de aceite.
     const user = abrirCadastro();
     const painel = await irParaCriarConta(user);
 
     const google = within(painel).getByRole('button', { name: 'Continuar com o Google' });
-    expect(google).toBeDisabled();
-
-    await user.click(within(painel).getByRole('checkbox'));
+    expect(within(painel).getByRole('checkbox')).not.toBeChecked();
     expect(google).toBeEnabled();
     await user.click(google);
 
     await waitFor(() => expect(mocks.signInWithOAuth).toHaveBeenCalled());
-    expect(sessionStorage.getItem(OAUTH_TERMS_KEY)).toBe('1');
   });
 
-  it('o Google da aba Entrar não tem trava e não leva a marca do aceite', async () => {
-    sessionStorage.setItem(OAUTH_TERMS_KEY, '1');
+  it('a caixa fica no fim do formulário, logo antes de "Criar conta"', async () => {
+    const user = abrirCadastro();
+    const painel = await irParaCriarConta(user);
+
+    const caixa = within(painel).getByRole('checkbox');
+    const google = within(painel).getByRole('button', { name: 'Continuar com o Google' });
+    const criar = within(painel).getByRole('button', { name: 'Criar conta' });
+    const nome = within(painel).getByLabelText(/Nome completo/i);
+    const depois = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(depois(google, caixa)).toBe(true);
+    expect(depois(nome, caixa)).toBe(true);
+    expect(depois(caixa, criar)).toBe(true);
+  });
+
+  it('o Google da aba Entrar não tem caixa', async () => {
     const user = abrirCadastro();
     const painel = screen.getByRole('tabpanel');
 
@@ -129,7 +138,6 @@ describe('Auth — aceite dos termos no cadastro', () => {
     await user.click(google);
 
     await waitFor(() => expect(mocks.signInWithOAuth).toHaveBeenCalled());
-    expect(sessionStorage.getItem(OAUTH_TERMS_KEY)).toBeNull();
   });
 
   it('a frase solta dos termos some na aba Criar conta', async () => {
