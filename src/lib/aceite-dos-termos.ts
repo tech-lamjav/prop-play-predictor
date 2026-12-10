@@ -21,7 +21,7 @@
  * o texto jurídico, muda esta data — e quem aceitou a anterior fica registrado
  * com a versão anterior.
  */
-export const VERSAO_DOS_TERMOS = '2026-03-23';
+export const VERSAO_DOS_TERMOS = '2026-12-10';
 
 /**
  * A partir de quando uma conta nova precisa ter aceite gravado.

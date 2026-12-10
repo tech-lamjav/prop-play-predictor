@@ -68,8 +68,6 @@ const SEM_SELETOR: Record<string, string> = {
   NotFound: 'tela de erro, sem cabeçalho e sem navegação',
   // Telas que herdam o cabeçalho de outro componente já coberto.
   BolaoLayout: 'moldura do bolão; as telas de dentro é que desenham cabeçalho',
-  // Conteúdo estático e jurídico, que não é porta de entrada comercial.
-  Privacidade: 'texto legal, sem cabeçalho; não é porta de entrada',
   // Páginas de destino geradas, cuja moldura vem do conteúdo.
   LpVariant: 'landing gerada por slug; a moldura vem do conteúdo, não da tela',
   SharePage: 'aposta compartilhada por link; sem área na matriz de idiomas ainda',
