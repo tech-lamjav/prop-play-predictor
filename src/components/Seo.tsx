@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import publicRoutes from "@/seo/public-routes.json";
 import type { Idioma } from "@/i18n/idiomas";
 import { idiomaAtivo } from "@/i18n/init";
+import { caminhoNoIdioma } from "@/i18n/caminho-por-idioma";
 
 /**
  * Origem canônica do site em produção. Todo canonical/og:url é montado a partir
@@ -53,12 +54,8 @@ export type RotaPublica = {
   /**
    * A MESMA copy nos outros idiomas, e só o que a pessoa LÊ: título e descrição.
    *
-   * ⚠️ Idioma aqui NÃO é rota. O produto não tem prefixo de caminho por idioma e
-   * não passa a ter por isto — a #532 deixou prefixo, hreflang e redirecionamento
-   * por idioma declarados fora de escopo. A URL continua sendo uma só; o que muda
-   * é o texto do <head> que o idioma ativo pede. O <head> SERVIDO no HTML
-   * (`scripts/gen-route-heads.mjs`) segue saindo no idioma de referência, porque
-   * o servidor não sabe o idioma de quem chega e não existe para onde redirecionar.
+   * Cada página pública tem uma URL por idioma (`/futebol` e `/es/futebol`,
+   * #633), e é este bloco que a versão em espanhol usa no <head>.
    */
   traducoes?: Partial<Record<Idioma, CopyDoHead>>;
 };
@@ -152,7 +149,10 @@ export function Seo({
   const finalImage = image ?? meta?.image ?? DEFAULT_IMAGE;
   // `canonical` da tabela existe pra rotas que apontam pra outra URL
   // (ex.: /termos canonicaliza em /privacidade, evitando conteúdo duplicado).
-  const canonicalPath = path ?? meta?.canonical ?? route;
+  const canonicalNoPadrao = path ?? meta?.canonical ?? route;
+  // Cada versão canonicaliza para SI mesma, nunca para a outra língua (#633):
+  // `/es/futebol` aponta para `/es/futebol`, e `/es/termos` para `/es/privacidade`.
+  const canonicalPath = canonicalNoPadrao ? caminhoNoIdioma(canonicalNoPadrao, idioma) : undefined;
 
   const canonical = canonicalPath ? toAbsolute(canonicalPath) : undefined;
   const imageAbs = toAbsolute(finalImage);

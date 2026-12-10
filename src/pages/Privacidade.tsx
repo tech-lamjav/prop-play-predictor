@@ -1,3 +1,4 @@
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { Seo } from "@/components/Seo";
 import { VERSAO_DOS_TERMOS } from "@/lib/aceite-dos-termos";
 
@@ -240,6 +241,7 @@ const SECTIONS: Section[] = [
 ];
 
 const Privacidade = () => {
+  const noIdioma = useCaminhoNoIdioma();
   return (
     <div className="theme-bolao min-h-screen bg-canvas text-ink">
       {/* /termos renderiza a mesma página; o canonical fica em /privacidade
@@ -248,7 +250,7 @@ const Privacidade = () => {
 
       <main className="container mx-auto px-4 sm:px-6 py-12 max-w-3xl">
         <a
-          href="/"
+          href={noIdioma("/")}
           className="text-sm text-forest hover:text-forest-2 transition-colors"
         >
           ← Voltar ao início
