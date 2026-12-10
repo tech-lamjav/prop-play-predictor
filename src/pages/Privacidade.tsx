@@ -33,6 +33,7 @@ function dataDaVersao(locale: string): string {
 
 const Privacidade = () => {
   const { i18n } = useTranslation();
+  const noIdioma = useCaminhoNoIdioma();
   const doc = documentoDoIdioma(i18n.language);
   const data = dataDaVersao(doc.locale);
 
