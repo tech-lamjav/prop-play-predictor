@@ -147,3 +147,27 @@ describe('Auth — aceite dos termos no cadastro', () => {
     expect(screen.queryByText('Ao continuar você concorda com os termos de uso.')).not.toBeInTheDocument();
   });
 });
+
+describe('Auth — quem vem de um CTA de teste grátis (#602)', () => {
+  it('abre direto em "Criar conta", com o país do mercado, e não promete "sem cartão"', () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: '/auth',
+            state: { from: { pathname: '/futebol/assinar', search: '?lp=co-dados' }, pais: 'CO' },
+          },
+        ]}
+      >
+        <Auth />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('tab', { name: 'Criar conta' })).toHaveAttribute('aria-selected', 'true');
+    expect(document.body).not.toHaveTextContent(/sem cartão/i);
+  });
+
+  it('quem chega sem destino de teste continua abrindo em "Entrar"', () => {
+    abrirCadastro();
+    expect(screen.getByRole('tab', { name: 'Entrar' })).toHaveAttribute('aria-selected', 'true');
+  });
+});
