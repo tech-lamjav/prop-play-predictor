@@ -1,11 +1,14 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AchievementProvider } from "@/components/bolao/AchievementProvider";
 import { ReferralProvider } from "@/components/ReferralProvider";
-import { BrowserRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { unstable_HistoryRouter as HistoryRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { createBrowserHistory } from "@remix-run/router";
+import { criarHistoricoPorIdioma } from "@/i18n/historico-por-idioma";
+import { aplicarIdiomaDaUrl, decisaoDaUrlAtual, idiomaDasRotas } from "@/i18n/init";
 import { MoedaProvider } from "@/config/MoedaProvider";
 import { BolaoLayout } from "@/components/bolao/BolaoLayout";
 import LandingEcossistema from "./pages/LandingEcossistema";
@@ -116,21 +119,36 @@ const LazyFallback = () => (
   </div>
 );
 
-/** Redireciona preservando a query string (utm, ref). */
-const App = () => (
+/**
+ * O histórico do site: o do navegador, embrulhado para que o prefixo `/es` das
+ * páginas públicas viva só na barra de endereço (#633). Ver historico-por-idioma.ts.
+ */
+function criarHistoricoDoSite() {
+  return criarHistoricoPorIdioma(createBrowserHistory({ v5Compat: true }), {
+    idioma: idiomaDasRotas,
+    decidir: decisaoDaUrlAtual,
+    aplicar: aplicarIdiomaDaUrl,
+  });
+}
+
+const App = () => {
+  // Criado uma vez, na primeira pintura, e não no carregamento do módulo: a
+  // essa altura o `iniciarIdioma` já pôs o endereço no idioma certo.
+  const [historico] = useState(criarHistoricoDoSite);
+  return (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AchievementProvider>
       <Toaster />
       <Sonner />
       <ReferralProvider>
-      <BrowserRouter>
+      <HistoryRouter history={historico}>
         <EnvironmentBanner />
         <PostHogPageView />
         {/* Telemetria de sessão: identidade e atribuição do Telegram. Vizinhos
             do PostHogPageView de propósito — os três são componentes-sentinela,
             montam uma vez e não desenham nada, e precisam estar DENTRO do
-            BrowserRouter porque leem a rota. */}
+            roteador porque leem a rota. */}
         <IdentidadeAnalytics />
         <ChegadaDoTelegram />
         {/* O título da aba para quem não monta <Seo>. Fica com os outros
@@ -340,11 +358,12 @@ const App = () => (
         </Suspense>
         </Porteiro>
         </MoedaProvider>
-      </BrowserRouter>
+      </HistoryRouter>
       </ReferralProvider>
       </AchievementProvider>
     </TooltipProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

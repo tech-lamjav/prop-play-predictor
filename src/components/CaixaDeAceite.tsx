@@ -1,4 +1,5 @@
 import { Trans, useTranslation } from "react-i18next";
+import { useCaminhoNoIdioma } from "@/i18n/use-caminho-no-idioma";
 import { Checkbox } from "@/components/ui/checkbox";
 
 /**
@@ -19,6 +20,7 @@ export function CaixaDeAceite({
   aoMudar: (marcada: boolean) => void;
 }) {
   const { t } = useTranslation("auth");
+  const noIdioma = useCaminhoNoIdioma();
   const link = "font-semibold text-forest underline underline-offset-2 hover:text-forest-2";
   return (
     <div className="flex items-start gap-2.5">
@@ -35,8 +37,8 @@ export function CaixaDeAceite({
           t={t}
           i18nKey="aceite.caixa"
           components={{
-            termos: <a href="/termos" target="_blank" rel="noopener noreferrer" className={link} />,
-            privacidade: <a href="/privacidade" target="_blank" rel="noopener noreferrer" className={link} />,
+            termos: <a href={noIdioma("/termos")} target="_blank" rel="noopener noreferrer" className={link} />,
+            privacidade: <a href={noIdioma("/privacidade")} target="_blank" rel="noopener noreferrer" className={link} />,
           }}
         />
       </label>
