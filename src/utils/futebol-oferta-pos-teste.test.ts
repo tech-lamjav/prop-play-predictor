@@ -39,11 +39,17 @@ const MIGRATION = resolve(
   'supabase/migrations/20260917200000_150_futebol_oferta_pos_teste.sql',
 );
 const FUNCAO = resolve(RAIZ, 'supabase/functions/notify-futebol-oferta/index.ts');
+const MENSAGEM = resolve(RAIZ, 'supabase/functions/notify-futebol-oferta/mensagem.ts');
+const CATALOGO = ['pt', 'es'].map((idioma) =>
+  resolve(RAIZ, `supabase/functions/shared/mensagens/${idioma}/oferta.ts`),
+);
 const GO = resolve(RAIZ, 'supabase/functions/go/index.ts');
 
 const sql = readFileSync(MIGRATION, 'utf8');
 const borda = readFileSync(FUNCAO, 'utf8');
 const go = readFileSync(GO, 'utf8');
+const mensagem = readFileSync(MENSAGEM, 'utf8');
+const catalogo = CATALOGO.map((c) => readFileSync(c, 'utf8'));
 
 /** O SQL sem os comentários, para nenhuma guarda passar por causa de prosa. */
 const sqlSemComentario = sql
@@ -178,14 +184,13 @@ describe('a função de borda', () => {
     expect(borda).toContain('const mode = url.searchParams.get("mode") || "report"');
   });
 
-  it('respeita a janela de silêncio do bot, pelo fuso nomeado', () => {
+  it('respeita a janela de silêncio do bot, pelo fuso nomeado de cada pessoa', () => {
     // O teste dura 48h e pode vencer de madrugada: sem isto, a oferta sai às 3.
-    // E o fuso vem de `America/Sao_Paulo`, não de uma subtração de três horas
-    // que passa a mentir no dia em que voltar o horário de verão.
-    expect(borda).toContain('const QUIET_START = 9');
-    expect(borda).toContain('const QUIET_END = 23');
-    expect(borda).toContain('timeZone: "America/Sao_Paulo"');
-    expect(borda).toContain('hora >= QUIET_START && hora < QUIET_END');
+    // Desde a #630 a janela (09h–22h59) é a do relógio da PESSOA, pelo fuso
+    // nomeado do contexto — Bogotá não recebe às 3h só porque em Brasília são 5h.
+    // O comportamento por hora é coberto em notify-futebol-oferta/oferta.test.ts.
+    expect(mensagem).toContain('const JANELA: Agenda = { hora: 9, horasDeAtraso: 14 }');
+    expect(borda).toContain('dentroDaJanela(agora, contextoDe(a.user_id).fuso)');
   });
 
   it('reserva ANTES de enviar', () => {
@@ -213,7 +218,8 @@ describe('a função de borda', () => {
 
   it('o texto diz como parar de receber', () => {
     // Quem quer sair tem de conseguir sair lendo uma vez, no corpo da mensagem.
-    expect(borda).toContain('/ofertas');
+    // O texto mora no catálogo do bot, um por idioma; os dois precisam ensinar.
+    for (const texto of catalogo) expect(texto).toContain('/ofertas');
   });
 });
 
@@ -221,7 +227,7 @@ describe('o botão leva para o checkout, e o clique é medido', () => {
   it('passa pelo redirecionador, como todas as DMs', () => {
     // O mapa do bot exige evento de enviada E de clicada; o clique só existe se
     // o link passar pelo `go`.
-    expect(borda).toContain('trackedUrl(alvo.user_id, "assinar", CAMPANHA)');
+    expect(borda).toContain('trackedUrl(alvo.user_id, "assinar", CAMPANHA, undefined, contexto.idioma)');
     expect(borda).toContain('futebol_oferta_pos_teste_enviada');
   });
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { createClient } from '../integrations/supabase/client';
 import { User } from '@supabase/supabase-js';
 import { esquecerFaixaDeAcesso } from '@/hooks/use-faixa-de-acesso';
+import { lembrarIdiomaDaConta } from '@/i18n/init';
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
@@ -36,6 +37,9 @@ export function useAuth() {
     // segura enquanto "não tem nada guardado" significar "não tem ninguém
     // logado", e é aqui que as duas coisas deixam de valer ao mesmo tempo.
     esquecerFaixaDeAcesso();
+    // O idioma da conta lembrado para a primeira pintura é da pessoa que saiu:
+    // num computador compartilhado, a próxima não pode abrir na língua dela.
+    lembrarIdiomaDaConta(null);
   };
 
   return {

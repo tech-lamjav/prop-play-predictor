@@ -20,6 +20,15 @@
 // não dá acesso a nada. O que a assinatura protege — quem clicou e para onde —
 // segue protegido igual.
 
+// ── O idioma (#627) ─────────────────────────────────────────────────────────
+// `l` diz em que idioma a mensagem foi escrita, e o `go` o repassa ao site
+// como `?idioma=` (sugestão de abertura; ver shared/link-no-idioma.ts). Fica
+// FORA da assinatura pelo mesmo motivo da atribuição: é apresentação, não
+// autorização — forjar `l` só abre a página em outro idioma. Português não vai
+// no link, e o link em português fica exatamente como era.
+
+import { IDIOMA_PADRAO, type Idioma } from "./contexto-da-pessoa.ts";
+
 const CRON_SECRET = Deno.env.get("CRON_SECRET") || "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
 
@@ -46,11 +55,13 @@ export async function trackedUrl(
   dest: string,
   campaign?: string,
   atribuicao?: AtribuicaoDoLink,
+  idioma: Idioma = IDIOMA_PADRAO,
 ): Promise<string> {
   const s = await hmacHex(`${userId}:${dest}`);
   const c = campaign ? `&c=${encodeURIComponent(campaign)}` : "";
+  const l = idioma === IDIOMA_PADRAO ? "" : `&l=${encodeURIComponent(idioma)}`;
   const base =
-    `${SUPABASE_URL}/functions/v1/go?u=${userId}&d=${encodeURIComponent(dest)}&s=${s}${c}`;
+    `${SUPABASE_URL}/functions/v1/go?u=${userId}&d=${encodeURIComponent(dest)}&s=${s}${c}${l}`;
   if (!atribuicao) return base;
 
   // Opcional porque nem todo link do bot é de campanha medida — e porque o

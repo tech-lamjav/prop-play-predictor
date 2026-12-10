@@ -1,0 +1,48 @@
+-- ============================================================================
+-- 181 — o resumo semanal na segunda às 9h30 do relógio de cada pessoa
+-- ============================================================================
+-- Spec na issue #620, ticket #629.
+--
+-- O `notify-weekly-summary` rodava uma vez, na segunda às 12:30 UTC (9h30 de
+-- Brasília; migration 087). Agora ele roda de meia em meia hora, de domingo a
+-- terça em UTC — a segunda-feira local de qualquer fuso cai dentro desses três
+-- dias —, e cada pessoa recebe quando a segunda DELA passa das 9h30
+-- (supabase/functions/shared/planejador-local.ts). Continua antes do diário,
+-- que sai às 10h locais (migration 180).
+--
+-- A trava de um resumo por semana é a que já existia: `weekly_summary_sent_at`
+-- com intervalo de 6 dias, agora gravada ANTES do envio por uma atualização
+-- condicional, para duas rodadas sobrepostas não mandarem duas vezes.
+--
+-- ⚠️ O AGENDAMENTO NÃO É APLICADO POR ESTA MIGRATION (regra da casa para
+-- agendamento que liga envio). O bloco abaixo está COMENTADO e é rodado à mão
+-- em produção, JUNTO com o deploy da função: com a função nova e o cron antigo,
+-- quem está a oeste de Brasília está antes das 9h30 locais às 12:30 UTC e não
+-- recebe.
+--
+-- Para voltar ao horário único: rodar de novo o bloco da migration 087.
+-- ============================================================================
+
+comment on column public.users.weekly_summary_sent_at is
+  'Último resumo semanal. Desde a #629 é também a trava de um resumo por semana, gravada antes do envio (a função roda de meia em meia hora).';
+
+-- ── APLICAR À MÃO EM PRODUÇÃO, junto com o deploy do notify-weekly-summary ──
+--
+-- do $$
+-- begin
+--   if exists (select 1 from cron.job where jobname = 'notify-weekly-summary') then
+--     perform cron.unschedule('notify-weekly-summary');
+--   end if;
+-- end $$;
+--
+-- select cron.schedule('notify-weekly-summary', '0,30 * * * 0,1,2', $job$
+--   select net.http_post(
+--     url := (select decrypted_secret from vault.decrypted_secrets where name = 'notify_weekly_summary_url'),
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_weekly_summary_cron_secret')
+--     ),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 30000
+--   );
+-- $job$);

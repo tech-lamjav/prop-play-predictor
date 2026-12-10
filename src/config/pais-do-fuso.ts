@@ -159,7 +159,7 @@ const POR_PREFIXO: Array<[string, string]> = [
 ];
 
 /** O fuso que o navegador diz, ou vazio onde a API não existir. */
-function fusoDoNavegador(): string {
+export function fusoDoNavegador(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
   } catch {

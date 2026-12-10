@@ -1,0 +1,47 @@
+-- ============================================================================
+-- 180 — o diário de oportunidades às 10h do relógio de cada pessoa
+-- ============================================================================
+-- Spec na issue #620, ticket #628.
+--
+-- O `notify-opportunities` rodava uma vez por dia, às 13:00 UTC (10h de
+-- Brasília; migration 081). Agora ele roda DE HORA EM HORA e cada pessoa
+-- recebe quando o relógio DELA passa das 10h (planejador em
+-- supabase/functions/shared/planejador-local.ts), no máximo uma vez por dia
+-- local. A trava usa `opportunity_dispatch_state.last_sent_at`, que já existia.
+--
+-- ⚠️ O AGENDAMENTO NÃO É APLICADO POR ESTA MIGRATION. É a regra da casa para
+-- agendamento que liga envio: o bloco abaixo está COMENTADO e é rodado à mão
+-- em produção, junto com o deploy da função.
+--
+-- ⚠️ E PRECISA SER RODADO JUNTO COM O DEPLOY. Com a função nova e o cron antigo
+-- (uma vez, às 13:00 UTC), quem está em Brasília recebe como sempre, mas quem
+-- está num fuso a oeste (Manaus, Rio Branco, Bogotá) está antes das 10h locais
+-- nessa hora e não recebe. O efeito some quando o cron passa a ser de hora em
+-- hora.
+--
+-- Para voltar ao horário único: rodar de novo o bloco da migration 081.
+-- ============================================================================
+
+comment on column public.opportunity_dispatch_state.last_sent_at is
+  'Último envio do diário. Desde a #628 é também a trava de um envio por dia LOCAL da pessoa (o diário roda de hora em hora).';
+
+-- ── APLICAR À MÃO EM PRODUÇÃO, junto com o deploy do notify-opportunities ──
+--
+-- do $$
+-- begin
+--   if exists (select 1 from cron.job where jobname = 'notify-opportunities') then
+--     perform cron.unschedule('notify-opportunities');
+--   end if;
+-- end $$;
+--
+-- select cron.schedule('notify-opportunities', '0 * * * *', $job$
+--   select net.http_post(
+--     url := (select decrypted_secret from vault.decrypted_secrets where name = 'notify_opportunities_url'),
+--     headers := jsonb_build_object(
+--       'Content-Type', 'application/json',
+--       'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'notify_opportunities_cron_secret')
+--     ),
+--     body := '{}'::jsonb,
+--     timeout_milliseconds := 60000
+--   );
+-- $job$);

@@ -28,10 +28,20 @@ import {
   sendWelcomeMessageTelegram,
 } from "./telegram-api.ts";
 import { pickReceiptHtml, type PickSource, registerPickBet } from "./picks.ts";
+import { numeroDeExemplo, tetoDoValor } from "./recibo.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
 import { handleCallbackQuery } from "./callbacks.ts";
 import { processImage, processMessage, transcribeAudio } from "./extraction.ts";
 import { findUserByPhone, findUserByTelegram } from "./users.ts";
+import {
+  carregarContexto,
+  ehFuso,
+  ehIdioma,
+  idiomaDaMarca,
+  resolverContexto,
+} from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+import { ehComandoIdioma, tecladoDeIdioma } from "./idioma.ts";
 
 // Simple in-memory guard to avoid reprocessing the same update_id on retries
 const processedUpdateIds = new Set<number>();
@@ -163,12 +173,17 @@ serve(async (req) => {
       document_mime: updateMessage?.document?.mime_type,
     });
 
+    // O idioma de quem ainda não tem conta vinculada: o do aparelho. Com conta,
+    // quem decide é o contexto da pessoa (shared/contexto-da-pessoa.ts).
+    const idiomaSemConta = resolverContexto(null, fromUser?.language_code)
+      .idioma;
+
     // Handle /start force_contact (explicit resync flow from Settings)
     if (text.startsWith("/start")) {
       const parts = text.split(/\s+/);
       const param = parts[1];
       if (param === "force_contact") {
-        await sendContactRequest(chatId);
+        await sendContactRequest(chatId, idiomaSemConta);
         const telegramUserId = fromUser?.id ? String(fromUser.id) : undefined;
         await trackEvent(
           "telegram_start_force_contact",
@@ -197,18 +212,22 @@ serve(async (req) => {
         const token = param.slice("link_".length);
         const { data: tok } = await supabase
           .from("telegram_link_tokens")
-          .select("token, user_id, expires_at, used_at")
+          .select("token, user_id, expires_at, used_at, idioma, fuso")
           .eq("token", token)
           .maybeSingle();
+
+        // O idioma da tela de onde a pessoa veio, quando o token o trouxe. É o
+        // melhor sinal que existe antes de a conta estar ligada ao chat.
+        const idiomaDoLink = idiomaDaMarca(tok?.idioma) ?? idiomaSemConta;
 
         if (
           !tok || tok.used_at || new Date(tok.expires_at).getTime() < Date.now()
         ) {
           await sendTelegramMessage(
             chatId,
-            "Esse link de conexão expirou. Volte ao site e clique em *Conectar meu Telegram* de novo — ou vincule pelo número abaixo.",
+            mensagens(idiomaDoLink).vinculo.linkExpirado,
           );
-          await sendContactRequest(chatId);
+          await sendContactRequest(chatId, idiomaDoLink);
           return new Response(
             JSON.stringify({
               success: true,
@@ -218,6 +237,15 @@ serve(async (req) => {
           );
         }
 
+        // Idioma e fuso do token entram SÓ onde a conta ainda não tem: quem já
+        // escolheu o idioma não pode tê-lo trocado por reconectar de um
+        // navegador em outra língua.
+        const { data: atual } = await supabase
+          .from("users")
+          .select("idioma, fuso")
+          .eq("id", tok.user_id)
+          .maybeSingle();
+
         const { error: linkErr } = await supabase
           .from("users")
           .update({
@@ -225,6 +253,10 @@ serve(async (req) => {
             telegram_user_id: fromUser?.id ? String(fromUser.id) : null,
             telegram_synced_at: new Date().toISOString(),
             telegram_sync_source: "deep_link",
+            ...(!atual?.idioma && ehIdioma(tok.idioma)
+              ? { idioma: tok.idioma }
+              : {}),
+            ...(!atual?.fuso && ehFuso(tok.fuso) ? { fuso: tok.fuso } : {}),
           })
           .eq("id", tok.user_id);
 
@@ -235,7 +267,7 @@ serve(async (req) => {
           });
           await sendTelegramMessage(
             chatId,
-            "Não consegui vincular sua conta agora — volte ao site e tente de novo.",
+            mensagens(idiomaDoLink).vinculo.falhaAoVincular,
           );
           return new Response(
             JSON.stringify({ success: true, error: "Deep link update failed" }),
@@ -259,9 +291,11 @@ serve(async (req) => {
         // tudo certo.
         await limparBloqueio(supabase, tok.user_id).catch(() => {});
 
+        const contexto = await carregarContexto(supabase, tok.user_id);
         await sendWelcomeMessageTelegram(
           chatId,
           fromUser?.first_name || undefined,
+          contexto,
         );
         await trackEvent(
           "telegram_sync_success",
@@ -270,6 +304,8 @@ serve(async (req) => {
             chat_id: String(chatId),
             channel: "telegram",
             sync_source: "deep_link",
+            idioma: contexto.idioma,
+            fuso: contexto.fuso,
           },
           tok.user_id,
           traceId,
@@ -292,7 +328,7 @@ serve(async (req) => {
         console.log("contact_received_no_phone", { chat_id: chatId });
         await sendTelegramMessage(
           chatId,
-          "Não consegui identificar seu número de telefone. Tente novamente.",
+          mensagens(idiomaSemConta).vinculo.contatoSemNumero,
         );
         return new Response(
           JSON.stringify({ success: true, error: "Contact without phone" }),
@@ -336,9 +372,11 @@ serve(async (req) => {
             whatsapp_number: userMatch.whatsapp_number || undefined,
           }).catch(() => {});
 
+          const contexto = await carregarContexto(supabase, userMatch.id);
           await sendWelcomeMessageTelegram(
             chatId,
             fromUser?.first_name || userMatch.name || undefined,
+            contexto,
           );
           await trackEvent(
             "telegram_sync_success",
@@ -348,6 +386,8 @@ serve(async (req) => {
               phone: contactPhone,
               channel: "telegram",
               sync_source: "contact_share",
+              idioma: contexto.idioma,
+              fuso: contexto.fuso,
             },
             userMatch.id,
             traceId,
@@ -362,7 +402,7 @@ serve(async (req) => {
 
       await sendTelegramMessage(
         chatId,
-        "Não encontrei sua conta com esse número. Responda com o contato novamente ou fale com o suporte.",
+        mensagens(idiomaSemConta).vinculo.contaNaoEncontrada,
       );
       // Return 200 to avoid Telegram retrying the same contact message indefinitely
       return new Response(
@@ -395,7 +435,7 @@ serve(async (req) => {
         traceId,
       ).catch(() => {});
 
-      await sendContactRequest(chatId);
+      await sendContactRequest(chatId, idiomaSemConta);
       // Return 200 to avoid Telegram retry loops that would resend the same message
       return new Response(
         JSON.stringify({ success: true, message: "Contact requested" }),
@@ -440,6 +480,31 @@ serve(async (req) => {
       traceId,
     ).catch(() => {});
 
+    // Idioma, fuso e moeda desta pessoa (#620): carregado uma vez, e tudo o que
+    // o Betinho responder daqui para baixo usa este contexto.
+    const contexto = await carregarContexto(supabase, user.id);
+    const conversa = mensagens(contexto.idioma).conversa;
+
+    // /idioma — a pessoa escolhe a língua do Betinho (#623). A pergunta sai no
+    // idioma de agora; a confirmação, no novo (callbacks.ts).
+    if (ehComandoIdioma(text)) {
+      await sendTelegramMessage(
+        chatId,
+        mensagens(contexto.idioma).idioma.pergunta,
+        { parse_mode: "HTML", reply_markup: { inline_keyboard: tecladoDeIdioma() } },
+      );
+      await trackEvent(
+        "idioma_perguntado",
+        { channel: "telegram", idioma: contexto.idioma },
+        user.id,
+        traceId,
+      ).catch(() => {});
+      return new Response(
+        JSON.stringify({ success: true, message: "Language asked" }),
+        { headers: { "Content-Type": "application/json" }, status: 200 },
+      );
+    }
+
     // Preferência dos lembretes de liquidação (par do botão 🔕 do notify-settlement)
     const command = text.trim().toLowerCase();
     if (command === "/silenciar" || command === "/lembretes") {
@@ -448,9 +513,7 @@ serve(async (req) => {
         .eq("id", user.id);
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "🔕 Beleza — parei com os lembretes de liquidação. Pra voltar, é só mandar /lembretes."
-          : "🔔 Lembretes reativados! Quando um jogo seu terminar, eu te chamo aqui pra fechar a aposta.",
+        mute ? conversa.lembretesSilenciados : conversa.lembretesReativados,
       );
       await trackEvent(
         mute ? "settlement_reminders_muted" : "settlement_reminders_unmuted",
@@ -481,9 +544,7 @@ serve(async (req) => {
       );
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "Beleza — parei com as mensagens sobre planos. Os lembretes das suas apostas continuam normais. Pra voltar, é só mandar /ofertas de novo."
-          : "Pronto, voltei a te avisar quando houver novidade de plano. Pra parar de novo, manda /ofertas.",
+        mute ? conversa.ofertasSilenciadas : conversa.ofertasReativadas,
       );
       await trackEvent(
         mute ? "futebol_ofertas_muted" : "futebol_ofertas_unmuted",
@@ -509,9 +570,7 @@ serve(async (req) => {
       );
       await sendTelegramMessage(
         chatId,
-        mute
-          ? "Ok — parei com o resumo semanal. Pra voltar, é só mandar /resumo de novo."
-          : "📊 Resumo semanal reativado! Toda segunda de manhã eu te mando como fecharam seus últimos 7 dias.",
+        mute ? conversa.resumoSilenciado : conversa.resumoReativado,
       );
       await trackEvent(
         mute ? "weekly_summary_muted" : "weekly_summary_unmuted",
@@ -542,14 +601,14 @@ serve(async (req) => {
         publicationEnabled: pref?.futebol_publication_alerts_enabled ?? true,
         publicationAvailable: accessActive,
       };
-      await sendTelegramMessage(chatId, prefsText(p), {
+      await sendTelegramMessage(chatId, prefsText(p, contexto.idioma), {
         parse_mode: "HTML",
         disable_web_page_preview: true,
-        reply_markup: { inline_keyboard: prefsKeyboard(p) },
+        reply_markup: { inline_keyboard: prefsKeyboard(p, contexto.idioma) },
       });
       await trackEvent(
         "message_prefs_viewed",
-        { channel: "telegram" },
+        { channel: "telegram", idioma: contexto.idioma },
         user.id,
         traceId,
       ).catch(() => {});
@@ -580,11 +639,13 @@ serve(async (req) => {
         const fresh =
           Date.now() - new Date(prompt.created_at).getTime() < 30 * 60_000;
         if (isReply || (bareNumber && fresh)) {
-          const stake = parseStake(text);
+          const stake = parseStake(text, tetoDoValor(contexto));
           if (stake == null) {
             await sendTelegramMessage(
               chatId,
-              "Não entendi o valor 🤔 Manda só o número, ex: 50",
+              mensagens(contexto.idioma).registro.valorNaoEntendido({
+                valor: numeroDeExemplo(contexto),
+              }),
             );
             return new Response(
               JSON.stringify({ success: true, message: "stake reply invalid" }),
@@ -611,17 +672,18 @@ serve(async (req) => {
               pick,
               stake,
               source,
+              contexto,
             );
             if (error || !bet) {
               await sendTelegramMessage(
                 chatId,
-                "Deu ruim ao registrar — tenta de novo.",
+                mensagens(contexto.idioma).registro.falhaAoRegistrar,
               );
             } else {
-              const streakLine = await receiptStreakLineFor(supabase, user.id); // item 18 (flag-gated)
+              const streakLine = await receiptStreakLineFor(supabase, user.id, contexto); // item 18 (flag-gated)
               await sendTelegramMessage(
                 chatId,
-                pickReceiptHtml(pick, stake, streakLine),
+                pickReceiptHtml(pick, stake, streakLine, contexto),
                 { parse_mode: "HTML", disable_web_page_preview: true },
               );
               await trackEvent(
@@ -755,7 +817,12 @@ serve(async (req) => {
     }
 
     if (messageType === "audio" && mediaUrl) {
-      const transcription = await transcribeAudio(mediaUrl, user.id, traceId);
+      const transcription = await transcribeAudio(
+        mediaUrl,
+        user.id,
+        traceId,
+        contexto.idioma,
+      );
       if (actualContent && actualContent.trim()) {
         actualContent =
           `Transcrição do áudio: ${transcription}\n\nTexto adicional: ${actualContent}`;
@@ -764,7 +831,12 @@ serve(async (req) => {
       }
       messageType = "text";
     } else if (messageType === "image" && mediaUrl) {
-      const imageAnalysis = await processImage(mediaUrl, user.id, traceId);
+      const imageAnalysis = await processImage(
+        mediaUrl,
+        user.id,
+        traceId,
+        contexto.idioma,
+      );
       if (actualContent && actualContent.trim()) {
         actualContent =
           `Análise da imagem: ${imageAnalysis}\n\nTexto adicional do usuário: ${actualContent}`;
@@ -799,6 +871,7 @@ serve(async (req) => {
       user.id,
       traceId,
       chatId,
+      contexto,
     );
 
     return new Response(

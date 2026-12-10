@@ -10,7 +10,6 @@ import {
   answerCallbackQuery,
   editSettledMessage,
   escHtml,
-  formatBRL,
   settledHtml,
   telegramCall,
 } from "./telegram-api.ts";
@@ -25,6 +24,14 @@ import { findUserByTelegram } from "./users.ts";
 import { prefsKeyboard, prefsText } from "./prefs.ts";
 import { trackEvent } from "../shared/posthog.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
+import { carregarContexto, resolverContexto } from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+import { dinheiro } from "../shared/formato-da-pessoa.ts";
+import { noIdioma } from "../shared/link-no-idioma.ts";
+import { descricaoDoPick } from "../shared/rotulo-do-palpite.ts";
+import { baseDaAposta } from "./recibo.ts";
+import { tecladoSoDeLiquidar } from "./keyboards.ts";
+import { idiomaDoBotao } from "./idioma.ts";
 
 async function handleCallbackQuery(
   supabase: any,
@@ -53,12 +60,19 @@ async function handleCallbackQuery(
     traceId,
   );
   if (!user) {
+    // Sem conta, o idioma é o do aparelho (ver contexto-da-pessoa.ts).
+    const idiomaSemConta = resolverContexto(null, cq.from?.language_code).idioma;
     await answerCallbackQuery(
       cq.id,
-      "Não achei sua conta. Manda /start pra sincronizar.",
+      mensagens(idiomaSemConta).conversa.contaNaoAchadaNoBotao,
     );
     return ok("callback user not found");
   }
+
+  // Idioma, fuso e moeda de quem tocou (#620), carregado uma vez por toque.
+  const contexto = await carregarContexto(supabase, user.id);
+  const registro = mensagens(contexto.idioma).registro;
+  const liquidacao = mensagens(contexto.idioma).liquidacao;
 
   // A porta de volta mais usada de quem tinha bloqueado o bot (#466). Neste bot
   // quase toda interação é BOTÃO — Green, Red, Corrigir, Silenciar, registrar —
@@ -70,6 +84,33 @@ async function handleCallbackQuery(
   // tendo feito tudo certo.
   await limparBloqueio(supabase, user.id).catch(() => {});
 
+  // idioma:<pt|es> — o teclado do /idioma (#623). Grava na mesma coluna que o
+  // seletor do site, e responde JÁ no idioma novo: é a resposta que prova que a
+  // troca pegou.
+  const idiomaEscolhido = idiomaDoBotao(data);
+  if (idiomaEscolhido) {
+    const antes = contexto;
+    await supabase.from("users").update({ idioma: idiomaEscolhido }).eq(
+      "id",
+      user.id,
+    );
+    const msg = mensagens(idiomaEscolhido).idioma;
+    await answerCallbackQuery(cq.id, msg.alertaTrocado);
+    await telegramCall("editMessageText", {
+      chat_id: chatId,
+      message_id: messageId,
+      text: antes.idioma === idiomaEscolhido ? msg.jaEra : msg.confirmado,
+      parse_mode: "HTML",
+    });
+    await trackEvent(
+      "idioma_trocado",
+      { via: "bot", channel: "telegram", de: antes.idioma, para: idiomaEscolhido },
+      user.id,
+      traceId,
+    ).catch(() => {});
+    return ok("language changed");
+  }
+
   // 🔕 mute:<bet_id> — para os lembretes; mantém os botões de liquidar desta aposta
   if (data.startsWith("mute:")) {
     const betId = data.slice("mute:".length);
@@ -78,23 +119,12 @@ async function handleCallbackQuery(
     await telegramCall("editMessageReplyMarkup", {
       chat_id: chatId,
       message_id: messageId,
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "✅ Green", callback_data: `settle:${betId}:won` },
-            { text: "❌ Red", callback_data: `settle:${betId}:lost` },
-          ],
-          [{ text: "Outras opções ↗", url: BETS_DASHBOARD_URL }],
-        ],
-      },
+      reply_markup: tecladoSoDeLiquidar(betId, contexto.idioma),
     });
-    await answerCallbackQuery(
-      cq.id,
-      "🔕 Ok, sem mais lembretes. Reative mandando /lembretes.",
-    );
+    await answerCallbackQuery(cq.id, liquidacao.semMaisLembretes);
     await trackEvent(
       "settlement_reminders_muted",
-      { via: "button", channel: "telegram" },
+      { via: "button", channel: "telegram", idioma: contexto.idioma },
       user.id,
       traceId,
     ).catch(() => {});
@@ -114,18 +144,15 @@ async function handleCallbackQuery(
       message_id: messageId,
       reply_markup: {
         inline_keyboard: [[{
-          text: "Ver minha banca",
-          url: BETS_DASHBOARD_URL,
+          text: mensagens(contexto.idioma).resumo.botaoVerBanca,
+          url: noIdioma(BETS_DASHBOARD_URL, contexto.idioma),
         }]],
       },
     });
-    await answerCallbackQuery(
-      cq.id,
-      "Ok, sem mais resumos semanais. Pra voltar: /resumo",
-    );
+    await answerCallbackQuery(cq.id, mensagens(contexto.idioma).resumo.silenciado);
     await trackEvent(
       "weekly_summary_muted",
-      { via: "button", channel: "telegram" },
+      { via: "button", channel: "telegram", idioma: contexto.idioma },
       user.id,
       traceId,
     ).catch(() => {});
@@ -145,6 +172,7 @@ async function handleCallbackQuery(
       publicationEnabled: cur?.futebol_publication_alerts_enabled ?? true,
       publicationAvailable,
     };
+    const avisos = mensagens(contexto.idioma).preferencias.avisos;
     let toast: string;
     if (data === "prefliq") {
       p.settlementMuted = !p.settlementMuted;
@@ -152,8 +180,8 @@ async function handleCallbackQuery(
         settlement_reminders_muted: p.settlementMuted,
       }).eq("id", user.id);
       toast = p.settlementMuted
-        ? "🔕 Liquidação silenciada."
-        : "🔔 Liquidação reativada.";
+        ? avisos.liquidacaoSilenciada
+        : avisos.liquidacaoReativada;
       await trackEvent(
         p.settlementMuted
           ? "settlement_reminders_muted"
@@ -167,9 +195,7 @@ async function handleCallbackQuery(
       await supabase.from("users").update({
         weekly_summary_muted: p.weeklyMuted,
       }).eq("id", user.id);
-      toast = p.weeklyMuted
-        ? "Resumo semanal silenciado."
-        : "📊 Resumo semanal reativado.";
+      toast = p.weeklyMuted ? avisos.resumoSilenciado : avisos.resumoReativado;
       await trackEvent(
         p.weeklyMuted ? "weekly_summary_muted" : "weekly_summary_unmuted",
         { via: "prefs", channel: "telegram" },
@@ -182,8 +208,8 @@ async function handleCallbackQuery(
         futebol_publication_alerts_enabled: p.publicationEnabled,
       }).eq("id", user.id);
       toast = p.publicationEnabled
-        ? "⚽ Alertas de oportunidades retomados."
-        : "🔕 Alertas de oportunidades pausados.";
+        ? avisos.alertasRetomados
+        : avisos.alertasPausados;
       await trackEvent(
         p.publicationEnabled
           ? "futebol_publication_alerts_resumed"
@@ -196,10 +222,10 @@ async function handleCallbackQuery(
     await telegramCall("editMessageText", {
       chat_id: chatId,
       message_id: messageId,
-      text: prefsText(p),
+      text: prefsText(p, contexto.idioma),
       parse_mode: "HTML",
       disable_web_page_preview: true,
-      reply_markup: { inline_keyboard: prefsKeyboard(p) },
+      reply_markup: { inline_keyboard: prefsKeyboard(p, contexto.idioma) },
     });
     await answerCallbackQuery(cq.id, toast);
     return ok("prefs toggled");
@@ -217,12 +243,12 @@ async function handleCallbackQuery(
         : "regbet:".length,
     );
     const { data: pick } = await supabase
-      .from("daily_opportunity_picks").select("id, bet_description, odds").eq(
+      .from("daily_opportunity_picks").select("id, bet_description, match_description, odds, market, outcome, line_value").eq(
         "id",
         pickId,
       ).maybeSingle();
     if (!pick) {
-      await answerCallbackQuery(cq.id, "Essa oportunidade expirou 🕑");
+      await answerCallbackQuery(cq.id, registro.oportunidadeExpirada);
       return ok("regbet: pick not found");
     }
     const unit = await effectiveUnit(supabase, user.id);
@@ -230,28 +256,31 @@ async function handleCallbackQuery(
       // COM unidade: atalhos de valor + "Outro valor" (que aí faz sentido)
       await telegramCall("sendMessage", {
         chat_id: chatId,
-        text: `📋 Registrar <b>${escHtml(pick.bet_description)}</b> (odd ${
-          Number(pick.odds)
-        })\nQuanto você vai colocar?`,
+        text: registro.quantoVaiColocar({
+          aposta: escHtml(descricaoDoPick(pick, contexto.idioma)),
+          odd: Number(pick.odds),
+        }),
         parse_mode: "HTML",
         reply_markup: {
           inline_keyboard: [
             [
               {
-                text: `1 unidade · ${formatBRL(unit)}`,
+                text: registro.botaoUmaUnidade({ valor: dinheiro(unit, contexto) }),
                 callback_data: `${
                   source === "published_opportunities" ? "stkpub" : "stk"
                 }:${pickId}:u1`,
               },
               {
-                text: `½ unidade · ${formatBRL(unit / 2)}`,
+                text: registro.botaoMeiaUnidade({
+                  valor: dinheiro(Math.round((unit / 2) * 100) / 100, contexto),
+                }),
                 callback_data: `${
                   source === "published_opportunities" ? "stkpub" : "stk"
                 }:${pickId}:uh`,
               },
             ],
             [{
-              text: "Outro valor",
+              text: registro.botaoOutroValor,
               callback_data: `${
                 source === "published_opportunities" ? "stkpub" : "stk"
               }:${pickId}:ot`,
@@ -266,10 +295,12 @@ async function handleCallbackQuery(
         chatId,
         user.id,
         pickId,
-        `📋 Registrar <b>${escHtml(pick.bet_description)}</b> (odd ${
-          Number(pick.odds)
-        })\nQuanto você colocou? Responde com o valor aqui 👇`,
+        registro.quantoColocou({
+          aposta: escHtml(descricaoDoPick(pick, contexto.idioma)),
+          odd: Number(pick.odds),
+        }),
         source,
+        contexto,
       );
     }
     await answerCallbackQuery(cq.id);
@@ -286,7 +317,7 @@ async function handleCallbackQuery(
       .from("daily_opportunity_picks").select("*").eq("id", pickId)
       .maybeSingle();
     if (!pick) {
-      await answerCallbackQuery(cq.id, "Essa oportunidade expirou 🕑");
+      await answerCallbackQuery(cq.id, registro.oportunidadeExpirada);
       return ok("stk: pick not found");
     }
 
@@ -298,8 +329,9 @@ async function handleCallbackQuery(
         chatId,
         user.id,
         pickId,
-        `Qual valor? Responde com o número aqui 👇`,
+        registro.qualValor,
         source,
+        contexto,
       );
       await answerCallbackQuery(cq.id);
       return ok("stk: force reply");
@@ -309,7 +341,7 @@ async function handleCallbackQuery(
     if (!unit) {
       await answerCallbackQuery(
         cq.id,
-        "Configure sua unidade no site ou toque em Outro valor.",
+        registro.semUnidade,
       );
       return ok("stk: no unit");
     }
@@ -320,21 +352,22 @@ async function handleCallbackQuery(
       pick,
       stake,
       source,
+      contexto,
     );
     if (error || !bet) {
       await answerCallbackQuery(
         cq.id,
-        "Deu ruim ao registrar — tenta de novo.",
+        registro.falhaAoRegistrar,
       );
       return ok("stk: insert failed");
     }
-    const streakLine = await receiptStreakLineFor(supabase, user.id); // item 18 (flag-gated)
+    const streakLine = await receiptStreakLineFor(supabase, user.id, contexto); // item 18 (flag-gated)
     await editSettledMessage(
       chatId,
       messageId,
-      pickReceiptHtml(pick, stake, streakLine),
+      pickReceiptHtml(pick, stake, streakLine, contexto),
     );
-    await answerCallbackQuery(cq.id, "✅ Registrado!");
+    await answerCallbackQuery(cq.id, registro.registrado);
     await trackEvent(
       source === "published_opportunities"
         ? "published_opportunity_bet_registered"
@@ -378,14 +411,14 @@ async function handleCallbackQuery(
       .maybeSingle();
 
     if (!bet || bet.user_id !== user.id) {
-      await answerCallbackQuery(cq.id, "Não achei essa aposta na sua conta.");
+      await answerCallbackQuery(cq.id, liquidacao.naoAcheiAposta);
       return ok("fix: bet not found or not owner");
     }
     const REVERTIBLE = ["won", "lost", "void", "half_won", "half_lost"]; // nunca cashout
     if (!REVERTIBLE.includes(bet.status)) {
       await answerCallbackQuery(
         cq.id,
-        "Essa aposta não está mais liquidada 👍",
+        liquidacao.naoEstaMaisLiquidada,
       );
       return ok("fix: invalid status");
     }
@@ -410,34 +443,28 @@ async function handleCallbackQuery(
       .in("status", ["won", "lost", "void", "half_won", "half_lost"]); // nunca reverte cashout
 
     if (fixErr) {
-      await answerCallbackQuery(cq.id, "Deu ruim ao desfazer — tenta de novo.");
+      await answerCallbackQuery(cq.id, liquidacao.falhaAoDesfazer);
       return ok("fix: update failed");
     }
 
     await telegramCall("editMessageText", {
       chat_id: chatId,
       message_id: messageId,
-      text: `↩️ Desfeito — voltou pra pendente.\n\n<b>${
-        escHtml(bet.bet_description)
-      }</b>${
-        bet.match_description ? `\n${escHtml(bet.match_description)}` : ""
-      }\n\nComo foi essa?`,
+      text: liquidacao.desfeita({ base: baseDaAposta(bet) }),
       parse_mode: "HTML",
       disable_web_page_preview: true,
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "✅ Green", callback_data: `settle:${betId}:won` },
-            { text: "❌ Red", callback_data: `settle:${betId}:lost` },
-          ],
-          [{ text: "Outras opções ↗", url: BETS_DASHBOARD_URL }],
-        ],
-      },
+      reply_markup: tecladoSoDeLiquidar(betId, contexto.idioma),
     });
-    await answerCallbackQuery(cq.id, "↩️ Desfeito.");
+    await answerCallbackQuery(cq.id, liquidacao.alertaDesfeito);
     await trackEvent(
       "auto_settle_corrected",
-      { bet_id: betId, previous_status: bet.status, channel: "telegram" },
+      {
+        bet_id: betId,
+        previous_status: bet.status,
+        channel: "telegram",
+        idioma: contexto.idioma,
+        fuso: contexto.fuso,
+      },
       user.id,
       traceId,
     ).catch(() => {});
@@ -448,7 +475,7 @@ async function handleCallbackQuery(
   if (data.startsWith("settle:")) {
     const [, betId, outcome] = data.split(":");
     if (!betId || (outcome !== "won" && outcome !== "lost")) {
-      await answerCallbackQuery(cq.id, "Não entendi esse toque 🤔");
+      await answerCallbackQuery(cq.id, liquidacao.toqueNaoEntendido);
       return ok("bad callback data");
     }
 
@@ -462,13 +489,13 @@ async function handleCallbackQuery(
 
     // dono confere? (callback vem do Telegram; a aposta TEM que ser deste usuário)
     if (!bet || bet.user_id !== user.id) {
-      await answerCallbackQuery(cq.id, "Não achei essa aposta na sua conta.");
+      await answerCallbackQuery(cq.id, liquidacao.naoAcheiAposta);
       return ok("bet not found or not owner");
     }
 
     if (bet.status !== "pending") {
-      await answerCallbackQuery(cq.id, "Essa já estava registrada 👍");
-      await editSettledMessage(chatId, messageId, settledHtml(bet, bet.status))
+      await answerCallbackQuery(cq.id, liquidacao.jaEstavaRegistrada);
+      await editSettledMessage(chatId, messageId, settledHtml(bet, bet.status, contexto))
         .catch(() => {});
       return ok("already settled");
     }
@@ -484,20 +511,20 @@ async function handleCallbackQuery(
     if (updErr || !updated) {
       await answerCallbackQuery(
         cq.id,
-        "Deu ruim ao registrar — tenta de novo.",
+        liquidacao.falhaAoRegistrar,
       );
       return ok("settle update failed");
     }
 
-    await editSettledMessage(chatId, messageId, settledHtml(updated, outcome))
+    await editSettledMessage(chatId, messageId, settledHtml(updated, outcome, contexto))
       .catch(() => {});
     await answerCallbackQuery(
       cq.id,
-      outcome === "won" ? "✅ Green registrado!" : "❌ Red registrado.",
+      outcome === "won" ? liquidacao.alertaGanha : liquidacao.alertaPerdida,
     );
     await trackEvent(
       "settlement_settled_via_bot",
-      { bet_id: betId, outcome, channel: "telegram" },
+      { bet_id: betId, outcome, channel: "telegram", idioma: contexto.idioma, fuso: contexto.fuso },
       user.id,
       traceId,
     ).catch(() => {});

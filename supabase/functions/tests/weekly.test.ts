@@ -3,6 +3,9 @@
 import { assert, assertEquals } from "./_assert.ts";
 import { buildMessage, pickTier, type WeeklyCandidate } from "../notify-weekly-summary/tiers.ts";
 
+// O Intl põe espaço inseparável entre o símbolo e o número.
+const plano = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
+
 function cand(over: Partial<WeeklyCandidate>): WeeklyCandidate {
   return {
     user_id: "u1", chat_id: "c1", user_name: "Teste",
@@ -23,7 +26,7 @@ Deno.test("sem unidade: ROI -12% → negative", () => assertEquals(pickTier(-120
 // ── copy: conteúdo-chave por faixa ──
 Deno.test("positiva com unidade: mostra u, R$, ROI e melhor mercado", () => {
   const c = cand({ n_settled: 11, total_stake: 1500, total_profit: 210, unit_value_rs: 50, best_market: "Over/Under gols" });
-  const t = buildMessage(c, "positive", 0.14);
+  const t = plano(buildMessage(c, "positive", 0.14));
   assert(t.includes("+4,2u"), "unidades");
   assert(t.includes("+R$ 210,00"), "reais");
   assert(t.includes("ROI <b>+14%"), "roi");
@@ -33,32 +36,32 @@ Deno.test("positiva com unidade: mostra u, R$, ROI e melhor mercado", () => {
 });
 Deno.test("neutra: narrativa de ajuste fino", () => {
   const c = cand({ n_settled: 8, total_stake: 1200, total_profit: 15, unit_value_rs: 50, best_market: "Money Line" });
-  const t = buildMessage(c, "neutral", 0.0125);
+  const t = plano(buildMessage(c, "neutral", 0.0125));
   assert(t.includes("Variação controlada"), "narrativa neutra");
   assert(t.includes("+0,3u"), "unidades");
 });
 Deno.test("negativa: protetiva, SEM melhor mercado, sem correr atrás", () => {
   const c = cand({ n_settled: 9, total_stake: 1290, total_profit: -155, unit_value_rs: 50, best_market: "Handicap" });
-  const t = buildMessage(c, "negative", -0.12);
+  const t = plano(buildMessage(c, "negative", -0.12));
   assert(t.includes("−3,1u"), "sinal de menos tipográfico");
   assert(!t.includes("melhor mercado"), "negativa não cutuca métrica");
   assert(t.includes("Sem correr atrás do prejuízo"), "anti-tilt");
 });
 Deno.test("sem unidade: cai pra R$ puro (sem 'u')", () => {
   const c = cand({ n_settled: 6, total_stake: 600, total_profit: 90, best_market: "Ambas marcam" });
-  const t = buildMessage(c, "positive", 0.15);
+  const t = plano(buildMessage(c, "positive", 0.15));
   assert(t.includes("Resultado: <b>+R$ 90,00</b>"), "R$ direto");
   assert(!/\d,\du/.test(t), "sem unidades");
 });
 // ── item 18: streak no resumo ──
 Deno.test("streak: aparece na positiva com >=5 dias", () => {
   const c = cand({ total_profit: 90, best_market: "Money Line" });
-  const t = buildMessage(c, "positive", 0.15, 7);
+  const t = plano(buildMessage(c, "positive", 0.15, 7));
   assert(t.includes("Sequência viva: <b>7 dias</b>"), "linha do streak");
 });
 Deno.test("streak: NUNCA na semana negativa (mesmo com streak alto)", () => {
   const c = cand({ total_profit: -100 });
-  const t = buildMessage(c, "negative", -0.2, 30);
+  const t = plano(buildMessage(c, "negative", -0.2, 30));
   assert(!t.includes("Sequência"), "negativa não cutuca");
 });
 Deno.test("streak: ausente sem dado (flag off) e abaixo do patamar", () => {
@@ -69,6 +72,36 @@ Deno.test("streak: ausente sem dado (flag off) e abaixo do patamar", () => {
 
 Deno.test("melhor mercado escapa HTML", () => {
   const c = cand({ total_profit: 90, best_market: "A <b> & C" });
-  const t = buildMessage(c, "positive", 0.15);
+  const t = plano(buildMessage(c, "positive", 0.15));
   assert(t.includes("A &lt;b&gt; &amp; C"), "esc aplicado");
+});
+
+// ── #629: o resumo em espanhol, na moeda da pessoa ──
+import type { ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
+const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
+
+Deno.test("resumo es positivo: peso, unidades com vírgula, mercado traduzido", () => {
+  const c = cand({ n_settled: 11, total_stake: 1_500_000, total_profit: 210_000, unit_value_rs: 50_000, best_market: "Ambas marcam" });
+  const t = plano(buildMessage(c, "positive", 0.14, 6, CO));
+  assert(t.startsWith("📊 <b>Tus últimos 7 días</b>"), t);
+  assert(t.includes("Resultado: <b>+4,2u</b> (+$ 210.000) · ROI <b>+14%</b>"), t);
+  assert(t.includes("11 apuestas cerradas · mejor mercado: <b>Ambos equipos marcan</b>"), t);
+  assert(t.includes("Racha activa: <b>6 días</b>"), "sequência na positiva");
+  assert(t.includes("qué sostuvo ese resultado"));
+  assert(!/acierto|R\$|banca\b/.test(t), "sem taxa de acerto, real ou banca");
+});
+
+Deno.test("resumo es negativo: sem mercado, sem sequência, sem perseguir pérdidas", () => {
+  const c = cand({ n_settled: 9, total_stake: 1_290_000, total_profit: -155_000, unit_value_rs: 50_000, best_market: "Handicap" });
+  const t = plano(buildMessage(c, "negative", -0.12, 9, CO));
+  assert(t.includes("−3,1u"), t);
+  assert(!t.includes("mejor mercado") && !t.includes("Racha"), "negativa não cutuca métrica");
+  assert(t.includes("Sin perseguir las pérdidas"));
+});
+
+Deno.test("resumo pt sem contexto: igual ao de sempre", () => {
+  const c = cand({ n_settled: 6, total_stake: 600, total_profit: 90, best_market: "Ambas marcam" });
+  const t = plano(buildMessage(c, "positive", 0.15));
+  assert(t.includes("📊 <b>Seus últimos 7 dias</b>"));
+  assert(t.includes("melhor mercado: <b>Ambas marcam</b>"));
 });
