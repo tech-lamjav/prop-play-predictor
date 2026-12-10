@@ -57,5 +57,5 @@ Deno.test("registro: um idioma falhando não impede o outro e aparece no resulta
   assertEquals(r[0].ok, false);
   assertEquals(r[0].descricao, "Unauthorized");
   assertEquals(r[1].status, 0);
-  assert(r[1].descricao?.includes("rede caiu"));
+  assert(r[1].descricao?.includes("rede caiu") === true);
 });
