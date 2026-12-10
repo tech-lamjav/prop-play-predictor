@@ -2,7 +2,7 @@
   "landing": {
     "nav": {
       "acessar": "Acceder",
-      "comecarGratis": "Empezar gratis"
+      "comecarGratis": "3 días gratis"
     },
     "hero": {
       "etiqueta": "Smart Betting · El ecosistema",
@@ -93,7 +93,7 @@
       },
       "gratis": {
         "pergunta": "¿Qué es gratis?",
-        "resposta": "Todos los productos tienen puerta de entrada gratis: en el análisis NBA, paneles de jugadores liberados sin iniciar sesión; en Betinho, 3 registros por día; en el Bolão, todo gratis hasta 20 personas. Los detalles están en la página de cada uno."
+        "resposta": "En Fútbol, 3 días gratis en el Plan Esencial: registras la tarjeta, usas todo y solo se te cobra al final de la prueba si no cancelas. Si cancelas antes, no pagas nada. En el análisis NBA, los paneles de jugadores están abiertos sin iniciar sesión; en Betinho, son 3 registros al día sin pagar."
       },
       "tudoJunto": {
         "pergunta": "¿Tengo que suscribirme a todo junto?",

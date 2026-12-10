@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import Stripe from "npm:stripe@14.21.0";
+import { assinaturaParaCancelar, parametrosDoPortal } from "../shared/parametros-do-portal.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -45,7 +46,7 @@ serve(async (req) => {
 
     const { data: userData } = await supabase
       .from('users')
-      .select('stripe_customer_id, email')
+      .select('stripe_customer_id, stripe_subscription_id, email')
       .eq('id', user.id)
       .single();
 
@@ -68,12 +69,22 @@ serve(async (req) => {
     }
 
     const SITE_URL = Deno.env.get('SITE_URL') || Deno.env.get('SUPABASE_URL') || 'http://localhost:8080';
-    const returnUrl = `${SITE_URL}/settings`;
 
-    const session = await stripe.billingPortal.sessions.create({
-      customer: customerId,
-      return_url: returnUrl,
-    });
+    // `modo: 'cancelamento'` cai direto na confirmação do cancelamento (#597).
+    const { modo } = await req.json().catch(() => ({}));
+    let cancelar: string | null = null;
+    if (modo === 'cancelamento') {
+      // Pergunta ao Stripe, e não ao banco: o banco depende de o webhook ter chegado.
+      const { data: assinaturas } = await stripe.subscriptions.list({
+        customer: customerId,
+        limit: 10,
+      });
+      cancelar = assinaturaParaCancelar(assinaturas, userData?.stripe_subscription_id);
+    }
+
+    const session = await stripe.billingPortal.sessions.create(
+      parametrosDoPortal({ customerId, siteUrl: SITE_URL, cancelar }),
+    );
 
     return new Response(
       JSON.stringify({ url: session.url }),

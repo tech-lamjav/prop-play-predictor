@@ -36,13 +36,16 @@ const RAIZ = resolve(__dirname, '../..');
  * parecer tela.
  */
 const TELAS = [
-  'src/components/lp/LpOferta.tsx',
   'src/components/futebol/FutebolGate.tsx',
   'src/pages/FutebolLP.tsx',
   'src/pages/FutebolAssinar.tsx',
   'src/pages/Planos.tsx',
   'src/pages/lp/LpVariant.tsx',
   'src/pages/lp/variants.ts',
+  // A landing de anúncio passou a falar pelo catálogo `lp` (#596), nas duas
+  // línguas: a promessa dela mora ali.
+  'src/i18n/locales/pt/lp.json',
+  'src/i18n/locales/es/lp.json',
   'src/seo/public-routes.json',
   // Os catálogos entram porque a copy do futebol MUDOU DE CASA (#537, #538): a
   // frase saiu do JSX e passou a viver aqui, um arquivo por idioma. Guarda que
@@ -92,9 +95,9 @@ describe('a promessa do teste grátis', () => {
     // cobrado, porque uma tradução que esquece a duração é a mesma tela
     // silenciosa em espanhol.
     const vendem: [string, RegExp][] = [
-      ['src/components/lp/LpOferta.tsx', /3\s+dias/i],
       ['src/pages/Planos.tsx', /3\s+dias/i],
-      ['src/pages/lp/variants.ts', /3\s+dias/i],
+      ['src/i18n/locales/pt/lp.json', /3\s+dias/i],
+      ['src/i18n/locales/es/lp.json', /3\s+días/i],
       ['src/seo/public-routes.json', /3\s+dias/i],
       ['src/seo/public-routes.json', /3\s+días/i],
       ['src/i18n/locales/pt/futebol.json', /3\s+dias/i],

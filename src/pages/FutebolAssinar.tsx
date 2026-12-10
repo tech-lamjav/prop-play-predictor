@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Loader2, Lock, MessageCircle } from 'lucide-react';
@@ -12,6 +12,19 @@ import { useFutebolAccess } from '@/hooks/use-futebol-data';
 import { stripeService } from '@/services/stripe.service';
 import { toast } from '@/hooks/use-toast';
 import { Seo } from '@/components/Seo';
+import { usePostHog } from '@posthog/react';
+import { createClient } from '@/integrations/supabase/client';
+import { garantirPaisDaConta } from '@/lib/pais-da-conta';
+import {
+  consumirOrigemDoCheckout,
+  destinoDepoisDoCheckout,
+  destinoDoCheckoutDaLp,
+  destinoDoCheckoutDoSite,
+  guardarOrigemDoCheckout,
+  lpDoEndereco,
+  origemDoSiteDoEndereco,
+  PAIS_DO_MERCADO,
+} from '@/lib/checkout-da-lp';
 
 // ============================================================
 // FutebolAssinar — checkout do módulo de Futebol.
@@ -43,6 +56,12 @@ export default function FutebolAssinar() {
   const { user, isLoading: authLoading } = useAuth();
   const emPeso = precoEmPeso('essencial', user?.user_metadata?.country);
   const { data: access, refetch: refetchAccess } = useFutebolAccess();
+  const posthog = usePostHog();
+  // Veio do CTA de uma LP de anúncio (#598): o checkout abre sozinho.
+  const lp = lpDoEndereco(searchParams.get('lp'));
+  // Ou do CTA de teste da "/" ou da /futebol/comecar (#601): mesmo caminho.
+  const site = lp ? null : origemDoSiteDoEndereco(searchParams.get('comecar'));
+  const checkoutDaLpIniciado = useRef(false);
 
   const [isLoading, setIsLoading] = useState(false);
   const [assinouAgora, setAssinouAgora] = useState(false);
@@ -54,31 +73,49 @@ export default function FutebolAssinar() {
   // Volta do Stripe: confirma o pagamento e libera. O webhook também grava, mas
   // ele pode chegar depois do redirect — por isso a verificação aqui, com
   // retry: quem acabou de pagar não pode ver "assine" na volta.
+  // A origem guardada antes do Stripe é lida uma vez só por visita. O efeito
+  // abaixo pode rodar de novo (o `t` muda quando as traduções chegam, por
+  // exemplo), e quem lesse depois acharia a gaveta vazia e mandaria às
+  // oportunidades, passando por cima do onboarding (E2E #602).
+  const origemDoCheckout = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
     if (!success || !sessionId || !user?.id) return;
 
     let cancelado = false;
+    let espera: ReturnType<typeof setTimeout> | undefined;
     toast({ title: t('assinar.toast.recebidoTitulo'), description: t('assinar.toast.recebidoTexto') });
 
     const verificar = async (tentativa: number) => {
       if (cancelado) return;
       try {
         const r = await stripeService.verifySession(sessionId);
+        // Uma rodada mais nova do efeito já assumiu: esta não decide nada.
+        if (cancelado) return;
         if (r.verified) {
           setAssinouAgora(true);
           await refetchAccess();
+          if (cancelado) return;
           toast({ title: t('assinar.toast.ativaTitulo'), description: t('assinar.toast.ativaTexto') });
-          setTimeout(() => navigate('/futebol/oportunidades'), 1200);
+          // Quem veio da LP ainda passa pelo onboarding antes do produto (#598).
+          if (origemDoCheckout.current === undefined) {
+            origemDoCheckout.current = consumirOrigemDoCheckout();
+          }
+          const destino = destinoDepoisDoCheckout(origemDoCheckout.current);
+          espera = setTimeout(() => navigate(destino), 1200);
           return;
         }
       } catch (err) {
         console.error('Erro ao verificar sessão:', err);
       }
-      if (!cancelado && tentativa < 5) setTimeout(() => verificar(tentativa + 1), 2000);
+      if (!cancelado && tentativa < 5) espera = setTimeout(() => verificar(tentativa + 1), 2000);
     };
 
     verificar(0);
-    return () => { cancelado = true; };
+    return () => {
+      cancelado = true;
+      clearTimeout(espera);
+    };
   }, [success, sessionId, user?.id, navigate, refetchAccess, t]);
 
   useEffect(() => {
@@ -102,7 +139,13 @@ export default function FutebolAssinar() {
 
     if (!user) {
       // Volta pra cá depois do login, em vez de largar o usuário no /inicio.
-      navigate('/auth', { state: { from: { pathname: '/futebol/assinar' } } });
+      navigate('/auth', {
+        state: lp
+          ? { from: destinoDoCheckoutDaLp(lp.slug), pais: PAIS_DO_MERCADO[lp.mercado] }
+          : site
+            ? { from: destinoDoCheckoutDoSite(site) }
+            : { from: { pathname: '/futebol/assinar' } },
+      });
       return;
     }
 
@@ -119,6 +162,24 @@ export default function FutebolAssinar() {
 
     setIsLoading(true);
     try {
+      if (lp) {
+        // A moeda sai do país da conta. O mercado só preenche quem ainda não
+        // tem país; quem declarou um fica com ele (#591).
+        await garantirPaisDaConta(createClient(), PAIS_DO_MERCADO[lp.mercado]);
+        guardarOrigemDoCheckout({ lp: lp.slug });
+        posthog?.capture('lp_checkout_iniciado', {
+          slug: lp.slug,
+          mercado: lp.mercado,
+          headline: lp.headline,
+          com_teste: access?.teste_disponivel === true,
+        });
+      } else if (site) {
+        guardarOrigemDoCheckout({ site });
+        posthog?.capture('site_checkout_iniciado', {
+          pagina: site,
+          com_teste: access?.teste_disponivel === true,
+        });
+      }
       const { url } = await stripeService.createCheckoutSession(STRIPE_PRICE_ID, 'futebol');
       await stripeService.redirectToCheckout(url);
     } catch (error) {
@@ -135,6 +196,18 @@ export default function FutebolAssinar() {
   // Já assinante — inclusive no teste com cartão, que já é assinatura: não faz
   // sentido ver a tela de venda.
   const jaAssina = access?.state === 'subscribed' || (access?.state === 'trial' && access.com_cartao === true);
+
+  // Da LP, o clique no CTA já foi a decisão: abre o checkout assim que se sabe
+  // quem é a conta e se ela ainda tem direito ao teste. Uma vez só; quem volta
+  // do Stripe cancelando cai na página normal (a volta não traz o `lp`).
+  const esperandoCheckoutDaLp = (!!lp || !!site) && !!user && !success && !canceled && !jaAssina;
+  useEffect(() => {
+    if (!esperandoCheckoutDaLp || authLoading || access === undefined) return;
+    if (checkoutDaLpIniciado.current) return;
+    checkoutDaLpIniciado.current = true;
+    void assinar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [esperandoCheckoutDaLp, authLoading, access]);
   if (jaAssina && !assinouAgora) {
     return <Navigate to="/futebol/oportunidades" replace />;
   }
@@ -205,11 +278,11 @@ export default function FutebolAssinar() {
 
             <Button
               onClick={assinar}
-              disabled={isLoading || authLoading}
+              disabled={isLoading || authLoading || (esperandoCheckoutDaLp && !checkoutDaLpIniciado.current)}
               size="lg"
               className="w-full py-6 text-base gap-2 bg-forest hover:bg-forest-soft text-white disabled:opacity-50"
             >
-              {isLoading || authLoading ? (
+              {isLoading || authLoading || (esperandoCheckoutDaLp && !checkoutDaLpIniciado.current) ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
                   <span>{isLoading ? t('assinar.botao.abrindo') : t('assinar.botao.verificando')}</span>

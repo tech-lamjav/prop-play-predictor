@@ -30,6 +30,8 @@ export interface SubscriptionDetails {
   hasStripeCustomer: boolean;
   /** No teste com cartão do Stripe: a próxima data é a primeira cobrança. */
   emTeste: boolean;
+  /** A situação da assinatura como o Stripe relatou, ou nulo. */
+  situacaoNoStripe: string | null;
 }
 
 /**
@@ -92,6 +94,7 @@ export function useSettingsData() {
         },
         hasStripeCustomer: !!(row.stripe_customer_id as string),
         emTeste: (row.stripe_subscription_status as string | undefined) === 'trialing',
+        situacaoNoStripe: (row.stripe_subscription_status as string) ?? null,
       });
     };
 

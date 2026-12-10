@@ -22,6 +22,7 @@ import { SECOES, secaoAtiva, type SecaoId } from '../utils/settings-secoes';
 import { localeDoDateFns } from '@/utils/locale-do-date-fns';
 import { PlanoDaAssinatura } from '@/components/PlanoDaAssinatura';
 import { planoDaConta } from '@/lib/plano-da-conta';
+import { BotaoCancelarAssinatura } from '@/components/BotaoCancelarAssinatura';
 
 /**
  * O ícone de cada seção. Mora aqui, e não no catálogo: ícone é JSX, e o catálogo
@@ -462,7 +463,7 @@ export default function Settings() {
                 {/* Um plano, com o nome da página de planos — e não um produto por linha. */}
                 <PlanoDaAssinatura subscription={subscription} />
                 {(subscription?.hasStripeCustomer || planoDaConta(subscription) !== 'gratis') ? (
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap items-center gap-2">
                     <Button
                       variant="default"
                       onClick={handleManageSubscription}
@@ -474,6 +475,7 @@ export default function Settings() {
                         ? t('configuracoes.assinatura.abrindo')
                         : t('configuracoes.assinatura.gerenciar')}
                     </Button>
+                    <BotaoCancelarAssinatura subscription={subscription} />
                   </div>
                 ) : (
                   <div className="pt-2">

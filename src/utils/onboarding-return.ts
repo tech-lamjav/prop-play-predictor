@@ -20,6 +20,12 @@ export const ONBOARDING_SRC_ALERTAS_FUTEBOL = 'alertas-futebol';
 /** Origem de quem se cadastrou vindo de uma landing page do futebol. */
 export const ONBOARDING_SRC_LP_FUTEBOL = 'lp-futebol';
 
+/**
+ * Origem de quem assinou pelo CTA de teste do site (a "/" e a /futebol/comecar),
+ * e não por uma LP de anúncio (#601).
+ */
+export const ONBOARDING_SRC_SITE_FUTEBOL = 'site-futebol';
+
 /** Origem de quem se cadastrou a partir do próprio módulo de futebol (o gate). */
 export const ONBOARDING_SRC_GATE_FUTEBOL = 'gate-futebol';
 
@@ -37,6 +43,7 @@ export const ONBOARDING_PATH = '/onboarding';
 const ORIGENS_DE_FUTEBOL: readonly string[] = [
   ONBOARDING_SRC_ALERTAS_FUTEBOL,
   ONBOARDING_SRC_LP_FUTEBOL,
+  ONBOARDING_SRC_SITE_FUTEBOL,
   ONBOARDING_SRC_GATE_FUTEBOL,
 ];
 

@@ -1,43 +1,37 @@
-import { ArrowRight } from "lucide-react";
-import { LP_FAQ } from "./lp-faq-data";
+import { useTranslation } from "react-i18next";
+import type { PerguntaDaLp } from "./lp-faq";
+import { LpEtiqueta } from "./LpComum";
 
-/**
- * "Ainda está em dúvida?" Quebra de objeção, no padrão <details> que a
- * /futebol/comecar já usa. As perguntas ficam em lp-faq-data.ts, porque a
- * página também usa a lista pra montar o JSON-LD.
- */
-export function LpFaq() {
+/** O FAQ de cobrança numerado (#599): tudo o que se pergunta antes do cartão. */
+export function LpFaq({ perguntas }: { perguntas: PerguntaDaLp[] }) {
+  const { t } = useTranslation("lp");
+
   return (
-    <section className="px-4 sm:px-6 py-16 sm:py-20 bg-canvas-2/50">
-      <div className="max-w-[680px] mx-auto">
-        <div className="text-center mb-8">
-          <h2 className="font-display text-[26px] sm:text-[34px] font-black leading-[1.1] tracking-tight text-ink">
-            Ainda está em dúvida?
-          </h2>
-        </div>
-
-        <div className="space-y-3">
-          {LP_FAQ.map((item) => (
-            /* O padding fica no <summary>, não no <details>: só o summary
-               alterna, então é ele que precisa ter área de toque. Com o padding
-               no cartão, o alvo tinha 23px de altura no celular. */
+    <section className="pb-20 sm:pb-28" aria-labelledby="lp-faq-titulo">
+      <div className="max-w-[1180px] mx-auto px-4 sm:px-6 text-center">
+        <LpEtiqueta>{t("faq.eyebrow")}</LpEtiqueta>
+        <h2 id="lp-faq-titulo" className="lp-titulo text-forest text-[40px] sm:text-[60px] mt-4 text-balance">
+          {t("faq.titulo")}
+        </h2>
+        <div className="mx-auto mt-10 flex max-w-[760px] flex-col gap-2.5 text-left">
+          {perguntas.map(({ pergunta, resposta }, i) => (
             <details
-              key={item.q}
-              className="group rounded-rebrand-md border border-line bg-white overflow-hidden hover:border-line-2 transition-colors"
+              key={pergunta}
+              open={i === 0}
+              className="group overflow-hidden rounded-2xl border border-line bg-white open:border-forest-2 open:shadow-md"
             >
-              <summary className="flex items-center justify-between gap-3 list-none font-bold text-[15px] text-ink px-5 py-4 cursor-pointer min-h-[56px]">
-                {item.q}
-                <ArrowRight className="w-4 h-4 text-ink-3 group-open:rotate-90 transition-transform shrink-0" />
+              <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                <span className="font-mono text-[12px] text-amber-2" aria-hidden>
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="flex-1">{pergunta}</span>
+                <span aria-hidden className="text-[20px] text-ink-3 group-open:hidden">+</span>
+                <span aria-hidden className="hidden text-[20px] text-forest-2 group-open:inline">−</span>
               </summary>
-              <p className="text-[14px] text-ink-2 px-5 pb-4 leading-relaxed">{item.a}</p>
+              <p className="px-5 pb-4 sm:pl-[54px] text-[14.5px] text-ink-2">{resposta}</p>
             </details>
           ))}
         </div>
-
-        <p className="text-[16px] text-ink font-semibold text-center mt-8 leading-snug">
-          Você continua no controle da decisão, mas agora com mais informação trabalhando a seu
-          favor.
-        </p>
       </div>
     </section>
   );

@@ -1,0 +1,226 @@
+{
+  "seo": {
+    "titulo": "3 dias grátis na Smart Betting | Análise de apostas com dados",
+    "descricao": "Veja quantos dados apontam para o mesmo lado antes de apostar: 10 filtros, Score de 0 a 100 e o porquê de cada oportunidade. Teste o plano Essencial por 3 dias grátis."
+  },
+  "headlines": {
+    "dados": {
+      "titulo": "Antes de apostar, veja quantos dados <0>apontam pro mesmo lado</0>",
+      "subtitulo": "A Smart Betting cruza o histórico do jogo em 10 filtros e mostra onde a odd paga mais do que o risco, com o porquê do lado. Você decide."
+    },
+    "risco": {
+      "titulo": "3 dias para testar a análise completa. <0>Se não servir, cancela e não paga nada.</0>",
+      "subtitulo": "Acesso completo ao plano Essencial: oportunidades, Score de 0 a 100 e o porquê de cada uma. Te avisamos no Telegram 1 dia antes de cobrar."
+    },
+    "valor": {
+      "titulo": "Não precisa cravar o placar. <0>Só achar a odd que paga mais do que o risco.</0>",
+      "subtitulo": "Todo dia, os jogos em que a chance estimada supera o que a odd embute, com Score de 0 a 100 e o porquê do lado."
+    }
+  },
+  "hero": {
+    "seloNovo": "Novo",
+    "selo": "3 dias grátis no plano Essencial",
+    "cta": "Começar meus 3 dias grátis",
+    "exemplo": "Ver um exemplo sem cadastro",
+    "plano": "Plano Essencial",
+    "depois": "depois {{preco}}/mês",
+    "iva": "IVA incluído",
+    "aviso": "te avisamos no Telegram 1 dia antes de cobrar",
+    "cancelar": "cancele em 2 cliques",
+    "promo": {
+      "dePor": "de <0>{{cheio}}</0> por {{preco}}/mês",
+      "tempoLimitado": "Preço de lançamento · por tempo limitado"
+    },
+    "confianca": {
+      "stripe": "Pagamento seguro via Stripe",
+      "semPromessa": "Sem promessa de ganho",
+      "naoSomos": "Não somos casa nem tipster",
+      "idade": "Proibido para menores de 18 anos"
+    },
+    "fotoAlt": "Estádio de futebol vazio à noite, com os refletores acesos",
+    "card": {
+      "exemplo": "dados de exemplo",
+      "alerta": "Nova oportunidade",
+      "alertaQuando": "Alerta no Telegram · agora",
+      "leitura": "Melhor leitura do jogo · Time A × Time B",
+      "pick": "Mais de 2,5 gols",
+      "chance": "Chance",
+      "odd": "Odd",
+      "filtros": "Filtros",
+      "score": "Score · faixa Alta"
+    }
+  },
+  "sticky": {
+    "microcopy": "Depois {{preco}}/mês · cancele quando quiser"
+  },
+  "teste": {
+    "eyebrow": "Como funciona o teste",
+    "titulo": "Seus 3 dias grátis, <0>sem surpresa</0>",
+    "lede": "Você sabe o que acontece em cada dia antes de colocar o cartão.",
+    "passos": {
+      "hoje": {
+        "quando": "Hoje",
+        "texto": "Você cadastra o cartão. <0>Não cobramos nada.</0> O acesso é completo na hora."
+      },
+      "dias": {
+        "quando": "Dias 1 a 3",
+        "texto": "Use tudo: oportunidades, Score, o porquê de cada uma e os alertas no Telegram."
+      },
+      "aviso": {
+        "quando": "Dia 2",
+        "texto": "Te avisamos no Telegram: <0>a cobrança é amanhã.</0>"
+      },
+      "cobranca": {
+        "quando": "Dia 3",
+        "texto": "Continuou? {{preco}}/mês. Cancelou antes? <0>Não paga nada.</0>"
+      },
+      "cobrancaSemPreco": {
+        "quando": "Dia 3",
+        "texto": "Continuou? Começa a assinatura mensal. Cancelou antes? <0>Não paga nada.</0>"
+      }
+    },
+    "porque": {
+      "titulo": "Por que pedimos o cartão?",
+      "texto": "Para o acesso não parar no meio de uma análise quando o teste acabar. Se não quiser continuar, cancelar leva 2 cliques."
+    },
+    "citacao": "Você analisa no seu tempo. A decisão continua sua.",
+    "fotoAlt": "Pessoa analisando um jogo no celular, com a partida na TV ao fundo"
+  },
+  "preco": {
+    "eyebrow": "Preço",
+    "titulo": "Comece grátis. <0>Decida depois.</0>",
+    "selo": "3 dias grátis",
+    "plano": "Plano Essencial",
+    "porMes": "/mês depois do teste",
+    "inclui": {
+      "pickDeValor": "O pick de valor de cada oportunidade, com o porquê do lado",
+      "score": "Score de Confiabilidade de 0 a 100 em todos os jogos",
+      "competicoes": "Brasil, América do Sul e Europa: as principais competições",
+      "alertas": "Alertas no Telegram quando as oportunidades do dia saem",
+      "betinho": "Betinho ilimitado pra registrar suas apostas"
+    },
+    "bonus": {
+      "rotulo": "Bônus",
+      "titulo": "Guia prático dos 10 filtros",
+      "texto": "O que cada filtro analisa, como ler o resultado e qual sinal observar antes de decidir."
+    },
+    "legal": "Ao começar, você autoriza a cobrança de {{preco}} por mês a partir do fim do teste, até cancelar. Te avisamos no Telegram 1 dia antes. Cancele em 2 cliques.",
+    "legalSemPreco": "Ao começar, você autoriza a cobrança mensal do Plano Essencial a partir do fim do teste, até cancelar. Te avisamos no Telegram 1 dia antes. Cancele em 2 cliques."
+  },
+  "faq": {
+    "eyebrow": "Dúvidas",
+    "titulo": "Antes de colocar o cartão",
+    "itens": {
+      "quando": {
+        "p": "Quando vou ser cobrado?",
+        "r": "No fim do 3º dia, e só se você não cancelar. A data da primeira cobrança aparece na tela de pagamento, antes de você confirmar."
+      },
+      "aviso": {
+        "p": "Vou ser avisado antes?",
+        "r": "Sim. Um dia antes da cobrança, te avisamos no Telegram. Por isso, logo depois do cadastro, pedimos para você conectar o Telegram."
+      },
+      "cancelar": {
+        "p": "Como eu cancelo?",
+        "r": "Em Configurações → Assinatura: clique em \"Cancelar assinatura\" e confirme. São 2 cliques, sem ligação e sem formulário."
+      },
+      "cancelarNoTeste": {
+        "p": "Se eu cancelar durante o teste, pago alguma coisa?",
+        "r": "Não. Você continua com acesso até o fim dos 3 dias e não é cobrado."
+      },
+      "jaUsei": {
+        "p": "Já usei o teste antes. Posso usar de novo?",
+        "r": "Não. O teste é um por pessoa. Se você já usou, a assinatura começa na hora, sem os 3 dias."
+      },
+      "tipster": {
+        "p": "Vocês são tipsters? Garantem resultado?",
+        "r": "Não. Mostramos o dado e o porquê de cada oportunidade, e a decisão é sua. Ninguém garante resultado em aposta, e a gente não promete."
+      },
+      "estatistica": {
+        "p": "Preciso entender de estatística?",
+        "r": "Não. Cada oportunidade vem com o porquê em linguagem simples: quantos filtros apontam pro mesmo lado e o que isso quer dizer."
+      },
+      "iva": {
+        "p": "O preço inclui IVA?",
+        "r": "Sim. O valor de {{preco}} por mês já inclui o IVA."
+      }
+    }
+  },
+  "fechamento": {
+    "titulo": "Entre no próximo jogo <0>com o dado na mão</0>",
+    "fotoAlt": "Bola no gramado com os refletores do estádio ao fundo",
+    "marca": "Smart Betting"
+  },
+  "numeros": {
+    "jogos": "jogos analisados",
+    "campeonatos": "campeonatos",
+    "oportunidades": "oportunidades publicadas",
+    "filtros": "filtros por jogo",
+    "fonte": "Números da plataforma, atualizados em tempo real."
+  },
+  "produto": {
+    "eyebrow": "O que tem dentro",
+    "titulo": "A análise que você faria <0>em 8 abas</0>, numa tela só",
+    "fotoAlt": "Celular com a tela de análise de um jogo na Smart Betting",
+    "fotoTag": "tela real da plataforma",
+    "exemplo": "dados de exemplo",
+    "filtros": {
+      "rotulo": "Os 10 filtros · Time A × Time B",
+      "aFavor": "{{n}} apontam pro mesmo lado",
+      "contra": "{{n}} contra",
+      "titulo": "Quantos dados concordam",
+      "texto": "Uma estatística sozinha conta qualquer história. Aqui você vê quantos sinais apontam juntos."
+    },
+    "valor": {
+      "chance": "Chance estimada",
+      "odd": "O que a odd embute",
+      "titulo": "Onde a odd paga mais do que o risco",
+      "texto": "A diferença é o valor, ranqueada por um Score de 0 a 100."
+    },
+    "odds": {
+      "casa": "Casa {{n}}",
+      "titulo": "Odds comparadas",
+      "texto": "As principais casas, lado a lado."
+    },
+    "alertas": {
+      "mensagem": "Nova oportunidade · Score 71",
+      "resposta": "ver o porquê",
+      "titulo": "Alertas no Telegram",
+      "texto": "A oportunidade chega até você."
+    }
+  },
+  "prova": {
+    "eyebrow": "Prova real",
+    "titulo": "Uma oportunidade <0>publicada e liquidada</0>",
+    "lede": "Os campos exatamente como estavam na plataforma no dia, incluindo o Score que o sistema deu na época.",
+    "ressalva": "Um exemplo não é média. A gente não publica taxa de acerto, e no mesmo período existem oportunidades de Score alto que não bateram. Conteúdo analítico, não é recomendação de aposta.",
+    "bilhete": {
+      "competicao": "Copa do Mundo",
+      "mercado": "Resultado do jogo",
+      "casa": "Espanha",
+      "fora": "Bélgica",
+      "bateu": "Bateu · terminou {{placar}}",
+      "score": "Score",
+      "chance": "Chance",
+      "odd": "Odd",
+      "casas": "Casas"
+    }
+  },
+  "quem": {
+    "eyebrow": "Quem está por trás",
+    "titulo": "Uma empresa de tecnologia, <0>não uma casa de apostas</0>",
+    "time": {
+      "titulo": "Um time que responde",
+      "texto": "Fale direto com quem faz a plataforma:",
+      "whatsapp": "WhatsApp",
+      "email": "E-mail"
+    },
+    "nunca": {
+      "titulo": "O que você nunca vai ver aqui",
+      "texto": "Promessa de ganho, entrada pra copiar às cegas, taxa de acerto de marketing, depoimento inventado."
+    },
+    "sempre": {
+      "titulo": "O que você sempre vai ter",
+      "texto": "O dado na frente, o porquê de cada oportunidade e a decisão na sua mão."
+    }
+  }
+}
