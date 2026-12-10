@@ -3,38 +3,49 @@ import { Trans, useTranslation } from "react-i18next";
 import { EMAIL_DO_TIME, whatsappFalarComOTime } from "@/config/contato";
 import { LpBilheteReal } from "./LpBilheteReal";
 import { LpEtiqueta } from "./LpComum";
-import { NUMEROS_CONSULTADOS_EM, NUMEROS_DA_PLATAFORMA } from "./lp-provas";
+import { useNumerosDaLp } from "@/hooks/use-numeros-da-lp";
+import { FILTROS_POR_JOGO } from "./lp-provas";
 
 // As seções de produto, prova e "quem está por trás" da LP de anúncio (#600).
 
-/** A faixa verde de números, logo depois do hero, com a data da consulta. */
+/**
+ * A faixa verde de números, logo depois do hero. Os números vêm do mart na
+ * hora; sem eles a faixa não aparece (nunca um número velho ou estimado).
+ */
 export function LpNumeros() {
-  const { t, i18n } = useTranslation("lp");
+  const { t } = useTranslation("lp");
+  const { data: numeros } = useNumerosDaLp();
   // Ponto de milhar nos dois mercados (Brasil e Colômbia escrevem 5.949). O
   // Intl em espanhol não agrupa número de 4 dígitos e escreveria "5949".
   const formatar = (n: number) => new Intl.NumberFormat("pt-BR").format(n);
-  const [a, m] = NUMEROS_CONSULTADOS_EM.split("-").map(Number);
-  const quando = new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(a, m - 1, 15)),
-  );
-  const itens = ["jogos", "campeonatos", "oportunidades", "filtros"] as const;
+
+  // Enquanto carrega, ou se o banco não responder, a faixa não aparece: nada
+  // de bloco vazio nem de número velho no lugar.
+  if (!numeros) return null;
+
+  const itens = [
+    ["jogos", numeros.jogos],
+    ["campeonatos", numeros.campeonatos],
+    ["oportunidades", numeros.oportunidades],
+    ["filtros", FILTROS_POR_JOGO],
+  ] as const;
 
   return (
-    <section className="bg-forest text-white" aria-label={t("numeros.fonte", { data: quando })}>
+    <section className="bg-forest text-white" aria-label={t("numeros.fonte")} data-testid="lp-numeros">
       <div className="max-w-[1180px] mx-auto px-4 sm:px-6">
         <dl className="grid grid-cols-2 lg:grid-cols-4 text-center">
-          {itens.map((item, i) => (
+          {itens.map(([item, valor], i) => (
             <div
               key={item}
               className={`px-2 py-6 ${i % 2 === 1 ? "border-l border-white/10" : ""} ${i >= 2 ? "border-t border-white/10 lg:border-t-0" : ""} ${i === 2 ? "lg:border-l" : ""}`}
             >
-              <dd className="lp-titulo text-[40px] sm:text-[44px] text-amber">{formatar(NUMEROS_DA_PLATAFORMA[item])}</dd>
+              <dd className="lp-titulo text-[40px] sm:text-[44px] text-amber">{formatar(valor)}</dd>
               <dt className="text-[11.5px] uppercase tracking-[0.12em] text-white/70">{t(`numeros.${item}`)}</dt>
             </div>
           ))}
         </dl>
         <p className="pb-4 text-center text-[11.5px] text-white/50" data-testid="lp-numeros-fonte">
-          {t("numeros.fonte", { data: quando })}
+          {t("numeros.fonte")}
         </p>
       </div>
     </section>

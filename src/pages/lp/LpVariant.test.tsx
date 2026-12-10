@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
   slug: '',
   user: null as { id: string } | null,
+  numeros: { jogos: 6210, campeonatos: 24, oportunidades: 1502 } as Record<string, number> | null,
   navProps: null as Record<string, unknown> | null,
   seoProps: null as Record<string, unknown> | null,
 }));
@@ -25,6 +26,9 @@ vi.mock('react-router-dom', async () => {
   };
 });
 
+vi.mock('@/hooks/use-numeros-da-lp', () => ({
+  useNumerosDaLp: () => ({ data: mocks.numeros, isLoading: false }),
+}));
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
 vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: mocks.capture }) }));
 vi.mock('@/components/Seo', () => ({
@@ -81,6 +85,7 @@ beforeEach(() => {
   mocks.capture.mockReset();
   mocks.navProps = null;
   mocks.user = null;
+  mocks.numeros = { jogos: 6210, campeonatos: 24, oportunidades: 1502 };
   localStorage.clear();
 });
 
@@ -280,12 +285,22 @@ describe('LP · teste, preço, FAQ e fechamento (#599)', () => {
 });
 
 describe('LP · produto, prova real e quem está por trás (#600)', () => {
-  it('a faixa de números mostra os dados do mart e a data da consulta', async () => {
+  it('a faixa de números mostra o que o mart devolve na hora', async () => {
     abrir('br-dados');
-    const fonte = await screen.findByTestId('lp-numeros-fonte');
-    expect(fonte).toHaveTextContent('consultados em julho de 2026');
-    expect(screen.getByText('5.949')).toBeInTheDocument();
-    expect(screen.getByText('1.347')).toBeInTheDocument();
+    const faixa = await screen.findByTestId('lp-numeros');
+    expect(faixa).toHaveTextContent('6.210');
+    expect(faixa).toHaveTextContent('24');
+    expect(faixa).toHaveTextContent('1.502');
+    expect(faixa).toHaveTextContent('10');
+    expect(screen.getByTestId('lp-numeros-fonte')).toHaveTextContent('atualizados em tempo real');
+  });
+
+  it('sem resposta do mart, a faixa some, e nenhum número velho aparece', async () => {
+    mocks.numeros = null;
+    abrir('br-dados');
+    await screen.findByTestId('lp-condicoes');
+    expect(screen.queryByTestId('lp-numeros')).toBeNull();
+    expect(screen.queryByText('5.949')).toBeNull();
   });
 
   it('o produto aparece com a foto do celular e os cards com dados de exemplo', async () => {
@@ -323,7 +338,7 @@ describe('LP · produto, prova real e quem está por trás (#600)', () => {
   it('em espanhol, a prova e o contato falam espanhol', async () => {
     abrir('co-dados');
     expect(await screen.findByTestId('lp-bilhete-real')).toHaveTextContent('España');
-    expect(screen.getByText('5.949')).toBeInTheDocument();
+    expect(screen.getByTestId('lp-numeros')).toHaveTextContent('6.210');
     expect(screen.getByTestId('lp-prova-ressalva')).toHaveTextContent('No publicamos tasa de acierto');
     expect(screen.getByText('Quién está detrás')).toBeInTheDocument();
   });
