@@ -18,7 +18,7 @@
 // divirge do que a página diz.
 // ============================================================
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import {
   DECLARACAO,
@@ -113,11 +113,24 @@ export function replaceHeadBlock(html, headBlock) {
 }
 
 // ── execução ────────────────────────────────────────────────
+// Só quando rodado como script (postbuild). Importar o módulo (os testes
+// importam) não pode ler nem regravar o dist/: depois do pre-render, isso
+// apagaria o conteúdo gravado nos shells (#638).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) gerar();
+
+function gerar() {
 const routes = JSON.parse(
   readFileSync(join(ROOT, "src", "seo", "public-routes.json"), "utf8"),
 );
 const indexPath = join(ROOT, "dist", "index.html");
 const indexHtml = readFileSync(indexPath, "utf8");
+// Rodar de novo depois do pre-render copiaria a landing para todos os shells.
+// O molde tem de ser o index.html que o Vite acabou de gerar (#638).
+if (indexHtml.includes("data-pre-render=")) {
+  throw new Error(
+    "[gen-route-heads] dist/index.html já passou pelo pre-render. Rode o build inteiro de novo.",
+  );
+}
 
 // Rota pública sem traducoes.es derruba o build aqui, antes de gravar nada.
 exigirTraducoes(routes);
@@ -156,3 +169,4 @@ for (const { route, idioma } of shells) {
 console.log(
   `[gen-route-heads] ${written} shells (${IDIOMAS_SERVIDOS.join(" + ")}, <rota>.html) em dist/, + a raiz no index.html`,
 );
+}
