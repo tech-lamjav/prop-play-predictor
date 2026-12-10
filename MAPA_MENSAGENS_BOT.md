@@ -75,9 +75,19 @@ fuso ou moeda por conta própria.
 - O vínculo pelo site leva o idioma e o fuso da tela de onde a pessoa clicou; a
   conta herda os dois só se ainda não tiver.
 
+- **Trocar o idioma:** pelo seletor do site (vai para a conta quando há alguém
+  logado) ou pelo **`/idioma`** no bot, com um botão por idioma. A confirmação
+  sai já no idioma novo. Os dois gravam em `users.idioma`; o site abre no
+  idioma da conta onde o aparelho não tem escolha, e a escolha do aparelho
+  continua ganhando naquele aparelho.
+- **Menu de comandos do Telegram:** a descrição de cada comando aparece no
+  idioma do aparelho. Os nomes não mudam. Registrar (ou atualizar) por bot com
+  `scripts/registrar-comandos-do-bot.ts` — instruções no topo do arquivo.
+
 | Mensagem | Idioma | Relógio local |
 |---|---|---|
 | Boas-vindas e erros de vínculo | ✅ #621 | n/a |
+| `/idioma` e menu de comandos | ✅ #623 | n/a |
 
 ## Regras transversais
 

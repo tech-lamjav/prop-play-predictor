@@ -1,40 +1,83 @@
 /**
- * O que o servidor precisa saber sobre o navegador da pessoa, gravado na conta.
+ * O que o servidor precisa saber sobre o navegador da pessoa, e o que o
+ * navegador precisa saber sobre a conta.
  *
- * O Betinho roda no servidor e fala com a pessoa no relógio dela (#620): o
- * resumo das 10h chega às 10h de Bogotá, e não às 10h de Brasília. O servidor
- * não tem como perguntar ao navegador em que fuso ele está — então o site conta,
- * uma vez por sessão, para cada pessoa que entra.
+ * O Betinho roda no servidor e fala com a pessoa no idioma e no relógio dela
+ * (#620). O servidor não tem como perguntar ao navegador — então o site conta,
+ * uma vez por sessão, para cada pessoa que entra:
  *
- * Sobrescreve de propósito (a regra está na função do banco): o navegador de
- * agora é o melhor sinal de onde a pessoa está.
+ *  1. O FUSO do navegador vai para a conta (#621). Sobrescreve de propósito: o
+ *     navegador de agora é o melhor sinal de onde a pessoa está.
+ *  2. O IDIOMA anda nos dois sentidos (#623), pela tabela de
+ *     `sincronizarIdiomaDaConta`: a escolha feita no site vai para a conta, e a
+ *     conta (escolhida pelo `/idioma` no bot ou em outro aparelho) abre o site
+ *     onde o aparelho não tem escolha.
  *
- * ⚠️ FALHAR AQUI NÃO APARECE PARA NINGUÉM. Sem o fuso, o servidor recua para o
- * fuso principal do país do cadastro, e depois para Brasília — que é o que a
- * pessoa recebia antes. Por isso o erro é engolido, e não vira aviso na tela.
+ * ⚠️ FALHAR AQUI NÃO APARECE PARA NINGUÉM. Sem fuso nem idioma na conta, o
+ * servidor recua para o país do cadastro e depois para o padrão da casa — que
+ * é o que a pessoa recebia antes. Por isso os erros são engolidos, e não viram
+ * aviso na tela.
  */
 
 import { useEffect, useRef } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import { createClient } from '@/integrations/supabase/client';
 import { fusoDoNavegador } from '@/config/pais-do-fuso';
+import {
+  abrirNoIdioma,
+  aoEscolherIdioma,
+  idiomaGuardado,
+  lembrarIdiomaDaConta,
+} from '@/i18n/init';
+import { sincronizarIdiomaDaConta } from '@/i18n/idioma-da-conta';
+import type { Idioma } from '@/i18n/idiomas';
+
+function ignorar(): void {
+  /* ver o aviso no topo do arquivo */
+}
+
+async function gravarIdioma(idioma: Idioma): Promise<void> {
+  lembrarIdiomaDaConta(idioma);
+  await createClient().rpc('gravar_idioma_da_conta', { p_idioma: idioma });
+}
 
 export function useContextoDaConta(): void {
   const { user, isLoading } = useAuth();
-  const gravadoPara = useRef<string | null>(null);
+  const sincronizadoPara = useRef<string | null>(null);
 
+  // Uma vez por pessoa por carga da página: fuso para a conta, e o idioma
+  // nos dois sentidos.
   useEffect(() => {
     if (isLoading || !user?.id) return;
-    if (gravadoPara.current === user.id) return;
-    gravadoPara.current = user.id;
+    if (sincronizadoPara.current === user.id) return;
+    sincronizadoPara.current = user.id;
+
+    const supabase = createClient();
 
     const fuso = fusoDoNavegador();
-    if (!fuso) return;
+    if (fuso) {
+      void Promise.resolve(supabase.rpc('gravar_fuso_da_conta', { p_fuso: fuso })).catch(ignorar);
+    }
 
-    void Promise.resolve(
-      createClient().rpc('gravar_fuso_da_conta', { p_fuso: fuso }),
-    ).catch(() => {
-      /* sem fuso gravado, o servidor recua pelo país: ver o comentário acima */
-    });
+    void (async () => {
+      const { data } = await supabase.from('users').select('idioma').eq('id', user.id).maybeSingle();
+      const daConta = data?.idioma ?? null;
+      lembrarIdiomaDaConta(daConta);
+
+      const { abrirEm, gravarNaConta } = sincronizarIdiomaDaConta({
+        doAparelho: idiomaGuardado(),
+        daConta,
+      });
+      if (abrirEm) await abrirNoIdioma(abrirEm);
+      if (gravarNaConta) await gravarIdioma(gravarNaConta);
+    })().catch(ignorar);
   }, [user?.id, isLoading]);
+
+  // Enquanto há alguém logado, a escolha feita no seletor vai para a conta.
+  useEffect(() => {
+    if (!user?.id) return;
+    return aoEscolherIdioma((idioma) => {
+      void gravarIdioma(idioma).catch(ignorar);
+    });
+  }, [user?.id]);
 }

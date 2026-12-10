@@ -40,6 +40,7 @@ import {
   resolverContexto,
 } from "../shared/contexto-da-pessoa.ts";
 import { mensagens } from "../shared/mensagens/index.ts";
+import { ehComandoIdioma, tecladoDeIdioma } from "./idioma.ts";
 
 // Simple in-memory guard to avoid reprocessing the same update_id on retries
 const processedUpdateIds = new Set<number>();
@@ -477,6 +478,27 @@ serve(async (req) => {
       user.id,
       traceId,
     ).catch(() => {});
+
+    // /idioma — a pessoa escolhe a língua do Betinho (#623). A pergunta sai no
+    // idioma de agora; a confirmação, no novo (callbacks.ts).
+    if (ehComandoIdioma(text)) {
+      const contexto = await carregarContexto(supabase, user.id);
+      await sendTelegramMessage(
+        chatId,
+        mensagens(contexto.idioma).idioma.pergunta,
+        { parse_mode: "HTML", reply_markup: { inline_keyboard: tecladoDeIdioma() } },
+      );
+      await trackEvent(
+        "idioma_perguntado",
+        { channel: "telegram", idioma: contexto.idioma },
+        user.id,
+        traceId,
+      ).catch(() => {});
+      return new Response(
+        JSON.stringify({ success: true, message: "Language asked" }),
+        { headers: { "Content-Type": "application/json" }, status: 200 },
+      );
+    }
 
     // Preferência dos lembretes de liquidação (par do botão 🔕 do notify-settlement)
     const command = text.trim().toLowerCase();

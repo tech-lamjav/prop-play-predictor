@@ -39,6 +39,15 @@ export const IDIOMAS = ["pt", "es"] as const;
 export type Idioma = (typeof IDIOMAS)[number];
 export const IDIOMA_PADRAO: Idioma = "pt";
 
+/**
+ * O nome de cada idioma NA PRÓPRIA LÍNGUA, como no site (`NOME_DO_IDIOMA`):
+ * quem não lê a língua da mensagem precisa reconhecer a dele no botão.
+ */
+export const NOME_DO_IDIOMA: Readonly<Record<Idioma, string>> = {
+  pt: "Português",
+  es: "Español",
+};
+
 export interface ContextoDaPessoa {
   idioma: Idioma;
   /** Fuso IANA, sempre válido: `America/Bogota`. */

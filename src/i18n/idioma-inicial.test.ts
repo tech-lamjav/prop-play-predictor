@@ -66,6 +66,23 @@ describe('idiomaInicial · quando não há sinal nenhum', () => {
   });
 });
 
+describe('idiomaInicial · o idioma da conta (#623)', () => {
+  it('aparelho sem escolha abre no idioma da conta, mesmo contra o navegador', () => {
+    // O caminho do /idioma do bot: a pessoa trocou pelo Telegram, e o site
+    // abre em espanhol num celular em português que nunca escolheu nada.
+    expect(idiomaInicial(null, ['pt-BR'], 'es')).toBe('es');
+  });
+
+  it('a escolha deste aparelho ganha da conta', () => {
+    expect(idiomaInicial('pt', ['es-CO'], 'es')).toBe('pt');
+  });
+
+  it('conta com lixo é ausência: o navegador volta a falar', () => {
+    expect(idiomaInicial(null, ['es-PE'], 'en')).toBe('es');
+    expect(idiomaInicial(null, ['pt-BR'], null)).toBe('pt');
+  });
+});
+
 describe('idiomaInicial · lixo guardado não derruba o navegador', () => {
   it('trata valor desconhecido como ausência, e não como escolha', () => {
     // Uma versão antiga gravou `en`, que o produto não fala mais. Se isso

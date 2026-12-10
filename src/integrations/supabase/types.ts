@@ -1660,6 +1660,10 @@ export type Database = {
         Args: { p_fuso: string }
         Returns: undefined
       }
+      gravar_idioma_da_conta: {
+        Args: { p_idioma: string }
+        Returns: undefined
+      }
       join_bolao_by_code: { Args: { p_invite_code: string }; Returns: Json }
       remove_bolao_member: {
         Args: { p_bolao_id: string; p_user_id: string }

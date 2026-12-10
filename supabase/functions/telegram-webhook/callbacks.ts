@@ -25,6 +25,9 @@ import { findUserByTelegram } from "./users.ts";
 import { prefsKeyboard, prefsText } from "./prefs.ts";
 import { trackEvent } from "../shared/posthog.ts";
 import { receiptStreakLineFor } from "../shared/streak.ts";
+import { carregarContexto } from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
+import { idiomaDoBotao } from "./idioma.ts";
 
 async function handleCallbackQuery(
   supabase: any,
@@ -69,6 +72,33 @@ async function handleCallbackQuery(
   // digitar, que é a maioria: ela ficava fora de todas as mensagens para sempre,
   // tendo feito tudo certo.
   await limparBloqueio(supabase, user.id).catch(() => {});
+
+  // idioma:<pt|es> — o teclado do /idioma (#623). Grava na mesma coluna que o
+  // seletor do site, e responde JÁ no idioma novo: é a resposta que prova que a
+  // troca pegou.
+  const idiomaEscolhido = idiomaDoBotao(data);
+  if (idiomaEscolhido) {
+    const antes = await carregarContexto(supabase, user.id);
+    await supabase.from("users").update({ idioma: idiomaEscolhido }).eq(
+      "id",
+      user.id,
+    );
+    const msg = mensagens(idiomaEscolhido).idioma;
+    await answerCallbackQuery(cq.id, msg.alertaTrocado);
+    await telegramCall("editMessageText", {
+      chat_id: chatId,
+      message_id: messageId,
+      text: antes.idioma === idiomaEscolhido ? msg.jaEra : msg.confirmado,
+      parse_mode: "HTML",
+    });
+    await trackEvent(
+      "idioma_trocado",
+      { via: "bot", channel: "telegram", de: antes.idioma, para: idiomaEscolhido },
+      user.id,
+      traceId,
+    ).catch(() => {});
+    return ok("language changed");
+  }
 
   // 🔕 mute:<bet_id> — para os lembretes; mantém os botões de liquidar desta aposta
   if (data.startsWith("mute:")) {

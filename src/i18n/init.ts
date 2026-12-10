@@ -22,13 +22,56 @@ import {
 // ============================================================================
 
 /**
- * Onde a escolha fica guardada.
+ * Onde a escolha DESTE APARELHO fica guardada.
  *
- * NO NAVEGADOR, e não no perfil: quem escolhe espanhol no computador e abre no
- * celular volta em português. Guardar no perfil é mudança de schema, e schema
- * neste produto tem regra própria — ficou fora do escopo do #532 de propósito.
+ * O #532 guardou só no navegador, e por isso quem escolhia espanhol no
+ * computador voltava em português no celular. Desde o #623 a escolha da pessoa
+ * logada também vai para a conta (`users.idioma`), e é de lá que o Betinho lê.
+ * A escolha do aparelho continua mandando NAQUELE aparelho; ver
+ * `sincronizarIdiomaDaConta`.
  */
 const CHAVE_GUARDADA = 'smartbetting.idioma';
+
+/**
+ * O idioma da conta da última pessoa logada neste navegador.
+ *
+ * Existe só para a PRIMEIRA PINTURA: a sessão e a conta chegam depois que a
+ * página já desenhou, e sem esta lembrança quem trocou pelo `/idioma` no bot
+ * veria o site piscar em português antes de virar espanhol a cada visita.
+ * Sai junto com a sessão, no `signOut`.
+ */
+const CHAVE_DA_CONTA = 'smartbetting.idioma-da-conta';
+
+export function lembrarIdiomaDaConta(idioma: string | null): void {
+  try {
+    if (ehIdioma(idioma)) localStorage.setItem(CHAVE_DA_CONTA, idioma);
+    else localStorage.removeItem(CHAVE_DA_CONTA);
+  } catch {
+    /* sem armazenamento, a primeira pintura usa o navegador; a conta vem logo depois */
+  }
+}
+
+function idiomaDaContaLembrado(): string | null {
+  try {
+    return localStorage.getItem(CHAVE_DA_CONTA);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Quem quer saber quando a pessoa ESCOLHE um idioma — e só quando escolhe.
+ *
+ * `abrirNoIdioma` também troca a língua da tela, mas é sugestão da página e
+ * não escolha da pessoa; por isso não avisa ninguém. Quem ouve é o
+ * `useContextoDaConta`, que leva a escolha para a conta.
+ */
+const ouvintesDeEscolha = new Set<(idioma: Idioma) => void>();
+
+export function aoEscolherIdioma(ouvinte: (idioma: Idioma) => void): () => void {
+  ouvintesDeEscolha.add(ouvinte);
+  return () => ouvintesDeEscolha.delete(ouvinte);
+}
 
 /**
  * Ler e escrever armazenamento pode LANÇAR — janela anônima, cookie
@@ -112,6 +155,7 @@ export function idiomaDeAbertura(): Idioma {
   return idiomaInicial(
     idiomaGuardado(),
     navegadorDoVisitante(),
+    idiomaDaContaLembrado(),
   );
 }
 
@@ -212,6 +256,13 @@ export function iniciarIdioma(): typeof i18next {
 export async function trocarIdioma(idioma: Idioma): Promise<void> {
   guardarIdioma(idioma);
   aplicarEfeitos(idioma);
+  for (const ouvinte of ouvintesDeEscolha) {
+    try {
+      ouvinte(idioma);
+    } catch {
+      /* quem ouve não pode impedir a troca na tela */
+    }
+  }
   await i18next.changeLanguage(idioma);
 }
 
