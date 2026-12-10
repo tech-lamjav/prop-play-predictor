@@ -120,3 +120,70 @@ Deno.test("mensagem de publicação: a data acompanha a hora do jogo", () => {
 
   assert(text.includes("· Amanhã 16:30"), "data junto da hora");
 });
+
+// ============================================================
+// #627 — o alerta no idioma e no relógio de cada grupo
+// ============================================================
+import { assertEquals } from "./_assert.ts";
+import {
+  botoesDeRegistrar,
+  moldeDoAlerta,
+  quandoLocal,
+} from "../notify-published-opportunities/message.ts";
+import type { ContextoDaPessoa } from "../shared/contexto-da-pessoa.ts";
+
+const CO: ContextoDaPessoa = { idioma: "es", fuso: "America/Bogota", moeda: "COP" };
+
+Deno.test("alerta es: título, palpite, cuota com ponto, faixa traduzida, sem evidência", () => {
+  const text = publishedMessageText(
+    [opportunity(1, 46)],
+    new Map([["alert-1", "https://example.test/jogo-1"]]),
+    NO_DIA,
+    CO,
+  );
+  assert(text.includes("Nueva oportunidad en el panel"), text);
+  assert(text.includes("Más de 1.5 goles · cuota 1.8 · Score <b>46 · Media</b>"), text);
+  assert(!text.includes("O jogo cria chances"), "evidência em português fica fora");
+  assert(text.includes("Lectura de riesgo, no recomendación de apuesta."));
+  assert(!/Hoje|Amanhã|gols|odd /.test(text), "nada em português");
+});
+
+Deno.test("alerta pt: a evidência continua", () => {
+  const text = publishedMessageText([opportunity(1, 46)], new Map(), NO_DIA);
+  assert(text.includes("✓ O jogo cria chances dos dois lados"));
+});
+
+Deno.test("alerta es: hora de Bogotá, e 'Hoy' pelo dia de Bogotá", () => {
+  // 19:30 UTC = 14:30 em Bogotá (−5)
+  assertEquals(quandoLocal("2026-08-27T19:30:00.000Z", NO_DIA, CO), "Hoy 14:30");
+  assertEquals(quandoLocal("2026-08-28T19:30:00.000Z", NO_DIA, CO), "Mañana 14:30");
+  // 2026-08-29 é sábado
+  assertEquals(quandoLocal("2026-08-29T19:30:00.000Z", NO_DIA, CO), "Sáb 29/08 14:30");
+});
+
+Deno.test("alerta es: a virada do dia é a de Bogotá, não a de Brasília", () => {
+  // 04:00 UTC do dia 28 = 01:00 do dia 28 em SP, mas 23:00 do dia 27 em Bogotá.
+  const agora = new Date("2026-08-27T22:00:00.000Z");
+  assertEquals(quandoLocal("2026-08-28T04:00:00.000Z", agora, CO), "Hoy 23:00");
+  assertEquals(brtQuando("2026-08-28T04:00:00.000Z", agora), "Amanhã 01:00");
+});
+
+Deno.test("alerta: o molde do grupo serve a várias pessoas com links diferentes", () => {
+  const molde = moldeDoAlerta([opportunity(1, 46)], NO_DIA, CO);
+  const a = molde(new Map([["alert-1", "https://a"]]));
+  const b = molde(new Map([["alert-1", "https://b"]]));
+  assert(a.includes('href="https://a"') && b.includes('href="https://b"'));
+  assertEquals(a.replace("https://a", "X"), b.replace("https://b", "X"), "o resto é igual");
+});
+
+Deno.test("alerta es: botões de registrar em espanhol, sem emoji, mesmo callback", () => {
+  const rows = botoesDeRegistrar(
+    [opportunity(1, 46)],
+    new Map([["alert-1", "pick-1"]]),
+    "es",
+  ) as Array<Array<{ text: string; callback_data: string }>>;
+  assertEquals(rows[0][0].text, "Registrar: Más de 1.5 goles");
+  assertEquals(rows[0][0].callback_data, "regpub:pick-1");
+  const pt = botoesDeRegistrar([opportunity(1, 46)], new Map([["alert-1", "pick-1"]])) as any[];
+  assertEquals(pt[0][0].text, "📋 Registrar: Mais de 1,5 gols");
+});

@@ -21,6 +21,8 @@ import {
 import AnalyticsNav from '../components/AnalyticsNav';
 import { telegramBotUsername } from '../config/environment';
 import { createClient } from '../integrations/supabase/client';
+import { idiomaAtivo } from '@/i18n/init';
+import { fusoDoNavegador } from '@/config/pais-do-fuso';
 import {
   ehOrigemDeFutebol,
   resolveOnboardingReturn,
@@ -404,7 +406,13 @@ export default function Onboarding() {
     // navegação na própria aba.
     const popup = window.open('', '_blank');
     try {
-      const { data: token, error: rpcError } = await supabase.rpc('get_telegram_link_token');
+      // O link leva a tela junto: o Betinho recebe a pessoa no idioma em que
+      // ela estava lendo, e no relógio dela (#621). A conta só herda os dois se
+      // ainda não tiver — quem decide isso é o vínculo, no servidor.
+      const { data: token, error: rpcError } = await supabase.rpc('get_telegram_link_token', {
+        p_idioma: idiomaAtivo(),
+        p_fuso: fusoDoNavegador() || undefined,
+      });
       if (rpcError || !token) throw rpcError ?? new Error('token vazio');
       connectStartedAt.current = Date.now();
       const url = `https://t.me/${telegramBotUsername}?start=link_${token}`;

@@ -27,3 +27,21 @@ Deno.test("NÃO bare: vazio/ruído", () => {
   assert(!isBareNumber(""));
   assert(!isBareNumber("ok"));
 });
+
+// ── #625: valores em peso (ponto = milhar) e jeito de escrever em espanhol ──
+Deno.test("parseStake: '20.000' → 20000 (milhar, não decimal)", () => assertEquals(parseStake("20.000"), 20000));
+Deno.test("parseStake: '$ 1.500.000' → 1500000 com teto da moeda", () =>
+  assertEquals(parseStake("$ 1.500.000", 400_000_000), 1_500_000));
+Deno.test("parseStake: '1.234,56' → 1234.56", () => assertEquals(parseStake("1.234,56"), 1234.56));
+Deno.test("parseStake: '1,234.56' → 1234.56", () => assertEquals(parseStake("1,234.56"), 1234.56));
+Deno.test("parseStake: '20 mil pesos' → 20000", () => assertEquals(parseStake("20 mil pesos"), 20000));
+Deno.test("parseStake: '20k' → 20000", () => assertEquals(parseStake("20k"), 20000));
+Deno.test("parseStake: '0.500' não é milhar (começa com zero) → 0.5", () => assertEquals(parseStake("0.500"), 0.5));
+Deno.test("parseStake: teto padrão continua 1M", () => assertEquals(parseStake("1.500.000"), null));
+Deno.test("bare: '$ 20.000' ✓", () => assert(isBareNumber("$ 20.000")));
+Deno.test("bare: '20 mil pesos' ✓", () => assert(isBareNumber("20 mil pesos")));
+Deno.test("bare: '50000 cop' ✓", () => assert(isBareNumber("50000 cop")));
+Deno.test("NÃO bare: aposta em espanhol nunca intercepta", () => {
+  assert(!isBareNumber("Millonarios gana 20.000"));
+  assert(!isBareNumber("Más de 2.5 goles cuota 1.80 $ 20.000"));
+});

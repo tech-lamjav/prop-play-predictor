@@ -811,8 +811,10 @@ export type Database = {
           futebol_subscription_status: string
           futebol_trial_ends_at: string | null
           futebol_trial_started_at: string | null
+          fuso: string | null
           has_report_access: boolean | null
           id: string
+          idioma: string | null
           is_socio: boolean
           name: string | null
           referral_code: string | null
@@ -860,8 +862,10 @@ export type Database = {
           futebol_subscription_status?: string
           futebol_trial_ends_at?: string | null
           futebol_trial_started_at?: string | null
+          fuso?: string | null
           has_report_access?: boolean | null
           id?: string
+          idioma?: string | null
           is_socio?: boolean
           name?: string | null
           referral_code?: string | null
@@ -909,8 +913,10 @@ export type Database = {
           futebol_subscription_status?: string
           futebol_trial_ends_at?: string | null
           futebol_trial_started_at?: string | null
+          fuso?: string | null
           has_report_access?: boolean | null
           id?: string
+          idioma?: string | null
           is_socio?: boolean
           name?: string | null
           referral_code?: string | null
@@ -1624,6 +1630,10 @@ export type Database = {
           user_name: string
         }[]
       }
+      get_telegram_link_token: {
+        Args: { p_fuso?: string; p_idioma?: string }
+        Returns: string
+      }
       get_user_bolao_ids: { Args: { p_user_id?: string }; Returns: string[] }
       get_user_boloes: {
         Args: { p_user_id?: string }
@@ -1645,6 +1655,14 @@ export type Database = {
           user_predictions: number
           user_rank: number
         }[]
+      }
+      gravar_fuso_da_conta: {
+        Args: { p_fuso: string }
+        Returns: undefined
+      }
+      gravar_idioma_da_conta: {
+        Args: { p_idioma: string }
+        Returns: undefined
       }
       join_bolao_by_code: { Args: { p_invite_code: string }; Returns: Json }
       remove_bolao_member: {

@@ -81,3 +81,30 @@ Deno.test("resumo: linha só com streak >= 5", () => {
   assert(weeklyStreakLine(7)!.includes("<b>7 dias</b>"));
   assertEquals(weeklyStreakLine(null), null);
 });
+
+// ── #629: o dia da sequência é o dia LOCAL da pessoa ──
+const BOG = "America/Bogota";
+
+Deno.test("sequência em Bogotá: aposta às 23h30 locais conta no dia certo", () => {
+  // 04:30 UTC do dia 21 = 23:30 do dia 20 em Bogotá (e 01:30 do dia 21 em SP).
+  const quaseMeiaNoite = "2026-07-21T04:30:00Z";
+  const agora = new Date("2026-07-21T20:00:00Z"); // 15h do dia 21 em Bogotá
+  const apostas = [quaseMeiaNoite, "2026-07-21T19:00:00Z"]; // dia 20 e dia 21 em Bogotá
+  assertEquals(computeStreak(apostas, agora, BOG).days, 2, "Bogotá: dois dias");
+  assertEquals(computeStreak(apostas, agora).days, 1, "Brasília: as duas caem no dia 21");
+});
+
+Deno.test("sequência em Bogotá: a 1ª aposta do dia local é contada pelo relógio de lá", () => {
+  const agora = new Date("2026-07-21T04:45:00Z"); // 23:45 do dia 20 em Bogotá
+  const s = computeStreak(["2026-07-21T04:30:00Z", "2026-07-20T15:00:00Z"], agora, BOG);
+  // As duas são do dia 20 em Bogotá → não é a primeira do dia.
+  assertEquals(s.firstBetOfDay, false);
+});
+
+Deno.test("sequência em espanhol: celebra controle, não volume", () => {
+  const dates = [0, 1, 2, 3, 4].map((n) => daysAgo(n));
+  const linha = receiptStreakLine(computeStreak(dates, NOW), "es");
+  assertEquals(linha, "🔥 5.º día seguido con el bankroll al día");
+  assertEquals(weeklyStreakLine(7, "es"), "🔥 Racha activa: <b>7 días</b> con el bankroll al día");
+  assert(!/apuesta|apostar|más/i.test(String(linha)), "nada de empurrar volume");
+});
