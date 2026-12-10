@@ -1,54 +1,41 @@
 // ============================================================
 // Provas da LP, todas com dado real do mart de futebol (schema `futebol` no
 // Postgres de produção, espelho do BigQuery). Nada estimado, nada inventado.
+// Os textos ao redor estão no catálogo `lp`; aqui só ficam os números.
 //
 // Consultado em 28/07/2026:
 //   select count(*) from futebol.fact_fixtures                  -> 5949
 //   select count(*) from futebol.dim_leagues                    -> 22
-//   select count(*) from futebol.dim_teams                      -> 388
 //   select count(*) from futebol.fact_value_opportunities_hist  -> 1347
-//   select min(date_utc) from futebol.fact_fixtures             -> 2024-02-07
 //
-// Ao atualizar, mexa aqui e no rótulo de data. Número velho em página de venda
-// é passivo, não é detalhe.
+// ⚠️ A spec #595 (#600) pede a reconsulta em produção antes de a LP ir ao ar.
+// Ao atualizar, mude os números E a data: a página mostra "consultados em",
+// e número velho em página de venda é passivo, não detalhe.
 // ============================================================
 
-export const PROVA_ATUALIZADA_EM = "julho de 2026";
+/** Quando os números foram consultados (AAAA-MM-DD). Aparece na página. */
+export const NUMEROS_CONSULTADOS_EM = "2026-07-28";
 
-// Tirado da página a pedido: a faixa de tração ("605 contas criadas",
-// "1.978 apostas registradas") ficava embaixo dos depoimentos. Os números são
-// reais e estão no banco de produção, se um dia voltarem:
-//   select count(*) from public.users        -> 605 (o primeiro é de 2025-10-10)
-//   select count(*) from public.bets         -> 1978
-
-export const NUMEROS_PRODUTO = [
-  { valor: "5.949", rotulo: "jogos analisados", nota: "desde fevereiro de 2024" },
-  { valor: "22", rotulo: "campeonatos cobertos", nota: "Brasileirão, Série B, Copa e mais" },
-  { valor: "1.347", rotulo: "oportunidades publicadas", nota: "com Score e o porquê" },
-];
+export const NUMEROS_DA_PLATAFORMA = {
+  jogos: 5949,
+  campeonatos: 22,
+  oportunidades: 1347,
+  filtros: 10,
+} as const;
 
 /**
  * Oportunidade real que a plataforma publicou e que já foi liquidada. Os campos
  * são exatamente os que estavam no mart no dia, incluindo o Score que o sistema
  * deu na época. Fonte: futebol.fact_value_opportunities_hist + fact_fixtures.
  *
- * Um exemplo não é média, e a gente não publica taxa de acerto. O rodapé do
- * bloco diz isso na cara, porque no mesmo recorte existem oportunidades de
- * Score alto que não bateram.
+ * Um exemplo não é média, e a gente não publica taxa de acerto: a ressalva vai
+ * colada no bilhete. O nome da casa de aposta não aparece de propósito.
  */
 export const BILHETE_REAL = {
-  data: "10 de julho de 2026",
-  competicao: "Copa do Mundo",
-  casa: "Espanha",
-  fora: "Bélgica",
-  mercado: "Resultado do jogo",
-  pick: "Espanha",
+  data: "2026-07-10",
   score: 80,
-  faixa: "Alta",
-  chance: "60,1%",
-  odd: "1.75",
-  casaDeAposta: "Betano",
+  chance: 60.1,
+  odd: 1.75,
   nCasas: 14,
-  placar: "2 x 1",
-  resultado: "bateu" as const,
-};
+  placar: "2 × 1",
+} as const;

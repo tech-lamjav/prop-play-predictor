@@ -9,6 +9,7 @@ import { LpHero } from "@/components/lp/LpHero";
 import { LpStickyCta } from "@/components/lp/LpStickyCta";
 import { LpComoFuncionaTeste } from "@/components/lp/LpComoFuncionaTeste";
 import { LpPreco } from "@/components/lp/LpPreco";
+import { LpNumeros, LpProduto, LpProva, LpQuemEstaPorTras } from "@/components/lp/LpSecoesDeProduto";
 import { LpFaq } from "@/components/lp/LpFaq";
 import { faqJsonLd, perguntasDaLp } from "@/components/lp/lp-faq";
 import { LpFechamento } from "@/components/lp/LpFechamento";
@@ -119,7 +120,11 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
         onCta={() => onCta("hero")}
         onExemplo={onExemplo}
       />
+      <LpNumeros />
+      <LpProduto />
       <LpComoFuncionaTeste preco={preco} onCta={() => onCta("teste")} />
+      <LpProva />
+      <LpQuemEstaPorTras />
       <LpPreco preco={preco} onCta={() => onCta("preco")} />
       <LpFaq perguntas={perguntas} />
       <LpFechamento preco={preco} onCta={() => onCta("fechamento")} />
