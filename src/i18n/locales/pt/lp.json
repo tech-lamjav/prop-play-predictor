@@ -1,0 +1,56 @@
+{
+  "seo": {
+    "titulo": "3 dias grátis na Smart Betting | Análise de apostas com dados",
+    "descricao": "Veja quantos dados apontam para o mesmo lado antes de apostar: 10 filtros, Score de 0 a 100 e o porquê de cada oportunidade. Teste o plano Essencial por 3 dias grátis."
+  },
+  "headlines": {
+    "dados": {
+      "titulo": "Antes de apostar, veja quantos dados <0>apontam pro mesmo lado</0>",
+      "subtitulo": "A Smart Betting cruza o histórico do jogo em 10 filtros e mostra onde a odd paga mais do que o risco, com o porquê do lado. Você decide."
+    },
+    "risco": {
+      "titulo": "3 dias para testar a análise completa. <0>Se não servir, cancela e não paga nada.</0>",
+      "subtitulo": "Acesso completo ao plano Essencial: oportunidades, Score de 0 a 100 e o porquê de cada uma. Te avisamos no Telegram 1 dia antes de cobrar."
+    },
+    "valor": {
+      "titulo": "Não precisa cravar o placar. <0>Só achar a odd que paga mais do que o risco.</0>",
+      "subtitulo": "Todo dia, os jogos em que a chance estimada supera o que a odd embute, com Score de 0 a 100 e o porquê do lado."
+    }
+  },
+  "hero": {
+    "seloNovo": "Novo",
+    "selo": "3 dias grátis no plano Essencial",
+    "cta": "Começar meus 3 dias grátis",
+    "exemplo": "Ver um exemplo sem cadastro",
+    "plano": "Plano Essencial",
+    "depois": "depois {{preco}}/mês",
+    "iva": "IVA incluído",
+    "aviso": "te avisamos no Telegram 1 dia antes de cobrar",
+    "cancelar": "cancele em 2 cliques",
+    "promo": {
+      "dePor": "de <0>{{cheio}}</0> por {{preco}}/mês",
+      "tempoLimitado": "Preço de lançamento · por tempo limitado"
+    },
+    "confianca": {
+      "stripe": "Pagamento seguro via Stripe",
+      "semPromessa": "Sem promessa de ganho",
+      "naoSomos": "Não somos casa nem tipster",
+      "idade": "Proibido para menores de 18 anos"
+    },
+    "fotoAlt": "Estádio de futebol vazio à noite, com os refletores acesos",
+    "card": {
+      "exemplo": "dados de exemplo",
+      "alerta": "Nova oportunidade",
+      "alertaQuando": "Alerta no Telegram · agora",
+      "leitura": "Melhor leitura do jogo · Time A × Time B",
+      "pick": "Mais de 2,5 gols",
+      "chance": "Chance",
+      "odd": "Odd",
+      "filtros": "Filtros",
+      "score": "Score · faixa Alta"
+    }
+  },
+  "sticky": {
+    "microcopy": "Depois {{preco}}/mês · cancele quando quiser"
+  }
+}

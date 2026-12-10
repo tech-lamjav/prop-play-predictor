@@ -604,21 +604,11 @@ const BACKLOG_DE_COMPONENTES: Record<string, string> = {
   // mesmo commit (pesquisa de perfil, 404, login com Google, WhatsApp). O
   // resto está aqui, com o motivo de esperar.
 
-  // landing de anúncio `/lp/:slug` (14): esperando decidir se a campanha da
-  // Colômbia aponta para ela. Se apontar, é a primeira da fila.
-  'src/pages/lp/variants.ts': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpBeneficios.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpBilheteReal.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpBilhetesGreen.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpComoFunciona.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpEstatisticaIsolada.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpFaq.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpMockOportunidade.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpOferta.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/LpTrabalhoManual.tsx': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/lp-depoimentos-ficticios.ts': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/lp-faq-data.ts': 'landing de anúncio: aguardando decisão',
-  'src/components/lp/lp-provas.ts': 'landing de anúncio: aguardando decisão',
+  // landing de anúncio `/lp/:slug`: a campanha da Colômbia aponta para ela, e
+  // ela foi refeita nas duas línguas (#595). Sobram os dois arquivos da prova
+  // real, que voltam traduzidos no #600.
+  'src/components/lp/LpBilheteReal.tsx': 'landing de anúncio: prova real (#600)',
+  'src/components/lp/lp-provas.ts': 'landing de anúncio: prova real (#600)',
   // bolão, e o cross-sell que é o funil dele (desligado por flag): fora do
   // escopo da operação em espanhol por decisão de produto (05/12/2026)
   'src/components/bolao/PlayerAwardsModal.tsx': 'bolão: componentes',

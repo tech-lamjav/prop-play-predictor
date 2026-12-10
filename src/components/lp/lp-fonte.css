@@ -1,0 +1,56 @@
+/*
+ * Fonte dos títulos da landing de anúncio (#596): Barlow Condensed 800, reta e
+ * itálica. É ela que dá o tom de esporte ao visual da LP.
+ *
+ * Hospedada no próprio site, e não pelo Google Fonts: a página de anúncio não
+ * pode depender de um terceiro para pintar o título. Só o recorte latino, que
+ * cobre português e espanhol inteiros (ç, ã, á, ñ, ¿, ¡).
+ *
+ * Importada só pela LP, que é carregada sob demanda: o resto do produto não
+ * baixa esta fonte.
+ *
+ * Licença: SIL Open Font License 1.1 (src/assets/fonts/barlow-condensed-LICENSE.txt).
+ */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../../assets/fonts/barlow-condensed-latin-800-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../../assets/fonts/barlow-condensed-latin-800-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* O título da LP: condensado, pesado e em caixa alta. A fonte reserva mantém
+   o corpo estreito enquanto a própria não chega. */
+.lp-titulo {
+  font-family: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', Impact, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+}
+
+/* O corte inclinado do botão principal, como no conceito aprovado. */
+.lp-corte {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+/* A barra âmbar inclinada que fecha o título. */
+.lp-barra {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.12em;
+  background: var(--amber);
+  transform: skewX(-20deg);
+  margin-left: 0.15em;
+  vertical-align: 0.2em;
+}
