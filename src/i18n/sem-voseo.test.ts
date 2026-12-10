@@ -71,6 +71,7 @@ const LEGITIMAS = new Set([
   // para calar este teste, e com isso o Betinho parou de falar na primeira
   // pessoa em espanhol. A frase voltou; o conserto certo é esta lista.
   'leí', 'registré', 'pensé', 'vi', 'encontré',
+  'usé', // "Ya usé la prueba antes", FAQ da LP (#599)
   // ⚠️ OS FUTUROS IRREGULARES NÃO MORAM AQUI, e sim em `FUTURO` abaixo, com
   // os regulares: é a mesma pergunta ("isto é futuro?") e estava respondida
   // em dois lugares.

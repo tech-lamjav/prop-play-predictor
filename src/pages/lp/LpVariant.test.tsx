@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   slug: '',
   user: null as { id: string } | null,
   navProps: null as Record<string, unknown> | null,
+  seoProps: null as Record<string, unknown> | null,
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -26,7 +27,12 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: mocks.user, isLoading: false }) }));
 vi.mock('@posthog/react', () => ({ usePostHog: () => ({ capture: mocks.capture }) }));
-vi.mock('@/components/Seo', () => ({ Seo: () => null }));
+vi.mock('@/components/Seo', () => ({
+  Seo: (props: Record<string, unknown>) => {
+    mocks.seoProps = props;
+    return null;
+  },
+}));
 vi.mock('@/pages/NotFound', () => ({ default: () => <p>página não encontrada</p> }));
 vi.mock('@/components/AnalyticsNav', () => ({
   default: (props: Record<string, unknown>) => {
@@ -159,8 +165,10 @@ describe('LP de anúncio por mercado e headline (#596)', () => {
   it('todo CTA leva ao cadastro e ao teste de 3 dias, e grava mercado e headline', async () => {
     abrir('co-risco');
     const ctas = await screen.findAllByRole('button', { name: 'Empezar mis 3 días gratis' });
-    // O do hero e o da barra fixa do celular (escondida por CSS, não removida).
-    expect(ctas).toHaveLength(2);
+    // Hero, teste, preço, fechamento e a barra fixa do celular (escondida por
+    // CSS, não removida).
+    expect(ctas).toHaveLength(5);
+    const posicoes: unknown[] = [];
     for (const cta of ctas) {
       mocks.navigate.mockReset();
       mocks.capture.mockReset();
@@ -170,7 +178,9 @@ describe('LP de anúncio por mercado e headline (#596)', () => {
         'lp_cta_click',
         expect.objectContaining({ slug: 'co-risco', mercado: 'co', headline: 'risco' }),
       );
+      posicoes.push(mocks.capture.mock.calls.find((c) => c[0] === 'lp_cta_click')?.[1].posicao);
     }
+    expect(posicoes).toEqual(['hero', 'teste', 'preco', 'fechamento', 'sticky']);
   });
 
   it('logado, o CTA vai direto ao checkout, sem passar pelo cadastro', async () => {
@@ -207,5 +217,64 @@ describe('LP de anúncio por mercado e headline (#596)', () => {
     abrir('br-dados');
     const hero = (await screen.findByRole('heading', { level: 1 })).closest('header')!;
     expect(within(hero).getByRole('img', { name: /estádio de futebol vazio à noite/i })).toBeInTheDocument();
+  });
+});
+
+describe('LP · teste, preço, FAQ e fechamento (#599)', () => {
+  it('a linha do tempo do teste diz o dia do aviso e o da cobrança, com o preço do mercado', async () => {
+    abrir('br-dados');
+    const passos = await screen.findByTestId('lp-teste-passos');
+    expect(passos).toHaveTextContent('Não cobramos nada.');
+    expect(passos).toHaveTextContent('Te avisamos no Telegram: a cobrança é amanhã.');
+    expect(passos).toHaveTextContent('Continuou? R$ 39,90/mês. Cancelou antes? Não paga nada.');
+    expect(screen.getByText('Por que pedimos o cartão?')).toBeInTheDocument();
+  });
+
+  it('o card do preço tem a promoção e o texto legal colado no botão', async () => {
+    abrir('br-dados');
+    const card = await screen.findByTestId('lp-preco');
+    expect(card).toHaveTextContent('R$ 49,90');
+    expect(card).toHaveTextContent('R$ 39,90');
+    expect(card).toHaveTextContent('Preço de lançamento · por tempo limitado');
+    expect(within(card).getByRole('button', { name: 'Começar meus 3 dias grátis' })).toBeInTheDocument();
+    expect(within(card).getByTestId('lp-legal')).toHaveTextContent(
+      'Ao começar, você autoriza a cobrança de R$ 39,90 por mês a partir do fim do teste, até cancelar.',
+    );
+  });
+
+  it('não promete o bônus do guia enquanto ele não existe', async () => {
+    abrir('br-dados');
+    await screen.findByTestId('lp-preco');
+    expect(screen.queryByText(/guia prático dos 10 filtros/i)).toBeNull();
+  });
+
+  it('a Colômbia, em espanhol, tem preço em peso com IVA e a pergunta do IVA no FAQ', async () => {
+    abrir('co-dados');
+    const card = await screen.findByTestId('lp-preco');
+    expect(card).toHaveTextContent('$ 39.900 COP');
+    expect(card).toHaveTextContent('IVA incluido');
+    expect(within(card).getByTestId('lp-legal')).toHaveTextContent('autorizas el cobro de $ 39.900 COP al mes');
+    expect(screen.getByText('¿El precio incluye IVA?')).toBeInTheDocument();
+    expect(screen.getByText('¿Cómo cancelo?')).toBeInTheDocument();
+  });
+
+  it('o FAQ do Brasil não fala de IVA, é numerado e vira dado estruturado', async () => {
+    abrir('br-dados');
+    expect(await screen.findByText('Quando vou ser cobrado?')).toBeInTheDocument();
+    expect(screen.queryByText('O preço inclui IVA?')).toBeNull();
+    const ld = mocks.seoProps?.jsonLd as { '@type': string; mainEntity: { name: string }[] };
+    expect(ld['@type']).toBe('FAQPage');
+    expect(ld.mainEntity.map((q) => q.name)).toContain('Como eu cancelo?');
+    expect(ld.mainEntity).toHaveLength(7);
+  });
+
+  it('as fotos das seções têm descrição, tamanho reservado e carregam depois', async () => {
+    abrir('br-dados');
+    for (const nome of [/pessoa analisando um jogo/i, /bola no gramado/i]) {
+      const img = await screen.findByRole('img', { name: nome });
+      expect(img).toHaveAttribute('loading', 'lazy');
+      expect(img).toHaveAttribute('width');
+      expect(img).toHaveAttribute('height');
+    }
   });
 });

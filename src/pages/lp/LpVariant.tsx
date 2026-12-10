@@ -7,6 +7,11 @@ import NotFound from "@/pages/NotFound";
 import AnalyticsNav from "@/components/AnalyticsNav";
 import { LpHero } from "@/components/lp/LpHero";
 import { LpStickyCta } from "@/components/lp/LpStickyCta";
+import { LpComoFuncionaTeste } from "@/components/lp/LpComoFuncionaTeste";
+import { LpPreco } from "@/components/lp/LpPreco";
+import { LpFaq } from "@/components/lp/LpFaq";
+import { faqJsonLd, perguntasDaLp } from "@/components/lp/lp-faq";
+import { LpFechamento } from "@/components/lp/LpFechamento";
 import "@/components/lp/lp-fonte.css";
 import { IDIOMA_DO_MERCADO, precoDaLp } from "@/config/lp-mercados";
 import { abrirNoIdioma } from "@/i18n/init";
@@ -35,6 +40,7 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
   const { user } = useAuth();
   const marcosVistos = useRef<Set<number>>(new Set());
   const preco = precoDaLp(variant.mercado);
+  const perguntas = perguntasDaLp(t, variant.mercado, preco);
 
   // O mercado sugere o idioma; quem já escolheu um no seletor continua nele.
   useEffect(() => {
@@ -99,7 +105,7 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas text-ink overflow-x-hidden">
-      <Seo noindex title={t("seo.titulo")} description={t("seo.descricao")} />
+      <Seo noindex title={t("seo.titulo")} description={t("seo.descricao")} jsonLd={faqJsonLd(perguntas)} />
       {/* Cabeçalho da plataforma, o mesmo do resto do app. O rodapé vem do
           App.tsx e já entra em todas as rotas.
           Sem a tab bar do mobile: no celular o rodapé da viewport é do CTA, e
@@ -113,6 +119,10 @@ function LpConteudo({ variant }: { variant: LpVariantConfig }) {
         onCta={() => onCta("hero")}
         onExemplo={onExemplo}
       />
+      <LpComoFuncionaTeste preco={preco} onCta={() => onCta("teste")} />
+      <LpPreco preco={preco} onCta={() => onCta("preco")} />
+      <LpFaq perguntas={perguntas} />
+      <LpFechamento preco={preco} onCta={() => onCta("fechamento")} />
       <LpStickyCta
         label={t("hero.cta")}
         microcopy={preco.preco ? t("sticky.microcopy", { preco: preco.preco }) : ""}

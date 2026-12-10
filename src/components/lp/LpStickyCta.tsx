@@ -41,7 +41,7 @@ export function LpStickyCta({
       <button
         type="button"
         onClick={onCta}
-        className="w-full inline-flex items-center justify-center h-[52px] rounded-rebrand-md bg-amber text-white hover:bg-amber-2 font-bold text-[16px] shadow-md transition-colors"
+        className="w-full inline-flex items-center justify-center h-[52px] rounded-rebrand-md bg-amber text-forest-deep hover:bg-amber-2 hover:text-white font-bold text-[16px] shadow-md transition-colors"
       >
         {label}
       </button>
