@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Trophy, Users, Sparkles, Check, BarChart3, Send, ShieldCheck } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
 import { getRedirectTarget, resolveHomePath } from "@/lib/post-login";
 import { CampoDeSenha } from "@/components/CampoDeSenha";
 import { DDIS, ddiDoPais } from "@/config/paises";
@@ -18,6 +18,8 @@ import { paisDoFuso } from "@/config/pais-do-fuso";
 import { SeletorDePais } from "@/components/SeletorDePais";
 import { BandeiraDoPais } from "@/components/BandeiraDoPais";
 import { SeletorDeIdiomaCompacto } from '@/components/SeletorDeIdioma';
+import { CaixaDeAceite } from "@/components/CaixaDeAceite";
+import { VERSAO_DOS_TERMOS, dadosDoAceite } from "@/lib/aceite-dos-termos";
 
 // lucide não tem ícones de marca; SVG oficial multicolor do Google inline.
 const GoogleIcon = () => (
@@ -60,6 +62,9 @@ const Auth = () => {
   const [phoneCountryCode, setPhoneCountryCode] = useState(() => ddiDoPais(paisDoFuso()));
   const [phoneNumber, setPhoneNumber] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
+  // O aceite dos termos (#604): a caixa da aba Criar conta. Desmarcada por
+  // padrão, e sem ela o cadastro não sai.
+  const [aceitouTermos, setAceitouTermos] = useState(false);
 
   const supabase = createClient();
 
@@ -70,6 +75,7 @@ const Auth = () => {
   const fromBolaoInvite = (
     location.state as { from?: { pathname?: string } } | null
   )?.from?.pathname?.startsWith('/bolao/entrar/') ?? false;
+  const [aba, setAba] = useState(fromBolaoInvite ? "signup" : "signin");
 
   // Branding do Auth: default = nível empresa (Smart Betting cobre análise + gestão + comunidade).
   // Quem chega por convite de bolão (fromBolaoInvite) mantém a copy contextual do Bolão.
@@ -137,9 +143,17 @@ const Auth = () => {
    * estado React se perdem no redirect, destino e código de indicação vão
    * via sessionStorage (chaves em @/lib/oauth-state).
    */
-  const handleGoogleSignIn = async () => {
+  const handleGoogleSignIn = async (comAceite: boolean) => {
     setGoogleLoading(true);
     try {
+      // Só o Google da aba Criar conta passa pela caixa de aceite (#604). O da
+      // aba Entrar limpa a marca: se ele criar uma conta, quem pede o aceite é
+      // a tela de aceite, na volta.
+      if (comAceite) {
+        sessionStorage.setItem(OAUTH_TERMS_KEY, '1');
+      } else {
+        sessionStorage.removeItem(OAUTH_TERMS_KEY);
+      }
       const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
       if (from?.pathname && from.pathname.startsWith("/") && !from.pathname.startsWith("//")) {
         sessionStorage.setItem(OAUTH_REDIRECT_KEY, from.pathname + (from.search || ""));
@@ -177,6 +191,9 @@ const Auth = () => {
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    // O botão já fica desativado sem o aceite; isto cobre o Enter num campo.
+    if (!aceitouTermos) return;
+
     if (password !== confirmPassword) {
       toast({ title: t('avisos.erro'), description: t('avisos.senhasDiferentes'), variant: "destructive" });
       return;
@@ -198,7 +215,8 @@ const Auth = () => {
         // tabela `users` não tem `country`, e criar uma é migration — que
         // nesta casa aplica sozinha no merge e tem regra própria. Quando a
         // coluna existir, é daqui que o valor sai.
-        options: { data: { country: pais } },
+        // O aceite dos termos vai junto, pelo mesmo motivo (#604).
+        options: { data: { country: pais, ...dadosDoAceite() } },
       });
 
       if (error) {
@@ -262,6 +280,7 @@ const Auth = () => {
             email: user.email,
             name,
             method: 'email',
+            terms_version: VERSAO_DOS_TERMOS,
             ...referralProperties,
           });
         }
@@ -388,7 +407,7 @@ const Auth = () => {
               </div>
             )}
 
-            <Tabs defaultValue={fromBolaoInvite ? "signup" : "signin"} className="w-full">
+            <Tabs value={aba} onValueChange={setAba} className="w-full">
               <TabsList className="grid w-full grid-cols-2 bg-canvas-2 p-1 rounded-rebrand-md mb-5">
                 <TabsTrigger
                   value="signin"
@@ -418,7 +437,7 @@ const Auth = () => {
                     variant="outline"
                     size="lg"
                     disabled={googleLoading}
-                    onClick={handleGoogleSignIn}
+                    onClick={() => handleGoogleSignIn(false)}
                     className="w-full rounded-rebrand-md h-11 bg-white border-line text-ink hover:bg-canvas hover:text-ink gap-2 font-semibold"
                   >
                     <GoogleIcon />
@@ -479,12 +498,18 @@ const Auth = () => {
                   <p className="text-[13px] text-ink-2 mb-5">
                     {fromBolaoInvite ? t('criar.chamadaBolao') : t('criar.chamada')}
                   </p>
+                  {/* No topo, e não no fim do formulário: ela trava os DOIS
+                      caminhos (Google e e-mail), e o botão do Google vem antes
+                      de tudo — desativado sem a caixa à vista, pareceria quebrado. */}
+                  <div className="rounded-rebrand-md border border-line bg-canvas p-3 mb-4">
+                    <CaixaDeAceite id="signup-termos" marcada={aceitouTermos} aoMudar={setAceitouTermos} />
+                  </div>
                   <Button
                     type="button"
                     variant="outline"
                     size="lg"
-                    disabled={googleLoading}
-                    onClick={handleGoogleSignIn}
+                    disabled={googleLoading || !aceitouTermos}
+                    onClick={() => handleGoogleSignIn(true)}
                     className="w-full rounded-rebrand-md h-11 bg-white border-line text-ink hover:bg-canvas hover:text-ink gap-2 font-semibold"
                   >
                     <GoogleIcon />
@@ -631,7 +656,7 @@ const Auth = () => {
                       type="submit"
                       variant="forest"
                       size="lg"
-                      disabled={loading}
+                      disabled={loading || !aceitouTermos}
                       className="w-full rounded-rebrand-md h-11"
                     >
                       {loading ? t('criar.carregando') : t('abas.criarConta')}
@@ -641,9 +666,13 @@ const Auth = () => {
               </TabsContent>
             </Tabs>
 
-            <p className="text-[11px] text-ink-3 text-center mt-5">
-              {t('termos')}
-            </p>
+            {/* Na aba Criar conta quem fala dos termos é a caixa de aceite (#604);
+                a frase solta fica só para quem está entrando. */}
+            {aba === "signin" && (
+              <p className="text-[11px] text-ink-3 text-center mt-5">
+                {t('termos')}
+              </p>
+            )}
           </div>
         </main>
       </div>

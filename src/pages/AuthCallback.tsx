@@ -5,8 +5,10 @@ import { usePostHog } from "@posthog/react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY } from "@/lib/oauth-state";
+import { OAUTH_COUNTRY_KEY, OAUTH_REDIRECT_KEY, OAUTH_REFERRAL_KEY, OAUTH_TERMS_KEY } from "@/lib/oauth-state";
 import { garantirPaisDaConta } from "@/lib/pais-da-conta";
+import { VERSAO_DOS_TERMOS, gravarAceite, precisaAceitar } from "@/lib/aceite-dos-termos";
+import { ehContaNova } from "@/lib/conta-nova";
 
 /**
  * Destino pós-OAuth. Prioridade:
@@ -71,6 +73,11 @@ const AuthCallback = () => {
     const supabase = createClient();
 
     const run = async () => {
+      // A marca da caixa de aceite (#604) é lida e apagada antes de tudo: com
+      // sucesso ou com erro, ela não pode sobrar para uma próxima entrada.
+      const aceitouNaCaixa = sessionStorage.getItem(OAUTH_TERMS_KEY) === "1";
+      sessionStorage.removeItem(OAUTH_TERMS_KEY);
+
       // Provider pode voltar com erro no hash/query (usuário cancelou, etc.)
       const params = new URLSearchParams(
         window.location.hash.replace(/^#/, "") || window.location.search
@@ -104,15 +111,22 @@ const AuthCallback = () => {
       // quem a tela mostrou o preço em peso (#591). Nunca sobrescreve.
       await garantirPaisDaConta(supabase, paisEscolhido);
 
-      // Signup por email cria a linha na `users` manualmente (Auth.tsx);
-      // no OAuth fazemos o equivalente aqui na primeira entrada.
+      // Quem marcou a caixa na aba Criar conta já aceitou: grava aqui. Nunca
+      // sobrescreve um aceite anterior e nunca derruba o login (#606).
+      if (aceitouNaCaixa) await gravarAceite(supabase);
+
+      // Signup por email escreve nome e indicação na `users` (Auth.tsx); no
+      // OAuth fazemos o equivalente aqui na primeira entrada.
       const { data: existing } = await supabase
         .from("users")
         .select("id, telegram_chat_id")
         .eq("id", user.id)
         .maybeSingle();
 
-      const isNewUser = !existing;
+      // NÃO é "não tem linha na users": desde a 164 a linha nasce por gatilho
+      // junto com a conta, e esse sinal dizia "conta antiga" para todo
+      // cadastro com Google (#608). Quem decide é o primeiro login da conta.
+      const isNewUser = ehContaNova(user);
       const displayName =
         user.user_metadata?.full_name ||
         user.user_metadata?.name ||
@@ -169,11 +183,27 @@ const AuthCallback = () => {
           email: user.email,
           method: "google",
           ...(isNewUser && referralCode ? { referred_by_code: referralCode } : {}),
+          ...(isNewUser && aceitouNaCaixa ? { terms_version: VERSAO_DOS_TERMOS } : {}),
         });
       }
 
+      const destino = resolveTarget(storedTarget, isNewUser, !!existing?.telegram_chat_id);
+
+      // Conta nova sem aceite gravado — quem usou o Google da aba Entrar sem
+      // ter conta — passa pela tela de aceite antes do destino (#607). Lê a
+      // conta de novo: o `user` acima é de antes de gravar país e aceite.
+      const { data: atual } = await supabase.auth.getUser();
+      if (precisaAceitar(atual?.user ?? user)) {
+        const url = new URL(destino, window.location.origin);
+        navigate("/auth/aceite", {
+          replace: true,
+          state: { from: { pathname: url.pathname, search: url.search } },
+        });
+        return;
+      }
+
       toast({ title: isNewUser ? t('avisos.contaCriada') : t('avisos.bemVindo') });
-      navigate(resolveTarget(storedTarget, isNewUser, !!existing?.telegram_chat_id), { replace: true });
+      navigate(destino, { replace: true });
     };
 
     run();

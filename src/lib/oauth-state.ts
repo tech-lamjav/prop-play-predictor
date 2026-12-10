@@ -7,3 +7,6 @@ export const OAUTH_REFERRAL_KEY = 'oauth_referral_code';
 // O país do seletor da tela de entrar: o Google não devolve país, e o
 // checkout cobra pela moeda do país da conta (#591).
 export const OAUTH_COUNTRY_KEY = 'oauth_country';
+// A caixa de aceite dos termos marcada na aba Criar conta (#604): na volta, o
+// AuthCallback grava o aceite na conta. Ausente = a pessoa não passou pela caixa.
+export const OAUTH_TERMS_KEY = 'oauth_terms_accepted';
