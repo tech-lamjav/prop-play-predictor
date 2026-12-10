@@ -22,6 +22,7 @@ import { ROTA_DO_PLACAR } from "./components/placar/placar-vocabulario";
 import { PostHogPageView } from "./components/PostHogPageView";
 import { ChegadaDoTelegram } from "./components/ChegadaDoTelegram";
 import { IdentidadeAnalytics } from "./components/IdentidadeAnalytics";
+import { ContextoDaConta } from "./components/ContextoDaConta";
 import { CrossSellManager } from "./components/crosssell/CrossSellManager";
 import { PesquisaDePerfil } from "./components/perfil/PesquisaDePerfil";
 import { Porteiro } from "./components/perfil/Porteiro";
@@ -156,6 +157,9 @@ const App = () => {
             roteador porque leem a rota. */}
         <IdentidadeAnalytics />
         <ChegadaDoTelegram />
+        {/* O fuso do navegador vai para a conta, para o Betinho falar no
+            relógio da pessoa (#621). Sentinela, como os vizinhos. */}
+        <ContextoDaConta />
         {/* O título da aba para quem não monta <Seo>. Fica com os outros
             sentinelas porque é da PESSOA e não de uma tela. Ver TituloPadrao. */}
         <TituloPadrao />

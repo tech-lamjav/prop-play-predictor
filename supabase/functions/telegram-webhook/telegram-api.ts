@@ -5,6 +5,9 @@
 import { TELEGRAM_BOT_TOKEN, TELEGRAM_API_BASE, DAILY_BET_LIMIT, BETS_DASHBOARD_URL } from "./config.ts"
 import { confirmationKeyboard } from "./keyboards.ts"
 import type { TelegramFile } from "./types.ts"
+import { CONTEXTO_PADRAO, type ContextoDaPessoa, type Idioma } from "../shared/contexto-da-pessoa.ts"
+import { valorDeExemplo } from "../shared/formato-da-pessoa.ts"
+import { mensagens } from "../shared/mensagens/index.ts"
 
 async function telegramCall<T = any>(method: string, payload: Record<string, unknown>): Promise<T | null> {
   if (!TELEGRAM_API_BASE) {
@@ -53,44 +56,28 @@ async function getTelegramFileUrl(fileId: string): Promise<string | null> {
   return `https://api.telegram.org/file/bot${TELEGRAM_BOT_TOKEN}/${filePath}`
 }
 
-async function sendContactRequest(chatId: string | number): Promise<void> {
+async function sendContactRequest(chatId: string | number, idioma: Idioma = "pt"): Promise<void> {
+  const msg = mensagens(idioma).vinculo
   const keyboard = {
-    keyboard: [[{ text: "📲 Enviar meu número", request_contact: true }]],
+    keyboard: [[{ text: msg.botaoEnviarNumero, request_contact: true }]],
     resize_keyboard: true,
     one_time_keyboard: true
   }
 
-  const text = [
-    "Para continuar, preciso confirmar seu telefone e vincular sua conta.",
-    "Toque em *Enviar meu número* abaixo para compartilhar seu contato."
-  ].join("\n")
-
-  await sendTelegramMessage(chatId, text, { reply_markup: keyboard })
+  await sendTelegramMessage(chatId, msg.pedirContato, { reply_markup: keyboard })
 }
 
 // Welcome em 2 mensagens (onboarding redesign): (1) valor em 3 linhas,
 // (2) pedido explícito da 1ª aposta com exemplo copiável — o momento-aha
 // é registrar a primeira aposta em <5 min do cadastro.
-async function sendWelcomeMessageTelegram(chatId: string | number, userName?: string): Promise<void> {
-  const welcome = [
-    `✅ *Conectado${userName ? `, ${userName}` : ""}!* Eu sou o Betinho.`,
-    "",
-    "A partir de agora, por aqui você:",
-    "📸 registra apostas por print, texto ou áudio",
-    "📊 acompanha seu ROI real, liquidação e banca",
-    "📬 recebe as oportunidades do dia e avisos"
-  ].join("\n")
-
-  const firstBetAsk = [
-    "*Bora registrar sua primeira aposta?*",
-    "",
-    "Manda um print da aposta (1 por print — se faltar o valor, escreve na mesma mensagem), ou copia e adapta:",
-    "",
-    "`Flamengo x Palmeiras - Flamengo vence - Odd 1.85 - R$ 50`"
-  ].join("\n")
-
-  await sendTelegramMessage(chatId, welcome)
-  await sendTelegramMessage(chatId, firstBetAsk)
+async function sendWelcomeMessageTelegram(
+  chatId: string | number,
+  userName?: string,
+  contexto: ContextoDaPessoa = CONTEXTO_PADRAO,
+): Promise<void> {
+  const msg = mensagens(contexto.idioma).vinculo
+  await sendTelegramMessage(chatId, msg.boasVindas({ nome: userName }))
+  await sendTelegramMessage(chatId, msg.primeiraAposta({ valor: valorDeExemplo(contexto) }))
 }
 
 async function sendHelpMessageTelegram(chatId: string | number): Promise<void> {

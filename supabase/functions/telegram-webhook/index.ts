@@ -32,6 +32,14 @@ import { receiptStreakLineFor } from "../shared/streak.ts";
 import { handleCallbackQuery } from "./callbacks.ts";
 import { processImage, processMessage, transcribeAudio } from "./extraction.ts";
 import { findUserByPhone, findUserByTelegram } from "./users.ts";
+import {
+  carregarContexto,
+  ehFuso,
+  ehIdioma,
+  idiomaDaMarca,
+  resolverContexto,
+} from "../shared/contexto-da-pessoa.ts";
+import { mensagens } from "../shared/mensagens/index.ts";
 
 // Simple in-memory guard to avoid reprocessing the same update_id on retries
 const processedUpdateIds = new Set<number>();
@@ -163,12 +171,17 @@ serve(async (req) => {
       document_mime: updateMessage?.document?.mime_type,
     });
 
+    // O idioma de quem ainda não tem conta vinculada: o do aparelho. Com conta,
+    // quem decide é o contexto da pessoa (shared/contexto-da-pessoa.ts).
+    const idiomaSemConta = resolverContexto(null, fromUser?.language_code)
+      .idioma;
+
     // Handle /start force_contact (explicit resync flow from Settings)
     if (text.startsWith("/start")) {
       const parts = text.split(/\s+/);
       const param = parts[1];
       if (param === "force_contact") {
-        await sendContactRequest(chatId);
+        await sendContactRequest(chatId, idiomaSemConta);
         const telegramUserId = fromUser?.id ? String(fromUser.id) : undefined;
         await trackEvent(
           "telegram_start_force_contact",
@@ -197,18 +210,22 @@ serve(async (req) => {
         const token = param.slice("link_".length);
         const { data: tok } = await supabase
           .from("telegram_link_tokens")
-          .select("token, user_id, expires_at, used_at")
+          .select("token, user_id, expires_at, used_at, idioma, fuso")
           .eq("token", token)
           .maybeSingle();
+
+        // O idioma da tela de onde a pessoa veio, quando o token o trouxe. É o
+        // melhor sinal que existe antes de a conta estar ligada ao chat.
+        const idiomaDoLink = idiomaDaMarca(tok?.idioma) ?? idiomaSemConta;
 
         if (
           !tok || tok.used_at || new Date(tok.expires_at).getTime() < Date.now()
         ) {
           await sendTelegramMessage(
             chatId,
-            "Esse link de conexão expirou. Volte ao site e clique em *Conectar meu Telegram* de novo — ou vincule pelo número abaixo.",
+            mensagens(idiomaDoLink).vinculo.linkExpirado,
           );
-          await sendContactRequest(chatId);
+          await sendContactRequest(chatId, idiomaDoLink);
           return new Response(
             JSON.stringify({
               success: true,
@@ -218,6 +235,15 @@ serve(async (req) => {
           );
         }
 
+        // Idioma e fuso do token entram SÓ onde a conta ainda não tem: quem já
+        // escolheu o idioma não pode tê-lo trocado por reconectar de um
+        // navegador em outra língua.
+        const { data: atual } = await supabase
+          .from("users")
+          .select("idioma, fuso")
+          .eq("id", tok.user_id)
+          .maybeSingle();
+
         const { error: linkErr } = await supabase
           .from("users")
           .update({
@@ -225,6 +251,10 @@ serve(async (req) => {
             telegram_user_id: fromUser?.id ? String(fromUser.id) : null,
             telegram_synced_at: new Date().toISOString(),
             telegram_sync_source: "deep_link",
+            ...(!atual?.idioma && ehIdioma(tok.idioma)
+              ? { idioma: tok.idioma }
+              : {}),
+            ...(!atual?.fuso && ehFuso(tok.fuso) ? { fuso: tok.fuso } : {}),
           })
           .eq("id", tok.user_id);
 
@@ -235,7 +265,7 @@ serve(async (req) => {
           });
           await sendTelegramMessage(
             chatId,
-            "Não consegui vincular sua conta agora — volte ao site e tente de novo.",
+            mensagens(idiomaDoLink).vinculo.falhaAoVincular,
           );
           return new Response(
             JSON.stringify({ success: true, error: "Deep link update failed" }),
@@ -259,9 +289,11 @@ serve(async (req) => {
         // tudo certo.
         await limparBloqueio(supabase, tok.user_id).catch(() => {});
 
+        const contexto = await carregarContexto(supabase, tok.user_id);
         await sendWelcomeMessageTelegram(
           chatId,
           fromUser?.first_name || undefined,
+          contexto,
         );
         await trackEvent(
           "telegram_sync_success",
@@ -270,6 +302,8 @@ serve(async (req) => {
             chat_id: String(chatId),
             channel: "telegram",
             sync_source: "deep_link",
+            idioma: contexto.idioma,
+            fuso: contexto.fuso,
           },
           tok.user_id,
           traceId,
@@ -292,7 +326,7 @@ serve(async (req) => {
         console.log("contact_received_no_phone", { chat_id: chatId });
         await sendTelegramMessage(
           chatId,
-          "Não consegui identificar seu número de telefone. Tente novamente.",
+          mensagens(idiomaSemConta).vinculo.contatoSemNumero,
         );
         return new Response(
           JSON.stringify({ success: true, error: "Contact without phone" }),
@@ -336,9 +370,11 @@ serve(async (req) => {
             whatsapp_number: userMatch.whatsapp_number || undefined,
           }).catch(() => {});
 
+          const contexto = await carregarContexto(supabase, userMatch.id);
           await sendWelcomeMessageTelegram(
             chatId,
             fromUser?.first_name || userMatch.name || undefined,
+            contexto,
           );
           await trackEvent(
             "telegram_sync_success",
@@ -348,6 +384,8 @@ serve(async (req) => {
               phone: contactPhone,
               channel: "telegram",
               sync_source: "contact_share",
+              idioma: contexto.idioma,
+              fuso: contexto.fuso,
             },
             userMatch.id,
             traceId,
@@ -362,7 +400,7 @@ serve(async (req) => {
 
       await sendTelegramMessage(
         chatId,
-        "Não encontrei sua conta com esse número. Responda com o contato novamente ou fale com o suporte.",
+        mensagens(idiomaSemConta).vinculo.contaNaoEncontrada,
       );
       // Return 200 to avoid Telegram retrying the same contact message indefinitely
       return new Response(
@@ -395,7 +433,7 @@ serve(async (req) => {
         traceId,
       ).catch(() => {});
 
-      await sendContactRequest(chatId);
+      await sendContactRequest(chatId, idiomaSemConta);
       // Return 200 to avoid Telegram retry loops that would resend the same message
       return new Response(
         JSON.stringify({ success: true, message: "Contact requested" }),

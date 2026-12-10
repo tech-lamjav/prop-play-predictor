@@ -53,6 +53,32 @@ normal: 0 a 2. O silêncio é parte do produto.
 - Sempre: disciplina e controle (LC 224/2025), nunca "aposte mais"; emoji com
   parcimônia no corpo, **nunca em botão**; semana ruim = tom protetivo, sem cutucar métrica.
 
+## Idioma, relógio e moeda de cada pessoa (#620)
+
+O Betinho fala português ou espanhol, no relógio e na moeda de quem recebe.
+Quem decide é **um lugar só**, o contexto da pessoa
+(`supabase/functions/shared/contexto-da-pessoa.ts`); nenhuma mensagem lê idioma,
+fuso ou moeda por conta própria.
+
+- **Idioma:** o escolhido (site ou `/idioma`) → o país do cadastro (língua
+  espanhola vira `es`, lusófona fica `pt`) → o idioma do aparelho no Telegram,
+  só para quem não tem conta vinculada → português.
+- **Fuso:** o do navegador, gravado na conta pelo site → o principal do país →
+  Brasília.
+- **Moeda:** a do país do cadastro, a mesma que o site usa para a banca.
+- Sem sinal nenhum: português, Brasília e real — o que todo mundo recebia antes.
+- O texto mora no catálogo do bot (`supabase/functions/shared/mensagens`), um
+  arquivo por área em cada idioma. Mensagem em português sem par em espanhol
+  **não compila**, e o espanhol passa pela guarda contra voseo do site.
+- A régua de voz abaixo vale igual em espanhol: tratamento por *tú*, vocabulário
+  do glossário (cuota, ganada/perdida, bankroll), emoji nunca em botão.
+- O vínculo pelo site leva o idioma e o fuso da tela de onde a pessoa clicou; a
+  conta herda os dois só se ainda não tiver.
+
+| Mensagem | Idioma | Relógio local |
+|---|---|---|
+| Boas-vindas e erros de vínculo | ✅ #621 | n/a |
+
 ## Regras transversais
 
 - `users.settlement_reminders_muted` (🔕/`/silenciar`) cala **tudo** que é recorrente
