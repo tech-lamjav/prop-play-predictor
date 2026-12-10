@@ -3,7 +3,8 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import i18next from 'i18next';
 import { createMemoryHistory, type History } from '@remix-run/router';
-import { Link, Route, Routes, unstable_HistoryRouter as HistoryRouter, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { RoteadorComHistorico } from './RoteadorComHistorico';
 import { criarHistoricoPorIdioma } from './historico-por-idioma';
 import { decidirPelaUrl } from './caminho-por-idioma';
 import { aplicarIdiomaDaUrl, idiomaDasRotas, idiomaGuardado, trocarIdioma } from './init';
@@ -119,7 +120,7 @@ describe('SeletorDeIdioma · numa página pública troca a URL', () => {
       aplicar: aplicarIdiomaDaUrl,
     });
     render(
-      <HistoryRouter history={historico}>
+      <RoteadorComHistorico history={historico}>
         <Routes>
           <Route
             path="*"
@@ -133,7 +134,7 @@ describe('SeletorDeIdioma · numa página pública troca a URL', () => {
             }
           />
         </Routes>
-      </HistoryRouter>,
+      </RoteadorComHistorico>,
     );
   }
 

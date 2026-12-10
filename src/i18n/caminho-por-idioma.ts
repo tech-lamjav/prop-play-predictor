@@ -1,5 +1,6 @@
 import publicRoutes from '@/seo/public-routes.json';
-import { ehIdioma, type Idioma } from './idiomas';
+import { idiomaInicial } from './idioma-inicial';
+import type { Idioma } from './idiomas';
 
 // ============================================================================
 // caminho-por-idioma.ts — o ponto único que põe e tira o /es (#633)
@@ -95,19 +96,17 @@ export function caminhoNoIdioma(endereco: string, idioma: Idioma): string {
 /**
  * Quem chega numa URL pública SEM prefixo deve ir para a versão em espanhol?
  *
- * - A escolha guardada manda: `es` vai, `pt` fica.
- * - Sem escolha, só vai quem tem o espanhol como PRIMEIRO idioma do navegador.
- *   Navegador em inglês nunca é redirecionado, mesmo com espanhol na lista: é
- *   o caso do robô do Google, e cada URL precisa ser lida no seu idioma.
+ * A MESMA ordem do `idiomaInicial`: a escolha guardada manda (`es` vai, `pt`
+ * fica); sem escolha, vale o primeiro idioma SUPORTADO da lista do navegador —
+ * `['en-US', 'es']` vai. Quem não tem nenhum idioma suportado na lista cai no
+ * português e fica: é o caso do robô do Google, que declara só `en-US`, e é o
+ * que garante que cada URL seja lida no seu idioma.
  */
 export function querEspanhol(
   guardado: string | null | undefined,
   doNavegador: readonly string[] | undefined,
 ): boolean {
-  const escolhido = guardado?.toLowerCase();
-  if (ehIdioma(escolhido)) return escolhido === 'es';
-  const primeiro = doNavegador?.[0]?.toLowerCase().split('-')[0];
-  return primeiro === 'es';
+  return idiomaInicial(guardado, doNavegador) === 'es';
 }
 
 export type DecisaoDaUrl = {

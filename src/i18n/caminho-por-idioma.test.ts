@@ -116,14 +116,16 @@ describe('querEspanhol · quem vai para /es', () => {
     expect(querEspanhol('pt', ['es-CO', 'es'])).toBe(false);
   });
 
-  it('sem escolha, vai quem tem espanhol como primeiro idioma do navegador', () => {
+  it('sem escolha, vale o primeiro idioma suportado da lista, na ordem do idiomaInicial', () => {
     expect(querEspanhol(null, ['es-CO', 'es'])).toBe(true);
     expect(querEspanhol(null, ['pt-BR', 'es'])).toBe(false);
+    // Inglês primeiro e espanhol em segundo: o espanhol é o primeiro suportado.
+    expect(querEspanhol(null, ['en-US', 'es'])).toBe(true);
   });
 
-  it('navegador em inglês nunca vai, nem com espanhol na lista (o robô do Google)', () => {
+  it('sem nenhum idioma suportado na lista, fica no português (o robô do Google)', () => {
     expect(querEspanhol(null, ['en-US'])).toBe(false);
-    expect(querEspanhol(null, ['en-US', 'es'])).toBe(false);
+    expect(querEspanhol(null, ['en-US', 'en', 'fr'])).toBe(false);
     expect(querEspanhol(undefined, undefined)).toBe(false);
   });
 });
@@ -144,6 +146,14 @@ describe('decidirPelaUrl · a página fica ou vai para /es', () => {
 
   it('escolha guardada em português com navegador em espanhol: fica', () => {
     expect(decidirPelaUrl('/futebol', 'pt', ['es-CO'])).toEqual({ idioma: 'pt', destino: null });
+    expect(decidirPelaUrl('/futebol', 'pt', ['es'])).toEqual({ idioma: 'pt', destino: null });
+  });
+
+  it("navegador ['en-US', 'es'] vai para /es", () => {
+    expect(decidirPelaUrl('/futebol', null, ['en-US', 'es'])).toEqual({
+      idioma: 'es',
+      destino: '/es/futebol',
+    });
   });
 
   it('robô em inglês: fica, e lê o português', () => {

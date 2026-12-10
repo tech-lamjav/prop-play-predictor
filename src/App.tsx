@@ -5,9 +5,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AchievementProvider } from "@/components/bolao/AchievementProvider";
 import { ReferralProvider } from "@/components/ReferralProvider";
-import { unstable_HistoryRouter as HistoryRouter, Routes, Route, Outlet, Navigate } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 import { createBrowserHistory } from "@remix-run/router";
 import { criarHistoricoPorIdioma } from "@/i18n/historico-por-idioma";
+import { RoteadorComHistorico } from "@/i18n/RoteadorComHistorico";
 import { aplicarIdiomaDaUrl, decisaoDaUrlAtual, idiomaDasRotas } from "@/i18n/init";
 import { MoedaProvider } from "@/config/MoedaProvider";
 import { BolaoLayout } from "@/components/bolao/BolaoLayout";
@@ -142,7 +143,7 @@ const App = () => {
       <Toaster />
       <Sonner />
       <ReferralProvider>
-      <HistoryRouter history={historico}>
+      <RoteadorComHistorico history={historico}>
         <EnvironmentBanner />
         <PostHogPageView />
         {/* Telemetria de sessão: identidade e atribuição do Telegram. Vizinhos
@@ -358,7 +359,7 @@ const App = () => {
         </Suspense>
         </Porteiro>
         </MoedaProvider>
-      </HistoryRouter>
+      </RoteadorComHistorico>
       </ReferralProvider>
       </AchievementProvider>
     </TooltipProvider>
