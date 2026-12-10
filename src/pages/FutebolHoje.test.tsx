@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import i18next from 'i18next';
+import esFutebol from '@/i18n/locales/es/futebol.json';
 import { MemoryRouter } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import type { OppLike } from '@/utils/futebol-registradas';
@@ -173,5 +175,33 @@ describe('FutebolHoje · o valor não é desenhado', () => {
     renderHome();
 
     expect(screen.queryAllByText(/\bvalor\b/i)).toHaveLength(0);
+  });
+});
+
+// ============================================================================
+// O <h1> diz o que a página é (#639)
+// ============================================================================
+// O título principal era só a data ("Sábado, 05 de setembro"), e a busca lia
+// isso como o nome da página. Agora o <h1> é "Futebol hoje" / "Fútbol hoy", e
+// a data segue na tela como texto secundário.
+// ============================================================================
+describe('FutebolHoje · o <h1> é o nome da página', () => {
+  afterEach(async () => {
+    await i18next.changeLanguage('pt');
+  });
+
+  it('em português, o <h1> é "Futebol hoje" e a data continua na tela', () => {
+    renderHome();
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Futebol hoje$/);
+    expect(screen.getByText(/05 de setembro/i)).toBeInTheDocument();
+  });
+
+  it('em espanhol, o <h1> é "Fútbol hoy"', async () => {
+    i18next.addResourceBundle('es', 'futebol', esFutebol, true, true);
+    await i18next.changeLanguage('es');
+    renderHome();
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Fútbol hoy$/);
   });
 });
