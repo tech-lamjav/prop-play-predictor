@@ -13,6 +13,8 @@ import { DemoRibbon, DemoBadge } from '@/components/onboarding/DemoRibbon';
 import { demoTeamProfile, demoTeamSeason, demoFutebolStandings, demoTeamFixtures } from '@/components/onboarding/demo/futebol';
 import type { Competition, FutebolScopeResult, FutebolScopeStats } from '@/services/futebol-data.service';
 import { localeAtivo } from '@/utils/idioma-ativo';
+import { Seo } from '@/components/Seo';
+import { headDoTime } from '@/seo/head-do-futebol';
 
 // Paleta do mockup (espelha theme-bolao)
 const C = {
@@ -198,6 +200,13 @@ export default function FutebolTime() {
 
   return (
     <div className="theme-bolao min-h-screen bg-canvas flex flex-col">
+      {/* O <head> sai do perfil REAL, nunca do exemplo do tour (#639). */}
+      <Seo {...headDoTime(t, {
+        teamId: teamId ?? '',
+        time: realProfile?.team?.team_name,
+        liga: copy.competicao(competition),
+        competicao: competition,
+      })} />
       <AnalyticsNav variant="rebrand" showBack />
       <OnboardingTour tourId={FUTEBOL_TIME_TOUR_ID} steps={timeSteps} run={timeTour.run} onFinish={timeTour.finish} />
       <div className="max-w-5xl w-full mx-auto px-4 md:px-6 py-6 flex-1">

@@ -1,6 +1,7 @@
 [
   {
     "path": "/",
+    "arquivos": ["src/pages/LandingEcossistema.tsx"],
     "title": "Smart Betting: Análises, Gestão e Ferramentas para Apostadores",
     "description": "Análise de prop bets NBA, gestão de banca no Telegram e bolão da Copa 2026. Ferramentas para quem decide com dados, sem promessa de ganho.",
     "traducoes": {
@@ -9,10 +10,11 @@
         "description": "Pronósticos de fútbol y NBA con datos: cuotas con valor, prop bets y control de bankroll en Telegram. Herramienta de análisis, sin promesas de ganancia."
       }
     },
-    "sitemap": { "changefreq": "daily", "priority": "1.0", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "daily", "priority": "1.0", "lastmod": "2026-12-10" }
   },
   {
     "path": "/futebol",
+    "arquivos": ["src/pages/FutebolHoje.tsx"],
     "title": "Futebol Hoje: Oportunidades de Valor no Brasil, América do Sul e Europa | Smart Betting",
     "description": "Os jogos de hoje com o Score de Confiabilidade: onde a odd da casa paga mais do que o risco real. As principais competições do Brasil, América do Sul e Europa, atualizado todo dia.",
     "traducoes": {
@@ -22,10 +24,11 @@
       }
     },
     "image": "/og/og-futebol.jpg",
-    "sitemap": { "changefreq": "daily", "priority": "0.9", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "daily", "priority": "0.9", "lastmod": "2026-10-07" }
   },
   {
     "path": "/futebol/comecar",
+    "arquivos": ["src/pages/FutebolLP.tsx"],
     "title": "Aposta de Valor no Futebol: Brasil, América do Sul e Europa | Smart Betting",
     "description": "Um Score de Confiabilidade que compara a chance real com a odd da casa e mostra onde a odd paga mais do que o risco. As principais competições do Brasil, América do Sul e Europa. 3 dias grátis.",
     "traducoes": {
@@ -35,10 +38,11 @@
       }
     },
     "image": "/og/og-futebol.jpg",
-    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-12-10" }
   },
   {
     "path": "/nba",
+    "arquivos": ["src/pages/Landing.tsx"],
     "title": "Análise de Prop Bets NBA com Dados em Tempo Real | Smart Betting",
     "description": "Compare a linha das casas com o histórico real do jogador: últimos jogos, injury report e Análise 360°. Dashboard aberto pra testar sem login.",
     "traducoes": {
@@ -48,10 +52,11 @@
       }
     },
     "image": "/og/og-nba.jpg",
-    "sitemap": { "changefreq": "weekly", "priority": "0.9", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.9", "lastmod": "2026-10-07" }
   },
   {
     "path": "/betinho",
+    "arquivos": ["src/pages/Betinho.tsx"],
     "title": "Betinho: Gestão de Apostas e Controle de Banca no Telegram | Smart Betting",
     "description": "Manda o print do bilhete no Telegram e o Betinho registra: banca, ROI e taxa de acerto sem planilha. 3 apostas por dia grátis.",
     "traducoes": {
@@ -61,10 +66,11 @@
       }
     },
     "image": "/og/og-betinho.jpg",
-    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-07-25" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-10-07" }
   },
   {
     "path": "/betinho/bolao",
+    "arquivos": ["src/pages/Betinho.tsx"],
     "title": "Apostas reais? Documente no Telegram | Betinho",
     "description": "Você palpitou no bolão. E suas apostas reais, você anota? Documenta tudo no Telegram em 10 segundos.",
     "traducoes": {
@@ -78,6 +84,7 @@
   },
   {
     "path": "/planos",
+    "arquivos": ["src/pages/Planos.tsx"],
     "title": "Planos e Preços: Futebol, NBA e Betinho | Smart Betting",
     "description": "Comece grátis, leve só o Betinho por R$ 14,90/mês, ou assine o Essencial (futebol completo) ou o Completo (tudo + NBA). Teste grátis de 3 dias, sem fidelidade.",
     "traducoes": {
@@ -86,10 +93,11 @@
         "description": "Empieza gratis o elige un plan: Betinho, Esencial (fútbol completo) o Completo (fútbol + NBA). Prueba gratis de 3 días, sin permanencia."
       }
     },
-    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-07-25" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.8", "lastmod": "2026-12-05" }
   },
   {
     "path": "/bolao",
+    "arquivos": ["src/pages/LandingBolao.tsx"],
     "title": "Bolão Copa do Mundo 2026: Crie o seu grátis | Smart Betting",
     "description": "Crie o bolão da Copa 2026 em 30 segundos. Convide a galera por WhatsApp, palpite os 104 jogos, escolha o campeão. Gratuito até 20 pessoas.",
     "traducoes": {
@@ -98,10 +106,11 @@
         "description": "Crea el Bolão del Mundial 2026, tu polla o quiniela, en 30 segundos. Invita por WhatsApp y pronostica los 104 partidos. Gratis hasta 20 personas."
       }
     },
-    "sitemap": { "changefreq": "weekly", "priority": "0.7", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.7", "lastmod": "2026-10-07" }
   },
   {
     "path": "/bolao/comecar",
+    "arquivos": ["src/pages/BolaoLP.tsx"],
     "title": "Crie seu Bolão da Copa 2026 | Smart Betting",
     "description": "Crie seu bolão da Copa em 30 segundos. Convide a galera no WhatsApp, palpite os 104 jogos, veja quem manja mais. Grátis pra até 20 amigos.",
     "traducoes": {
@@ -110,10 +119,11 @@
         "description": "Crea tu Bolão del Mundial en 30 segundos: invita por WhatsApp, pronostica los 104 partidos y mira quién sabe más. Gratis para hasta 20 amigos."
       }
     },
-    "sitemap": { "changefreq": "weekly", "priority": "0.7", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "weekly", "priority": "0.7", "lastmod": "2026-10-07" }
   },
   {
     "path": "/como-usar",
+    "arquivos": ["src/pages/ComoUsar.tsx"],
     "title": "Como Usar o Betinho no Telegram: Guia Rápido | Smart Betting",
     "description": "Passo a passo pra registrar suas apostas no Telegram em segundos: sincronize o número, mande o print do bilhete e acompanhe banca, ROI e acerto no dashboard.",
     "traducoes": {
@@ -122,10 +132,11 @@
         "description": "Guía paso a paso de Betinho: sincroniza tu número, envía la captura del boleto y sigue tu bankroll, ROI y tasa de acierto en el panel."
       }
     },
-    "sitemap": { "changefreq": "monthly", "priority": "0.6", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "monthly", "priority": "0.6", "lastmod": "2026-10-07" }
   },
   {
     "path": "/privacidade",
+    "arquivos": ["src/pages/Privacidade.tsx"],
     "title": "Termos de Uso e Política de Privacidade | Smart Betting",
     "description": "Termos de Uso e Política de Privacidade da SMARTBETTING (LAMJAV Tecnologia e Inovação LTDA), em conformidade com a LGPD.",
     "traducoes": {
@@ -134,10 +145,11 @@
         "description": "Términos de Uso y Política de Privacidad de Smart Betting, herramienta de análisis de apuestas deportivas: qué datos tratamos y cuáles son tus derechos."
       }
     },
-    "sitemap": { "changefreq": "yearly", "priority": "0.3", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "yearly", "priority": "0.3", "lastmod": "2026-12-10" }
   },
   {
     "path": "/termos",
+    "arquivos": ["src/pages/Privacidade.tsx"],
     "title": "Termos de Uso e Política de Privacidade | Smart Betting",
     "description": "Termos de Uso e Política de Privacidade da SMARTBETTING (LAMJAV Tecnologia e Inovação LTDA), em conformidade com a LGPD.",
     "traducoes": {
@@ -147,6 +159,6 @@
       }
     },
     "canonical": "/privacidade",
-    "sitemap": { "changefreq": "yearly", "priority": "0.3", "lastmod": "2026-07-24" }
+    "sitemap": { "changefreq": "yearly", "priority": "0.3", "lastmod": "2026-12-10" }
   }
 ]

@@ -104,18 +104,16 @@ for (const route of shells) {
   const parentDir = join(ROOT, "dist", ...segments.slice(0, -1));
   const leaf = segments[segments.length - 1];
 
-  // Gravamos as DUAS formas de propósito:
-  //   dist/futebol/index.html  → atende /futebol/ (com barra)
-  //   dist/futebol.html        → atende /futebol  (sem barra)
-  // Servidor estático resolve URL sem barra de jeitos diferentes, e o link
-  // compartilhado quase sempre vem sem barra. Com as duas, funciona nos dois
-  // casos. O conteúdo é idêntico, então não há risco de divergir.
-  mkdirSync(join(parentDir, leaf), { recursive: true });
-  writeFileSync(join(parentDir, leaf, "index.html"), html, "utf8");
+  // Só a forma SEM barra: dist/futebol.html atende /futebol. A forma com barra
+  // (dist/futebol/index.html) saiu na #639: o vercel.json tem
+  // `trailingSlash: false`, então /futebol/ responde 308 para /futebol (com a
+  // query string) antes de chegar a arquivo nenhum. Manter as duas era servir
+  // a mesma página em duas URLs, que é o que o Google trata como duplicada.
+  mkdirSync(parentDir, { recursive: true });
   writeFileSync(join(parentDir, `${leaf}.html`), html, "utf8");
   written += 1;
 }
 
 console.log(
-  `[gen-route-heads] ${written} rotas × 2 formas (dir/index.html + .html) em dist/, + a raiz no index.html`,
+  `[gen-route-heads] ${written} rotas (<rota>.html) em dist/, + a raiz no index.html`,
 );

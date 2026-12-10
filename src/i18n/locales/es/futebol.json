@@ -1,4 +1,22 @@
 {
+  "seo": {
+    "campeonato": {
+      "titulo": "{{liga}}: partidos, tabla y goleadores | Smart Betting",
+      "descricao": "{{liga}} {{temporada}}: fecha, tabla de clasificación y goleadores, con el Score de Fiabilidad en cada partido."
+    },
+    "time": {
+      "titulo": "{{time}}: estadísticas y próximos partidos | Smart Betting",
+      "descricao": "{{time}} · {{liga}}: últimos resultados, promedios de goles y córners, posición en la tabla y próximos partidos.",
+      "tituloSemNome": "Equipo de fútbol: estadísticas y próximos partidos | Smart Betting",
+      "descricaoSemNome": "Últimos resultados, promedios de goles y córners, posición en la tabla y próximos partidos del equipo."
+    },
+    "jogo": {
+      "titulo": "{{mandante}} vs {{visitante}}: análisis y cuotas · {{liga}} | Smart Betting",
+      "descricao": "{{mandante}} vs {{visitante}} · {{liga}}, {{data}}: historial, bajas, estadísticas y el Score de Fiabilidad de las cuotas de este partido.",
+      "tituloSemNome": "Partido de fútbol: análisis y cuotas | Smart Betting",
+      "descricaoSemNome": "Historial, bajas, estadísticas y el Score de Fiabilidad de las cuotas del partido."
+    }
+  },
   "agenda": {
     "diaAnterior": "Día anterior",
     "proximoDia": "Día siguiente",
@@ -302,8 +320,7 @@
     "ladoContrario": "el lado contrario"
   },
   "hoje": {
-    "sobretituloHoje": "Hoy en el fútbol",
-    "sobretituloDia": "En el fútbol",
+    "titulo": "Fútbol hoy",
     "quando": {
       "hoje": "hoy",
       "nesseDia": "ese día"
